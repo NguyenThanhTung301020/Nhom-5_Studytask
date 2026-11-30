@@ -1,0 +1,4 @@
+bat dau 2026-11-30 03:34:43 UTC
+ket thuc 2026-11-30 06:42:45 UTC
+ma_thoat=0
+so_khoi_loi=0

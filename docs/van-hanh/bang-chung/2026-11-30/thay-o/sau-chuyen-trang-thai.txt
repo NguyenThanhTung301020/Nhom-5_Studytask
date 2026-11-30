@@ -1,0 +1,65 @@
+# Trang thai sau khi chuyen o, doc luc 2026-11-30 09:28:23 UTC (khong sudo)
+khoi dong luc: 2026-11-30 09:21:36 | nhan 7.0.0-44-generic
+== o dia
+NAME                         MODEL              SIZE TYPE FSTYPE      MOUNTPOINTS
+sda                          ST500LT012-1DG14 465.8G disk             
+├─sda1                                            1M part             
+├─sda2                                            2G part ext4        /boot
+└─sda3                                        463.8G part LVM2_member 
+  ├─studytask--vg-ubuntu--lv                    300G lvm  ext4        /
+  └─studytask--vg-backup                        100G lvm  ext4        /mnt/backup
+/ /dev/mapper/studytask--vg-ubuntu--lv rw,relatime
+/boot /dev/sda2 rw,relatime
+/mnt/backup /dev/mapper/studytask--vg-backup rw,noatime
+NAME      TYPE SIZE USED PRIO
+/swap.img file   4G   0B   -1
+Filesystem                            Size  Used Avail Use% Mounted on
+/dev/mapper/studytask--vg-ubuntu--lv  295G   11G  270G   4% /
+/dev/sda2                             2.0G  278M  1.6G  16% /boot
+/dev/mapper/studytask--vg-backup       98G  1.9G   92G   2% /mnt/backup
+root=/dev/mapper/studytask--vg-ubuntu--lv
+ata3: SATA link down (SStatus 4 SControl 300)
+ata4: SATA link down (SStatus 4 SControl 300)
+ata1: SATA link up 6.0 Gbps (SStatus 133 SControl 300)
+ata2: SATA link down (SStatus 4 SControl 300)
+sd 0:0:0:0: [sda] 976773168 512-byte logical blocks: (500 GB/466 GiB)
+sd 0:0:0:0: [sda] Attached SCSI disk
+loi dia/ext4 tu luc khoi dong: 0
+== dich vu
+studytask-api: active
+nginx: active
+cloudflared: active
+ssh: active
+smartmontools: active
+snapd: active
+apt-daily.timer: active
+studytask-backup.timer: active
+unattended-upgrades: active
+don vi loi: 0
+Name    Version   Rev    Tracking         Publisher            Notes
+core24  20260410  1643   latest/stable    canonical**          base,disabled
+core24  20260824  2124   latest/stable    canonical**          base
+hwctl   0.11.1    131    latest/stable/…  ce-certification-qa  disabled
+hwctl   0.11.1    146    latest/stable/…  ce-certification-qa  -
+snapd   2.76.2    27710  latest/stable    canonical**          snapd,disabled
+snapd   2.78      28332  latest/stable    canonical**          snapd
+== GRUB
+Value: /dev/disk/by-id/ata-ST500LT012-1DG142_<se-ri>
+== dpkg --verify truoc khi chuyen (chay bang sudo luc 09:12)
+so dong: 0
+== sao luu
+2026-11-29 20:01:39 OK 2026-11-29_200130
+2026-11-30 03:28:33 OK 2026-11-30_032824
+2026-11-30 09:14:27 OK 2026-11-30_091415
+== du lieu so voi ban sao luu tao trong buoc chot (2026-11-30_091415)
+dang chay: integrity=ok {'accounts': 1031, 'docs': 12316, 'chat': 6, 'contact_email': 3}
+ban 091415: integrity=ok {'accounts': 1031, 'docs': 12316, 'chat': 6, 'contact_email': 3}
+ban sao 091415: 263 checksum khop
+sach dang chay: 262 PDF khop checksum ban sao; tong PDF: 262
+tep tai len: 1445; khac noi dung so voi ban sao: 0
+== web
+trang chu 200
+{"user": null} <- /api/auth/me 200
+== nginx error.log tu 09:21
+(het)
+== tu may ca nhan: trang chu 200 0.428687s

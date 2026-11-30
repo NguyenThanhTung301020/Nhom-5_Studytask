@@ -538,12 +538,27 @@ Nhật ký lỗi ATA ghi "No Errors Logged". Nhật ký tự kiểm tra **không
 
 **Tường lửa (U3):** `ufw` đang `active`, 3 quy tắc như [biên bản 08](08-kiem-tra-cong-mang-tu-ngoai.md) mục 6: chặn `192.168.2.197` vào cổng 22; cổng 22 và 80 chỉ nhận từ `192.168.2.0/24`. **Không đổi.**
 
-**Kết luận ổ đĩa: CHƯA ĐẠT, xấu thêm.** Bốn chỉ số 5, 187, 188, 197 cùng xấu đi so với T+15; đã chạm điều kiện nhóm đặt ra ở 8.4c để thay ổ (có sector chờ, 187/188 tiếp tục tăng). Theo 8.5 và quy ước 02 (S2), cần: (1) **chép bản sao lưu mới nhất ra thiết bị khác ngay** (gộp với việc 7 tuần 9); (2) báo nhóm; (3) nhóm quyết định thay ổ hay dùng tiếp có điều kiện, ghi vào mục này. Việc (1) **đã làm ngày 30/11**: bản `2026-11-29_200130` chép ra ổ ngoài G, trùng SHA256 1.715/1.715 tệp, thử khôi phục đạt ([biên bản 09](09-bien-ban-sao-luu-ra-o-ngoai-2026-11-11.md) mục 7). Việc (2) và (3) **chưa làm**; tải bản mới lên Google Drive (việc 7) cũng chưa làm.
+**Kết luận ổ đĩa: CHƯA ĐẠT, xấu thêm.** Bốn chỉ số 5, 187, 188, 197 cùng xấu đi so với T+15; đã chạm điều kiện nhóm đặt ra ở 8.4c để thay ổ (có sector chờ, 187/188 tiếp tục tăng). Theo 8.5 và quy ước 02 (S2), cần: (1) **chép bản sao lưu mới nhất ra thiết bị khác ngay** (gộp với việc 7 tuần 9); (2) báo nhóm; (3) nhóm quyết định thay ổ hay dùng tiếp có điều kiện, ghi vào mục này. Việc (1) **đã làm ngày 30/11**: bản `2026-11-29_200130` chép ra ổ ngoài G, trùng SHA256 1.715/1.715 tệp, thử khôi phục đạt ([biên bản 09](09-bien-ban-sao-luu-ra-o-ngoai-2026-11-11.md) mục 7). Việc (2) và (3) **chưa làm**; tải bản mới lên Google Drive (việc 7) cũng chưa làm. *Cập nhật cùng ngày: ổ đã được thay, xem 8.4g.*
 
 #### Việc còn mở trước mốc T+30
 
 - Điều kiện của giảng viên: sửa mã 500 `BrokenPipeError` (việc 5 tuần 9) **chưa xong**.
 - Giám sát truy cập từ ngoài **chưa thấy ghi nhận nào trong repo**; cần có trước khoảng 04/12 để mốc T+30 có số liệu.
+
+### 8.4g. Thay ổ cứng ngày 30/11/2026
+
+Chi tiết, lệnh và minh chứng ở [kế hoạch và biên bản thay ổ](17-ke-hoach-thay-o-cung.md).
+
+| Hạng mục | Kết quả |
+|---|---|
+| Quyết định (việc (3) ở 8.4f) | **Thay ổ**, do Trương Thanh Vui thực hiện, dùng ổ ngoài sẵn có Seagate ST500LT012. Ý kiến nhóm chưa được ghi trong repo |
+| Thử ổ mới trước khi dùng | Đạt: ghi và đọc toàn bộ bề mặt 0 khối lỗi, tự kiểm tra dài đạt |
+| Ổ cũ trong lúc chuyển | Xấu thêm: lỗi đọc ở hai sector mới 6886936, 6888944. Một tệp không đọc được (`snapd` bản 27710 đã tắt), thay bằng bản tải lại khớp SHA3-384 do Canonical công bố. Phù hợp với khả năng đã nêu ở 8.4f: vùng lỗi nằm trong tệp của `snapd` |
+| Thời điểm chuyển | 09:21:36 UTC máy chủ khởi động từ ổ mới; web ngừng khoảng 8 phút (16:14–16:22 giờ Việt Nam) |
+| Sau khi chuyển | Ba dịch vụ `active`, 0 đơn vị lỗi, không lỗi đĩa, mã khớp `master` `f53949b`, thử khôi phục đạt, dữ liệu khớp bản sao lưu lúc chốt |
+| Còn thiếu | SMART mốc mới, tường lửa, `dpkg --verify`, bản sao lưu đầu tiên trên ổ mới (cần `sudo`); đăng nhập thử |
+
+**Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. SMART ổ mới lúc thử xong (08:19 UTC): 5, 187, 197, 198 bằng 0; 199 bằng 7 và 188 thô 657140220079 (có từ trước khi thử, không tăng khi thử): theo dõi hai chỉ số này.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 

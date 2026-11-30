@@ -129,5 +129,12 @@ Bảo vệ bản sao: giữ quyết định ở mục 3 (**không mã hóa**, r�
 
 | Việc còn lại | Người phụ trách | Ghi chú |
 |---|---|---|
-| Rút ổ G và cất | Trương Thanh Vui | Ngày rút: ______ |
+| Rút ổ G và cất | Trương Thanh Vui | Không còn áp dụng, xem mục 8 |
 | Tải bản mới lên Google Drive (việc 7 tuần 9, [tài liệu 15](15-ban-sao-luu-ngoai-google-drive.md)) | Trương Thanh Vui chép; Nguyễn Thanh Tùng tải lên | Chưa làm |
+
+## 8. Ổ G được dùng làm ổ máy chủ (30/11/2026)
+
+- Sau lần chép ở mục 7, Trương Thanh Vui chuyển ổ ngoài này (hai phân vùng F, G chung một ổ) vào máy chủ để thay ổ hỏng ([biên bản thay ổ](17-ke-hoach-thay-o-cung.md)).
+- **Toàn bộ dữ liệu trên ổ đã bị xóa** khi thử ổ (từ 30/11 03:34 UTC). Các bản sao ngoài trên ổ G ghi ở biên bản này (11/11, 17/11, 30/11) và thư mục ngày 26/11 **không còn**.
+- Trương Thanh Vui cho biết trước đó đã chép dữ liệu đi và tải bản sao lưu lên Google Drive; **chưa kiểm tra** trong phiên làm việc, [tài liệu 15](15-ban-sao-luu-ngoai-google-drive.md) chưa ghi bản mới.
+- Việc rút ổ, cất ổ và lịch chép ra ổ G không còn áp dụng. Cần chọn nơi sao lưu ngoài mới.

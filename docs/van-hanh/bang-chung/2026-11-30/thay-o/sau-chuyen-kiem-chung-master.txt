@@ -1,0 +1,141 @@
+
+==== THỜI ĐIỂM / MÁY ====
+  Thời điểm (UTC)   : 2026-11-30 09:26:55
+  Máy / người chạy  : studytask / studytask
+  IP                : 192.168.2.187 
+
+==== 1. COMMIT ĐÍCH TRÊN GITHUB ====
+  Đỉnh master trên GitHub: f53949b9effae5a6f2220ad03abbdafc4c787b24
+  Commit đem so     : f53949b9effae5a6f2220ad03abbdafc4c787b24
+  Tiêu đề           : Merge pull request #99 from NguyenThanhTung301020/docs/tuan8-doi-ten-tep (2026-11-28 14:00:43 +0700)
+  Commit nằm trên master: có
+
+==== 2. API (/opt/studytask/studytask_api.py) ====
+  repo    : 605e51f6a6a87b89c1105f24e6848b8c5f4ab93bb947f7b588c2e96139397d4d
+  máy chủ : 605e51f6a6a87b89c1105f24e6848b8c5f4ab93bb947f7b588c2e96139397d4d
+  [KHOP]  studytask_api.py
+  Tiến trình        : PID 1398: /usr/bin/python3 /opt/studytask/studytask_api.py serve 
+  Khởi động lúc     : 2026-11-30 09:22:00 UTC
+  Tệp API ghi lúc   : 2026-11-27 01:29:22 UTC
+  [KHOP]  Tiến trình chạy đúng tệp /opt/studytask/studytask_api.py
+  [KHOP]  Tệp API không bị sửa sau khi tiến trình khởi động
+
+==== 3. CẤU HÌNH ====
+  [KHOP]  studytask-api.service
+  [KHOP]  nginx studytask
+  [KHOP]  sites-enabled/studytask trỏ tới /etc/nginx/sites-available/studytask
+
+==== 4. GIAO DIỆN (/var/www/studytask) ====
+  Phiên bản giao diện: v202611270129
+  [KHOP]  v202611270129 -> . (đúng cách deploy.sh tạo)
+  [KHOP]  48669047f01564c9  app.js
+  [KHOP]  c88cf54afce437ce  components/AccountCards.js
+  [KHOP]  9bb5c3ecce7a7388  components/AccountManager.js
+  [KHOP]  5ad334f923e83e2e  components/ActionMenu.js
+  [KHOP]  dfd278e8858d375f  components/ChatNotifier.js
+  [KHOP]  d803a703e90e7666  components/ClassImportModal.js
+  [KHOP]  8a0c4d1c277df621  components/ConfirmModal.js
+  [KHOP]  8f28b6f31483a282  components/GradeBook.js
+  [KHOP]  f29d0d86eb4da614  components/Login.js
+  [KHOP]  4b21a0ec2fbdba29  components/Navbar.js
+  [KHOP]  f432083a9c1ea77c  components/OldDataPanel.js
+  [KHOP]  e90997ee1b0a6116  components/Portal.js
+  [KHOP]  5a127be461c1e3e3  components/QuickNote.js
+  [KHOP]  c9a296cf5001b492  components/SettingsDrawer.js
+  [KHOP]  0cab25315aed0c73  components/Sidebar.js
+  [KHOP]  07a7369a3f4f0c8b  components/StudyPlanner.js
+  [KHOP]  79fb45e182ca28ef  components/TermFilter.js
+  [KHOP]  405ec29026964842  components/ToolCard.js
+  [KHOP]  0331c62337b51249  components/UserAvatar.js
+  [KHOP]  f541ae44dce58203  index.html
+  [KHOP]  f5a4a54ba22aee8b  pages/Admin.js
+  [KHOP]  1b1bdd93be7facbf  pages/Contact.js
+  [KHOP]  21137e0f5efb6bb8  pages/Curriculum.js
+  [KHOP]  30d10766acd3385e  pages/Dashboard.js
+  [KHOP]  a46a02e28d81e4d1  pages/Deadlines.js
+  [KHOP]  41e3b612e6526789  pages/Directory.js
+  [KHOP]  b3ee08ea5965b5aa  pages/ExamRoom.js
+  [KHOP]  ef5ffdeb15457ca3  pages/Forms.js
+  [KHOP]  324c71ba270229d9  pages/GradingPolicy.js
+  [KHOP]  3711608793c10442  pages/Graduation.js
+  [KHOP]  5d540a6780d98a32  pages/Library.js
+  [KHOP]  813f796947a7c7d1  pages/LibraryBooks.js
+  [KHOP]  b2e4d67b77f93a20  pages/MonthCalendar.js
+  [KHOP]  3d8bcf533af5484c  pages/News.js
+  [KHOP]  851296b515066dd2  pages/Profile.js
+  [KHOP]  98534780428c7e10  pages/Quiz.js
+  [KHOP]  090d580535611ac4  pages/QuizTools.js
+  [KHOP]  126eda1acfc890ec  pages/Reports.js
+  [KHOP]  5fd40c75429f7954  pages/Schedule.js
+  [KHOP]  6e92328565428b82  pages/Statistics.js
+  [KHOP]  f92ed80b169ab7d2  pages/Subjects.js
+  [KHOP]  967a6e45ce0b3243  pages/Theses.js
+  [KHOP]  7b0bc67d52dc5ca5  pages/Tools.js
+  [KHOP]  0823b1405bdb3e38  pages/Tuition.js
+  [KHOP]  5efbbd40ce478eab  style.css
+  [KHOP]  6b4a96d324bbcd95  utils/chat.js
+  [KHOP]  7d5a418efeb16769  utils/classImport.js
+  [KHOP]  1ca416d4b71229c2  utils/constants.js
+  [KHOP]  13e42179999bb54a  utils/curriculum.js
+  [KHOP]  598d6009812f17ce  utils/exams.js
+  [KHOP]  a30b1946e20f9608  utils/fileTools.js
+  [KHOP]  86bc0a91e2d1a62e  utils/firebase.js
+  [KHOP]  2ae2181fca0abdfc  utils/grading.js
+  [KHOP]  060f0953cc1cd6d6  utils/helpers.js
+  [KHOP]  d8db713a2281f0f5  utils/library.js
+  [KHOP]  87dccb213f8ddafa  utils/periods.js
+  [KHOP]  8caf4db870d25444  utils/quickNote.js
+  [KHOP]  611f49d96e3cdd79  utils/quizFile.js
+  [KHOP]  ad14775a1c8c142b  utils/quizScores.js
+  [KHOP]  99a8324562abb91d  utils/roleText.js
+  [KHOP]  36d7498de7e69b0d  utils/sanitize.js
+  [KHOP]  ba4f14074df28c96  utils/scope.js
+  [KHOP]  b1928281faaca893  utils/sharedSync.js
+  [KHOP]  bc3f48b13c8063ec  utils/store.js
+  [KHOP]  3c27b154de3f1003  utils/studyTools.js
+  [KHOP]  acddd217902f77fa  utils/systemStats.js
+  [KHOP]  64d1e9b8035e8e9a  utils/tuition.js
+  Tổng: 67 tệp, khác hoặc thiếu: 0
+
+==== 5. TỆP CHẠY KHÔNG CÓ TRÊN GITHUB ====
+  [KHOP]  Không có tệp thừa trong /var/www/studytask
+  [KHOP]  /opt/studytask chỉ có studytask_api.py
+  [KHOP]  Không còn ~/migration/install-api.sh
+  Thư mục triển khai tạm còn trong ~ (chỉ để biết, không tính lỗi):
+    /home/studytask/deploy-1118
+    /home/studytask/deploy-1119
+    /home/studytask/deploy-1121
+    /home/studytask/deploy-log.txt
+    /home/studytask/studytask-deploy
+    /home/studytask/studytask-deploy-1118.tgz
+    /home/studytask/studytask-deploy-1119.tgz
+    /home/studytask/studytask-deploy-1121.tgz
+    /home/studytask/studytask-deploy-396481b
+    /home/studytask/studytask-deploy-396481b.tar.gz
+    /home/studytask/studytask-deploy-4545297
+    /home/studytask/studytask-deploy-7c09563
+    /home/studytask/studytask-deploy-8bb9482
+    /home/studytask/studytask-deploy-8bb9482.tgz
+    /home/studytask/studytask-deploy-b650d17
+    /home/studytask/studytask-deploy-d45f229
+    /home/studytask/studytask-deploy-new
+    /home/studytask/studytask-deploy.tgz
+
+==== 6. DỊCH VỤ VÀ WEB ====
+  [KHOP]  studytask-api: active (từ Mon 2026-11-30 09:22:00 UTC)
+  [KHOP]  nginx: active (từ Mon 2026-11-30 09:22:04 UTC)
+  [KHOP]  cloudflared: active (từ Mon 2026-11-30 09:22:09 UTC)
+  [KHOP]  API nội bộ /api/auth/me: {"user": null}
+  [KHOP]  https://sutdytask.io.vn/: 200
+  [KHOP]  https://sutdytask.io.vn/v202611270129/app.js: 200
+  [KHOP]  app.js tải qua Internet (Cloudflare) trùng repo
+  3 dòng cuối ~/deploy-log.txt:
+    2026-11-21 02:52:58 UTC | commit 732c1d1 | nhanh master | chuan bi (chua chay deploy.sh)
+    2026-11-27 00:35:44 UTC | commit b650d17 | nhanh master | deploy/deploy.sh | goi quay lai /home/studytask/truoc-trien-khai-b650d17.tar.gz
+    2026-11-30 02:17:34 UTC | xoa library/removed (3 thu muc, 398 PDF, 29705863175 byte) | danh muc luu tai /home/studytask/library-da-go-danh-muc
+
+==== KẾT LUẬN ====
+  Commit so sánh: f53949b9effae5a6f2220ad03abbdafc4c787b24
+  ĐẠT: máy chủ chạy đúng mã của commit trên, không có tệp chạy ngoài GitHub.
+  Báo cáo: /home/studytask/health-logs/kiem-chung-master-20261130-092655.txt
+  SHA256 của báo cáo: /home/studytask/health-logs/kiem-chung-master-20261130-092655.txt.sha256 (tính sau dòng này)
