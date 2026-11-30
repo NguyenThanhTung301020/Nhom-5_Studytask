@@ -1,7 +1,7 @@
 # Kế hoạch và biên bản thay ổ cứng máy chủ StudyTask
 
 - Lập ngày 30/11/2026. Người phụ trách: Trương Thanh Vui. Soạn cùng Claude Code (AI, model Claude Sonnet 5.5).
-- Trạng thái (30/11, 09:51 UTC): **đã chuyển xong**, máy chủ chạy trên ổ Seagate từ 09:21:36, ổ cũ đã tháo. Nghiệm thu bằng lệnh **đạt** (mục 6); **chưa** thử đăng nhập, mở sách, tải bài nộp trên web. Sự đồng ý của nhóm chưa được ghi ở đây.
+- Trạng thái (30/11, 09:57 UTC): **đã chuyển xong và nghiệm thu đạt**: máy chủ chạy trên ổ Seagate từ 09:21:36, ổ cũ đã tháo; Trương Thanh Vui báo web chạy tốt (mục 6). Còn các việc ở mục 7. Sự đồng ý của nhóm chưa được ghi ở đây.
 - Đổi cách chuyển (30/11): máy chủ đã dời chỗ, không có màn hình, bàn phím, USB; chỉ điều khiển qua SSH. Trương Thanh Vui đồng ý chuyển sang cách chép qua SSH.
 - Lý do: ổ hiện tại xấu thêm ([báo cáo 01](01-bao-cao-suc-khoe-may-chu.md) mục 8.4f: sector chờ 0 → 2, sector đã thay 2 → 3, chỉ số 187 1.651 → 1.657).
 - Ổ thay thế: ổ ngoài sẵn có của nhóm (hiện chia hai phân vùng F và G trên máy cá nhân), không phải mua mới.
@@ -180,6 +180,7 @@ Nếu sau khoảng 5 phút không SSH được, hoặc nghiệm thu không đạ
 | 09:14–09:21 | Tắt máy, tháo ổ WD, cắm lại ổ Seagate, bật (Trương Thanh Vui) | Không có giờ tắt chính xác |
 | 09:21:36 | Khởi động từ ổ Seagate | Lần khởi động thật đầu tiên đạt; API chạy lại lúc 09:22:00. **Web ngừng khoảng 8 phút** (09:14–09:22 UTC, 16:14–16:22 giờ Việt Nam) |
 | 09:32 | `sudo bash ~/nghiem-thu.sh` (Trương Thanh Vui chạy) | Các mục cần `sudo` đạt, xem mục 6 ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)) |
+| ~09:55 | Thử trên web (Trương Thanh Vui) | Báo **"Web chạy tốt"** |
 
 ## 6. Kết quả nghiệm thu (30/11, 09:25–09:32 UTC)
 
@@ -193,7 +194,7 @@ Claude Code đọc qua SSH các mục không cần `sudo`; các mục cần `sud
 | 4 | `studytask-api`, `nginx`, `cloudflared` | **Đạt**: cả ba `active`; `ssh`, `smartd`, `snapd`, hẹn giờ sao lưu và cập nhật cũng `active` |
 | 5 | `kiem-chung-master.sh` | **Đạt**: chạy đúng mã `master` `f53949b` |
 | 6 | Sao lưu và thử khôi phục | **Đạt**: bản `2026-11-30_093205` tạo trên ổ mới `OK` lúc 09:32:13; thử khôi phục bản này thành công (`integrity_check` ok, số bản ghi khớp, 262 PDF, 1.445 tệp tải lên) |
-| 7 | Web | **Một phần**: trang chủ 200 từ máy chủ và máy cá nhân, API trả 200. **Chưa** đăng nhập, mở sách, tải tệp đã nộp |
+| 7 | Web | **Đạt**: trang chủ và API trả 200; Trương Thanh Vui được hỏi thử đăng nhập, mở sách, tải bài nộp và trả lời "Web chạy tốt" (không kèm ảnh). Nhật ký API 09:22–09:56 có đăng nhập, đọc, lưu dữ liệu và tải tệp đều 200, không mã 5xx ([số đếm](bang-chung/2026-11-30/thay-o/sau-chuyen-nhat-ky-web.txt)); số đếm không cho biết tệp nào được mở |
 | 8 | Tường lửa | **Đạt**: `ufw` `active`, 3 quy tắc như trước (chặn `192.168.2.197` vào 22; 22 và 80 chỉ từ `192.168.2.0/24`) |
 | 9 | Sức khỏe và SMART mới | **Đạt**: từ lúc khởi động không lỗi đĩa hay `ext4` (đếm lại lúc 09:32: 0); `PASSED`; mốc mới ở bảng dưới |
 | 10 | Thiết bị cài GRUB | **Đạt**: ghi ổ ST500LT012 |
@@ -225,7 +226,6 @@ Các mục cần `sudo` được gộp trong [nghiem-thu-sau-thay-o.sh](../../sc
 
 ## 7. Việc còn lại
 
-- Đăng nhập web, mở một cuốn sách, tải một tệp đã nộp.
 - Đọc lại SMART sau 1 ngày (01/12) và ở mốc T+30; theo dõi 188, 199 và 193.
 - Tạo lại initrd của `kdump` cho đúng ổ mới và kiểm tra (hoặc xác nhận không cần).
 - Báo nhóm; dán nhãn và cất ổ cũ.
