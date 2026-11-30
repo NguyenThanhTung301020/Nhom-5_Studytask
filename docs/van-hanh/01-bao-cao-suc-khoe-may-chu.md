@@ -556,9 +556,11 @@ Chi tiết, lệnh và minh chứng ở [kế hoạch và biên bản thay ổ](
 | Ổ cũ trong lúc chuyển | Xấu thêm: lỗi đọc ở hai sector mới 6886936, 6888944. Một tệp không đọc được (`snapd` bản 27710 đã tắt), thay bằng bản tải lại khớp SHA3-384 do Canonical công bố. Phù hợp với khả năng đã nêu ở 8.4f: vùng lỗi nằm trong tệp của `snapd` |
 | Thời điểm chuyển | 09:21:36 UTC máy chủ khởi động từ ổ mới; web ngừng khoảng 8 phút (16:14–16:22 giờ Việt Nam) |
 | Sau khi chuyển | Ba dịch vụ `active`, 0 đơn vị lỗi, không lỗi đĩa, mã khớp `master` `f53949b`, thử khôi phục đạt, dữ liệu khớp bản sao lưu lúc chốt |
-| Còn thiếu | SMART mốc mới, tường lửa, `dpkg --verify`, bản sao lưu đầu tiên trên ổ mới (cần `sudo`); đăng nhập thử |
+| Nghiệm thu cần `sudo` (09:32 UTC) | Đạt: sao lưu đầu tiên trên ổ mới `2026-11-30_093205` và thử khôi phục thành công; `ufw` 3 quy tắc không đổi; `dpkg --verify` không dòng nào; 0 lỗi đĩa ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)) |
+| SMART mốc mới (09:32 UTC) | `PASSED`; 5, 187, 196, 197, 198 bằng 0; 188 thô 657140220079 và 199 bằng 7 (không đổi); 193 = 30.980; 9 = 1.309 giờ; 34 °C |
+| Còn thiếu | Đăng nhập và thử chức năng trên web |
 
-**Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. SMART ổ mới lúc thử xong (08:19 UTC): 5, 187, 197, 198 bằng 0; 199 bằng 7 và 188 thô 657140220079 (có từ trước khi thử, không tăng khi thử): theo dõi hai chỉ số này.
+**Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. Ở T+30 so SMART với mốc mới trong bảng trên; 188 và 199 khác 0 từ trước khi dùng cho máy chủ, cần theo dõi xem có tăng không.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 

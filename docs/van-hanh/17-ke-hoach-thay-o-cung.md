@@ -1,7 +1,7 @@
 # Kế hoạch và biên bản thay ổ cứng máy chủ StudyTask
 
 - Lập ngày 30/11/2026. Người phụ trách: Trương Thanh Vui. Soạn cùng Claude Code (AI, model Claude Sonnet 5.5).
-- Trạng thái (30/11, 09:30 UTC): **đã chuyển xong**, máy chủ chạy trên ổ Seagate từ 09:21:36, ổ cũ đã tháo. Nghiệm thu các mục không cần `sudo` đạt; còn các mục cần `sudo` và thử đăng nhập (mục 6). Sự đồng ý của nhóm chưa được ghi ở đây.
+- Trạng thái (30/11, 09:51 UTC): **đã chuyển xong**, máy chủ chạy trên ổ Seagate từ 09:21:36, ổ cũ đã tháo. Nghiệm thu bằng lệnh **đạt** (mục 6); **chưa** thử đăng nhập, mở sách, tải bài nộp trên web. Sự đồng ý của nhóm chưa được ghi ở đây.
 - Đổi cách chuyển (30/11): máy chủ đã dời chỗ, không có màn hình, bàn phím, USB; chỉ điều khiển qua SSH. Trương Thanh Vui đồng ý chuyển sang cách chép qua SSH.
 - Lý do: ổ hiện tại xấu thêm ([báo cáo 01](01-bao-cao-suc-khoe-may-chu.md) mục 8.4f: sector chờ 0 → 2, sector đã thay 2 → 3, chỉ số 187 1.651 → 1.657).
 - Ổ thay thế: ổ ngoài sẵn có của nhóm (hiện chia hai phân vùng F và G trên máy cá nhân), không phải mua mới.
@@ -140,7 +140,7 @@ Nếu sau khoảng 5 phút không SSH được, hoặc nghiệm thu không đạ
 
 ### Bước 4: sau khi chuyển (02–04/12)
 
-- [ ] Ghi biên bản (ngày giờ, kết quả từng bước, SMART mới); cập nhật báo cáo 01 mục 8.4f.
+- [x] Ghi biên bản (ngày giờ, kết quả từng bước, SMART mới); cập nhật báo cáo 01 (mục 8.4f, 8.4g). Làm ngày 30/11.
 - [ ] **Giữ ổ cũ nguyên trạng, dán nhãn, cất ít nhất đến hết đề tài**; không dùng làm nơi sao lưu. Hủy dữ liệu trên đó khi không còn cần.
 - [ ] Chọn nơi sao lưu ngoài mới, vì ổ G không còn: máy cá nhân (ổ D, nén mã hóa) và Google Drive, theo lịch 2 tuần (quy ước 02, B3).
 - [ ] Sửa việc cảnh báo `smartd` không gửi được (thiếu `/usr/bin/mail`) hoặc chọn cách cảnh báo khác.
@@ -179,24 +179,37 @@ Nếu sau khoảng 5 phút không SSH được, hoặc nghiệm thu không đạ
 | 09:14 | `chuyen-o.sh chot` (Trương Thanh Vui chạy) | API dừng; sao lưu `2026-11-30_091415` `OK` lúc 09:14:27; chép lần cuối. Nhật ký đọc được trên ổ mới dừng ở dòng `-- chep goc` vì chính nó đang được chép ([bản đọc được](bang-chung/2026-11-30/thay-o/chot-nhat-ky-tren-o-moi.txt)); **dòng kết luận cuối nằm trên ổ cũ, không có bản lưu ở đây**. Kiểm tra thay thế ở mục 6 |
 | 09:14–09:21 | Tắt máy, tháo ổ WD, cắm lại ổ Seagate, bật (Trương Thanh Vui) | Không có giờ tắt chính xác |
 | 09:21:36 | Khởi động từ ổ Seagate | Lần khởi động thật đầu tiên đạt; API chạy lại lúc 09:22:00. **Web ngừng khoảng 8 phút** (09:14–09:22 UTC, 16:14–16:22 giờ Việt Nam) |
+| 09:32 | `sudo bash ~/nghiem-thu.sh` (Trương Thanh Vui chạy) | Các mục cần `sudo` đạt, xem mục 6 ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)) |
 
-## 6. Kết quả nghiệm thu (30/11, 09:25–09:30 UTC)
+## 6. Kết quả nghiệm thu (30/11, 09:25–09:32 UTC)
 
-Claude Code đọc qua SSH, không dùng `sudo`. Minh chứng: [trạng thái](bang-chung/2026-11-30/thay-o/sau-chuyen-trang-thai.txt), [đối chiếu mã](bang-chung/2026-11-30/thay-o/sau-chuyen-kiem-chung-master.txt), [thử khôi phục](bang-chung/2026-11-30/thay-o/sau-chuyen-thu-khoi-phuc.txt), [sức khỏe](bang-chung/2026-11-30/thay-o/sau-chuyen-health-check.txt).
+Claude Code đọc qua SSH các mục không cần `sudo`; các mục cần `sudo` do Trương Thanh Vui chạy lúc 09:32 ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)). Minh chứng khác: [trạng thái](bang-chung/2026-11-30/thay-o/sau-chuyen-trang-thai.txt), [đối chiếu mã](bang-chung/2026-11-30/thay-o/sau-chuyen-kiem-chung-master.txt), [thử khôi phục](bang-chung/2026-11-30/thay-o/sau-chuyen-thu-khoi-phuc.txt), [sức khỏe](bang-chung/2026-11-30/thay-o/sau-chuyen-health-check.txt).
 
 | # (bước 3) | Mục | Kết quả |
 |---|---|---|
 | 1 | Ổ và điểm gắn | **Đạt**: một ổ ST500LT012 (`sda`, cổng `ata1`, 6 Gbps); `/`, `/boot`, `/mnt/backup` đúng; `studytask-vg`; swap 4 GB; `/` dùng 11 GB (4%) |
 | 2 | Dịch vụ lỗi | **Đạt**: 0 đơn vị lỗi |
-| 3 | `dpkg --verify` sau chuyển | **Chưa chạy** (cần `sudo`) |
+| 3 | `dpkg --verify` sau chuyển | **Đạt**: trước 0 dòng, sau 0 dòng |
 | 4 | `studytask-api`, `nginx`, `cloudflared` | **Đạt**: cả ba `active`; `ssh`, `smartd`, `snapd`, hẹn giờ sao lưu và cập nhật cũng `active` |
 | 5 | `kiem-chung-master.sh` | **Đạt**: chạy đúng mã `master` `f53949b` |
-| 6 | Sao lưu và thử khôi phục | **Một phần**: thử khôi phục bản `2026-11-30_091415` **thành công**. Chưa tạo bản mới trên ổ mới (cần `sudo`, hoặc chờ lịch 20:00 UTC) |
+| 6 | Sao lưu và thử khôi phục | **Đạt**: bản `2026-11-30_093205` tạo trên ổ mới `OK` lúc 09:32:13; thử khôi phục bản này thành công (`integrity_check` ok, số bản ghi khớp, 262 PDF, 1.445 tệp tải lên) |
 | 7 | Web | **Một phần**: trang chủ 200 từ máy chủ và máy cá nhân, API trả 200. **Chưa** đăng nhập, mở sách, tải tệp đã nộp |
-| 8 | Tường lửa | **Chưa chạy** (cần `sudo`) |
-| 9 | Sức khỏe và SMART mới | **Một phần**: từ lúc khởi động không lỗi đĩa hay `ext4`, 28 yêu cầu API đều 200. **Chưa đọc SMART** (cần `sudo`) |
+| 8 | Tường lửa | **Đạt**: `ufw` `active`, 3 quy tắc như trước (chặn `192.168.2.197` vào 22; 22 và 80 chỉ từ `192.168.2.0/24`) |
+| 9 | Sức khỏe và SMART mới | **Đạt**: từ lúc khởi động không lỗi đĩa hay `ext4` (đếm lại lúc 09:32: 0); `PASSED`; mốc mới ở bảng dưới |
 | 10 | Thiết bị cài GRUB | **Đạt**: ghi ổ ST500LT012 |
-| 11 | `kdump` | **Chưa chạy** (cần `sudo`) |
+| 11 | `kdump` | `ready to kdump`. **Lưu ý:** tệp initrd của `kdump` tạo ngày 23/11 trên ổ cũ (còn chứa tệp LVM của nhóm ổ cũ); chưa kiểm chứng ghi được bản kết xuất. Chỉ liên quan khi nhân hệ thống sập |
+
+**SMART mốc mới của ổ đang dùng** (09:32 UTC, tự đánh giá `PASSED`):
+
+| Chỉ số (giá trị thô) | Lúc thử xong (08:19) | Sau khi chuyển (09:32) |
+|---|---|---|
+| 5 sector đã thay / 196 số lần thay | 0 / 0 | 0 / 0 |
+| 187 lỗi không sửa được | 0 | 0 |
+| 188 lệnh quá thời gian | 657140220079 | 657140220079 (không đổi) |
+| 197 sector chờ / 198 | 0 / 0 | 0 / 0 |
+| 199 lỗi truyền (CRC) | 7 | 7 (không đổi) |
+| 193 số lần hạ đầu đọc | 30.922 | 30.980 |
+| 9 giờ chạy / 194 nhiệt độ | 1.307 / 35 °C | 1.309 / 34 °C |
 
 Dữ liệu so với bản sao lưu tạo trong bước chốt:
 
@@ -208,11 +221,13 @@ Dữ liệu so với bản sao lưu tạo trong bước chốt:
 | `snap` | Đủ 6 bản đã cài, gồm snapd 27710 dùng bản tải lại |
 | Nhật ký mức lỗi lần khởi động này | 7 dòng ACPI, SGX, `nouveau` của phần cứng/BIOS; lần khởi động trước cũng có loại này. `nginx` không ghi lỗi từ 09:21 |
 
-Các mục cần `sudo` được gộp trong [nghiem-thu-sau-thay-o.sh](../../scripts/van-hanh/nghiem-thu-sau-thay-o.sh) (trên máy chủ: `~/nghiem-thu.sh`), **chưa chạy**.
+Các mục cần `sudo` được gộp trong [nghiem-thu-sau-thay-o.sh](../../scripts/van-hanh/nghiem-thu-sau-thay-o.sh) (trên máy chủ: `~/nghiem-thu.sh`).
 
 ## 7. Việc còn lại
 
-- Chạy `sudo bash ~/nghiem-thu.sh`; đăng nhập web, mở một cuốn sách, tải một tệp đã nộp.
+- Đăng nhập web, mở một cuốn sách, tải một tệp đã nộp.
+- Đọc lại SMART sau 1 ngày (01/12) và ở mốc T+30; theo dõi 188, 199 và 193.
+- Tạo lại initrd của `kdump` cho đúng ổ mới và kiểm tra (hoặc xác nhận không cần).
 - Báo nhóm; dán nhãn và cất ổ cũ.
 - Sao lưu ngoài máy chủ: bản mới nhất **đã ghi trong repo và đã kiểm tra** là bản dữ liệu 17/11 trên Google Drive ([tài liệu 15](15-ban-sao-luu-ngoai-google-drive.md), không có PDF kho sách). Bản mới hơn Trương Thanh Vui cho biết đã tải lên, chưa ghi và chưa kiểm tra; các bản trên ổ G đã bị xóa ([biên bản 09](09-bien-ban-sao-luu-ra-o-ngoai-2026-11-11.md) mục 8; việc 7 tuần 9).
 - `deploy/backup/setup-tools-and-backup.sh` còn ghi cứng `VG=ubuntu-vg`: sửa trước khi dùng lại trên máy này (nhóm ổ nay là `studytask-vg`).
