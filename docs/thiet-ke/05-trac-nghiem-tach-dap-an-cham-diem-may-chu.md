@@ -31,7 +31,7 @@ Việc 7 của kế hoạch tuần 6 (lập trình V3) do Trương Thanh Vui th�
 
 **Kiểm thử:** `tests/server/test_quiz_v3.py` (chạy trong CI) chuyển các ca RULE-01…18 và API-01…12 sang kiểm thử máy chủ, thêm ca di trú. Chưa có ca cho API-13 (token Emulator) vì không còn Firebase.
 
-**Chưa làm:** cập nhật `docs/phan-tich/03` và các mục 4, 5.1, 7 của tài liệu này theo máy chủ riêng (nội dung vẫn mô tả Firestore); Đã xong: thử trên web thật (PR #64, PR #93); giao diện tính hạn đề theo cuối ngày giờ Việt Nam bằng `quizDuePassed()` giống máy chủ (PR #83).
+**Đã xong (tuần 9):** mục 4, 5.1, 5.2, 7 và 8 ghi theo máy chủ riêng; `docs/phan-tich/03` mục 5, 11, 15 đã cập nhật. Thử trên web thật (PR #64, PR #93); giao diện tính hạn đề theo cuối ngày giờ Việt Nam bằng `quizDuePassed()` giống máy chủ (PR #83).
 
 [D06]: 06-chuyen-firebase-sang-may-chu-rieng.md
 
@@ -53,7 +53,7 @@ Kiểm thử: `tests/server/test_quiz_extra.py` (điền khuyết, bản lưu, k
 
 Thiết kế cách lưu đề không chứa đáp án đúng trong dữ liệu sinh viên đọc được, giới hạn khóa đáp án cho giáo viên dạy môn và Admin, đồng thời chuyển việc chấm điểm và ghi kết quả sang một dịch vụ máy chủ đáng tin cậy. Kết quả chấm từ `quizResults` sẽ là nguồn điểm trắc nghiệm chính thức của Bảng điểm, thay cho điểm do trình duyệt ghi vào `activities`.
 
-Tài liệu này chỉ thiết kế mô hình dữ liệu, quyền truy cập, luồng máy chủ, kiểm thử và chuyển đổi dữ liệu. Chưa triển khai mã, chưa thay đổi Firestore Security Rules, chưa deploy và chưa thao tác trên project đang vận hành.
+Tài liệu này chỉ thiết kế mô hình dữ liệu, quyền truy cập, luồng máy chủ, kiểm thử và chuyển đổi dữ liệu. Bản thiết kế ban đầu viết cho Firestore; từ tuần 6 đã triển khai trên máy chủ riêng (API Python và SQLite) và chạy trên web thật, xem mục 0.
 
 **Ngoài phạm vi:** giới hạn thời gian làm bài; thiết kế chế độ offline/demo; quy trình nhập/sửa điểm thủ công trong `sharedData.grades`; cách xem đáp án đúng sau khi đề đóng; các loại hoạt động khác lưu trong `activities`. Riêng chế độ offline/demo, nhóm đã chốt tắt nộp bài trắc nghiệm (xem mục 0); tài liệu này không thiết kế cách chấm cho chế độ đó. Thứ tự ưu tiên điểm sửa tay so với điểm máy chủ trong Bảng điểm vẫn được giữ như quy định ở mục 3.4.
 
@@ -142,11 +142,11 @@ ID tài liệu ghép đề và UID bảo đảm mỗi sinh viên chỉ có một
 2. **Bảng điểm và Báo cáo lớp đọc `quizResults`, không lấy điểm trắc nghiệm chính thức từ `activities`.** Kết quả chỉ được tạo bởi máy chủ và là nguồn có thể kiểm soát quyền. Các sự kiện không liên quan đến điểm trắc nghiệm có thể tiếp tục dùng `activities`; không dùng sự kiện do sinh viên ghi làm điểm chính thức. Khi tổng hợp điểm tại Bảng điểm, vẫn ưu tiên điểm giáo viên sửa tay trong `sharedData.grades`; nếu chưa có điểm sửa tay thì dùng điểm máy chủ trong `quizResults`.
 3. **Phản hồi sau khi nộp:** trả điểm và số câu đúng/tổng câu; không trả khóa đáp án hoặc đánh dấu lựa chọn đúng trước khi đề đóng. Việc mở xem đáp án chi tiết sau khi đề đóng cần được thiết kế và duyệt riêng, không nằm trong phạm vi tuần này.
 
-## 4. Bản nháp Firestore Security Rules
+## 4. Quyền truy cập (Bản nháp Firestore Security Rules ban đầu)
 
 > **Đã thay (tuần 6):** hệ thống chạy trên máy chủ riêng nên không dùng Firestore Security Rules. Các quy tắc dưới đây được cài đặt bằng `guard_quizzes()`, `quizzes_for()` và `can()` trong `server/studytask_api.py` (xem mục 0). Bảng và đoạn mã giữ lại làm đặc tả ý tưởng; các ca RULE-01…18 đã chuyển thành kiểm thử trong `tests/server/test_quiz_v3.py`.
 
-Các quy tắc dưới đây là thiết kế, chưa chạy kiểm thử. Có thể dùng lại `signedIn()`, `hasRole()` và `teachesSubject()` đang có trong [firestore.rules](../../firestore.rules). Cần bổ sung helper `belongsToSubject()` để kiểm tra quyền sinh viên đọc đề theo môn; quyền đọc kết quả của sinh viên chỉ cần kiểm tra UID của tài liệu.
+Bản nháp dưới đây viết cho Firestore ở tuần 5 và không đưa vào sử dụng; các helper `signedIn()`, `hasRole()`, `teachesSubject()`, `belongsToSubject()` chỉ thuộc bản nháp này. Trên máy chủ riêng, quyền sinh viên đọc đề theo môn và chỉ đọc kết quả của chính mình do máy chủ kiểm tra (xem ghi chú trên).
 
 | Collection | Đọc | Ghi |
 |---|---|---|
@@ -226,7 +226,7 @@ Khi triển khai cần bảo đảm các truy vấn của ứng dụng tương t
 
 ## 5. Luồng chấm điểm trên máy chủ
 
-### 5.1. Lựa chọn hạ tầng
+### 5.1. Lựa chọn hạ tầng (đã chốt: API Python trên máy chủ riêng)
 
 > **Đã chốt (tuần 6):** dùng API Python của máy chủ riêng; không dùng Cloud Function hay Cloudflare Worker (Worker thử đã gỡ ngày 06/11). Phần so sánh bên dưới chỉ còn giá trị lịch sử.
 
@@ -241,9 +241,9 @@ Chấm điểm là việc máy khách không thể làm an toàn, phù hợp ngu
 
 ### 5.2. Quy trình nộp và chấm
 
-1. Người dùng đăng nhập Firebase; máy khách lấy ID token hiện hành.
-2. Máy khách gửi `POST` đến endpoint chấm với `{ quizId, answers }` và token trong `Authorization: Bearer ...`. Không nhận `score`, `correct`, `total`, UID hoặc `subjectId` từ máy khách làm dữ liệu đáng tin.
-3. Máy chủ xác minh token và lấy UID từ danh tính đã xác thực; từ chối token thiếu/sai/hết hạn hoặc sai project.
+1. Người dùng đăng nhập tài khoản StudyTask; máy chủ cấp cookie phiên `st_session` (HttpOnly, SameSite=Lax).
+2. Máy khách gửi `POST /api/quiz/{id}/submit` với `{ answers }`; trình duyệt tự gửi cookie phiên. Không nhận `score`, `correct`, `total`, UID hoặc `subjectId` từ máy khách làm dữ liệu đáng tin.
+3. Máy chủ xác minh phiên và lấy UID từ phiên; từ chối nếu phiên thiếu, sai hoặc hết hạn.
 4. Máy chủ đọc hồ sơ `user/{uid}` và xác nhận vai trò là sinh viên, sinh viên thuộc môn của đề; đọc `quizzes/{quizId}` và xác nhận đề đang `active` và chưa quá `dueDate`. Đã chốt `dueDate` hết hạn vào cuối ngày đó theo giờ Việt Nam (UTC+7) (xem mục 0; ý 5).
 5. Máy chủ đọc `quizKeys/{quizId}`, xác nhận khóa cùng môn với đề, rồi chấm từng câu. Giao diện cho phép nộp dù còn câu bỏ trống; câu không trả lời được tính sai kể cả khi tập đáp án đúng rỗng. Câu đơn hiện gửi đáp án dưới dạng chuỗi, câu nhiều lựa chọn gửi mảng; máy chủ chuẩn hóa chuỗi thành mảng một phần tử, giá trị thiếu thành mảng rỗng, rồi chuẩn hóa/sắp xếp ID để so sánh chính xác với tập đáp án đúng. Điểm thang 10 được tính theo công thức hiện tại `Math.round((correct / total) * 10 * 10) / 10`. Dùng thuật toán hiện tại trong [pages/Quiz.js:209,222–229](../../pages/Quiz.js#L209) làm căn cứ, tách thành hàm thuần để kiểm thử.
 6. Máy chủ tạo `quizResults/{quizId}_{uid}` với UID, môn, câu trả lời, điểm và thời điểm do máy chủ đặt. Việc tạo phải có tính nguyên tử và thất bại nếu tài liệu đã tồn tại để chặn nộp lần hai; không được ghi đè kết quả cũ.
@@ -293,14 +293,13 @@ Các ca dưới đây sẽ được viết và chạy trong Emulator/kiểm th�
 
 > **Đã cài đặt (tuần 6):** `migrate_quizzes()` chạy một lần khi máy chủ khởi động, có sao lưu `studytask.db.bak-pre-quiz-v3`, đánh dấu `meta/quiz_v3`. Không dùng Admin SDK hay Emulator; kiểm thử di trú nằm trong `tests/server/test_quiz_v3.py`. Quay lui: khôi phục từ bản sao lưu trước di trú (lần triển khai 09/11 có thêm `studytask.db.truoc-v3`).
 
-1. Sao lưu dữ liệu theo việc 2 của kế hoạch tuần 5 trước khi chuyển đổi.
-2. Viết script dùng Admin SDK, chạy trước trên bản sao/Emulator: tách `sharedData/global.quizzes` thành `quizzes` (bỏ mọi `correct`) và `quizKeys` (chỉ đáp án đúng). Giữ nguyên ID số của đề/câu hỏi; tạo document ID bằng `String(quiz.id)`, đồng thời giữ `quizId` dạng số trong tài liệu kết quả để các cột `q:${id}` ở `gradingColumns` và điểm sửa tay hiện có tiếp tục khớp.
-3. Chuyển bài cũ từ `userData/{uid}.submissions` và điểm trắc nghiệm liên quan trong `activities/{uid}.events` sang `quizResults`. Nếu `activities` có nhiều sự kiện cho cùng một sinh viên và đề, chỉ lấy sự kiện mới nhất (theo cách Báo cáo lớp hiện lấy điểm). Đặt `migrated: true`; điểm cũ do trình duyệt tính nên không thể xác minh lại chỉ từ điểm đã lưu. Nếu thiếu câu trả lời hoặc khóa đáp án để đối chiếu, giữ nguyên điểm cũ và ghi nhận là dữ liệu di trú, không tự chấm lại.
-4. Kiểm tra số lượng tài liệu, liên kết UID/quizId/subjectId, kết quả lấy mẫu và xác nhận `quizzes` không còn đáp án đúng.
-5. Chạy Firestore Security Rules và kiểm thử API trên Emulator; xác nhận Bảng điểm và Báo cáo lớp đọc điểm từ `quizResults`, đồng thời Bảng điểm vẫn ưu tiên điểm sửa tay.
-6. Chuyển đổi ứng dụng, Firestore Security Rules và dịch vụ máy chủ theo một đợt có kiểm soát. Chỉ xóa `quizzes` khỏi `sharedData/global` sau khi xác nhận bản mới hoạt động và đã có sao lưu.
+1. Trước khi sửa, máy chủ sao lưu CSDL ra `studytask.db.bak-pre-quiz-v3` (lần triển khai 09/11 có thêm `studytask.db.truoc-v3`).
+2. Trong một giao dịch: tách đáp án đúng của `sharedData/global.quizzes` sang `quizKeys/{id}`, bỏ `correct` khỏi đề, giữ nguyên ID số.
+3. Chuyển bài cũ từ `userData/{uid}.submissions` và sự kiện trắc nghiệm mới nhất trong `activities` sang `quizResults/{quizId}_{uid}`, gắn `migrated: true`, không chấm lại, không ghi đè kết quả đã có.
+4. Ghi `meta/quiz_v3` (số khóa, số kết quả) để không chạy lại lần hai.
+5. Kiểm thử di trú trong `tests/server/test_quiz_v3.py` (chạy trong CI).
 
-**Quay lui:** dừng endpoint nộp bài và quay ứng dụng về phiên bản trước theo kế hoạch triển khai; khôi phục Firestore Security Rules trước đó nếu cần. Không xóa các collection mới trong lúc xử lý sự cố. Dữ liệu cũ được sao lưu trước chuyển đổi; nếu phải quay lại, chỉ khôi phục dữ liệu từ bản sao đã kiểm tra và ghi nhận mọi bài nộp mới phát sinh trong thời gian chuyển đổi để đối soát. Không tiếp tục nhận bài trên cả hai luồng cùng lúc vì sẽ tạo hai nguồn điểm.
+**Quay lui:** Khôi phục `studytask.db` từ bản sao lưu trước di trú và quay mã về commit trước. Không nhận bài trên hai luồng cùng lúc.
 
 ## 8. Rủi ro và việc cần chốt
 
@@ -316,7 +315,7 @@ Các ca dưới đây sẽ được viết và chạy trong Emulator/kiểm th�
 | Bảng điểm hoặc Báo cáo lớp vẫn đọc `activities` hoặc hai nguồn điểm lệch nhau | Chuyển cả hai màn hình sang `quizResults`; xác nhận dữ liệu và giao diện trước khi bỏ nguồn cũ, đồng thời giữ ưu tiên điểm sửa tay trong Bảng điểm. |
 | Nhánh Emulator chấp nhận token không ký lọt lên production | **Không còn áp dụng (máy chủ riêng, không còn Firebase Emulator).** |
 | Độ trễ máy chủ ảnh hưởng thao tác nộp | Đo thời gian phản hồi trên máy thử; báo trạng thái đang gửi, tránh cho người dùng gửi lặp. Tài liệu 04 đo thao tác Worker đặt lại mật khẩu khoảng 1,2–1,4 giây; đây không phải số đo của endpoint chấm bài. |
-| Ngày hạn có thể bị hiểu khác múi giờ | Máy chủ: hết hạn vào cuối ngày theo UTC+7. Giao diện còn so theo UTC nên báo hết hạn từ 7 giờ sáng ngày hạn (xem “Chưa làm” ở mục 0). |
+| Ngày hạn có thể bị hiểu khác múi giờ | Đã xử lý: máy chủ và giao diện cùng tính hết hạn vào cuối ngày theo giờ Việt Nam (`quiz_due_passed()`, `quizDuePassed()`, PR #83). |
 | Form hiện tạo đề ở trạng thái `active` mặc định | Đã xử lý: form tạo đề đã mặc định `draft`; chỉ cho kích hoạt sau khi đề và khóa đáp án đã được lưu thành công. |
 
 **Đã chốt:** xem mục 0 (nhóm thống nhất ngày 16/11/2026): API Python trên máy chủ riêng; tắt nộp bài ở chế độ offline; điểm cũ di trú, gắn `migrated: true`, không chấm lại.
