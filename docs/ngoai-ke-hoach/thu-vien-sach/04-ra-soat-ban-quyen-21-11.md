@@ -63,7 +63,7 @@ Quy định kỹ thuật: lý do gỡ ghi ở trường `exclude` của `scripts
 
 ## 3. Sách đã gỡ ở đợt 2 (134 sách thuộc 117 mục Archive.org)
 
-Tệp PDF và bìa đã chuyển vào `/var/lib/studytask/library/removed/<thời điểm>/` trên máy chủ (kèm `danh-muc-da-go.json`), khôi phục được; có thể xóa hẳn sau khi nhóm đồng ý.
+Tệp PDF và bìa đã chuyển vào `/var/lib/studytask/library/removed/<thời điểm>/` trên máy chủ (kèm `danh-muc-da-go.json`), khôi phục được; có thể xóa hẳn sau khi nhóm đồng ý. **Cập nhật 30/11/2026:** đã xóa hẳn theo việc 1 tuần 9, không khôi phục được từ máy chủ ([biên bản 16](../../van-hanh/16-bien-ban-viec-1-tuan-9.md)).
 
 **Bản quét sách/tạp chí xuất bản sau 1975 của nhà xuất bản; nhãn giấy phép do người đăng tự chọn, không có căn cứ người đăng là chủ sở hữu quyền.** (76 mục)
 

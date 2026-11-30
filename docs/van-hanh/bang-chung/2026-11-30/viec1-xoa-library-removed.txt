@@ -1,0 +1,36 @@
+# Trang thai sau khi xoa library/removed (viec 1 tuan 9). Lenh chi doc.
+# thoi_diem_utc: 2026-11-30 02:26:28  may: studytask
+
+== ~/deploy-log.txt (dong ghi lan xoa)
+2026-11-30 02:17:34 UTC | xoa library/removed (3 thu muc, 398 PDF, 29705863175 byte) | danh muc luu tai /home/studytask/library-da-go-danh-muc
+
+== ls -la /var/lib/studytask/library/removed
+total 8
+drwxrwxr-x 2 studytask studytask 4096 Nov 30 02:17 .
+drwxr-xr-x 4 studytask studytask 4096 Nov 21 03:21 ..
+
+== df -h /
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv  295G  9.9G  272G   4% /
+
+== danh muc sach da go giu lai
+total 412
+-rw-rw-r-- 1 studytask studytask  27275 Nov 30 02:17 20261121-032114-danh-muc-da-go.json
+-rw-rw-r-- 1 studytask studytask 125964 Nov 30 02:17 20261121-121443-danh-muc-da-go.json
+-rw-rw-r-- 1 studytask studytask 258719 Nov 30 02:17 20261121-144042-danh-muc-da-go.json
+-rw-rw-r-- 1 studytask studytask    306 Nov 30 02:17 SHA256SUMS
+20261121-032114-danh-muc-da-go.json: OK
+20261121-121443-danh-muc-da-go.json: OK
+20261121-144042-danh-muc-da-go.json: OK
+f3ab276e16855ac1d289e68c76a39fc02aca7d6ea589aa08b8379e6e147abe1e  20261121-032114-danh-muc-da-go.json
+b74e5a7c1f72b08d3418e09681ae71bf3d2a9204351945049a8cd10f11e01607  20261121-121443-danh-muc-da-go.json
+d2a174f90f9fc679051d1679fdb047e6f7594951ed40b96ab3b35ffdca262042  20261121-144042-danh-muc-da-go.json
+20261121-032114-danh-muc-da-go.json: 33 sach
+20261121-121443-danh-muc-da-go.json: 134 sach
+20261121-144042-danh-muc-da-go.json: 231 sach
+tong sach trong danh muc: 398
+sach dang hien: ban ghi=262, PDF=262, thieu PDF=0
+
+== kiem tra PDF dang hien theo checksum ban sao luu moi nhat
+so dong: 262
+ma_thoat: 0

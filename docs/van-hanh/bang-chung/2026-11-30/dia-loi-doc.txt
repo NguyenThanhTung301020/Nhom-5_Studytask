@@ -1,0 +1,73 @@
+# Loi dia /dev/sda trong nhat ky he thong. Lenh chi doc, khong can sudo.
+# thoi_diem_utc: 2026-11-30 02:26:36  may: studytask
+
+== phan vung
+NAME                        START         SIZE TYPE MOUNTPOINTS MODEL
+sda                               500107862016 disk             WDC WD5000BPVT-6
+├─sda1                       2048      1048576 part             
+├─sda2                       4096   2147483648 part /boot       
+└─sda3                    4198400 497957208064 part             
+  ├─ubuntu--vg-ubuntu--lv         322122547200 lvm  /           
+  └─ubuntu--vg-backup             107374182400 lvm  /mnt/backup 
+
+== smartd: canh bao sector cho (dong dau, dong cuoi, tong so)
+2026-11-26T18:53:11+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], 2 Currently unreadable (pending) sectors
+2026-11-26T19:23:11+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], 2 Currently unreadable (pending) sectors
+...
+2026-11-30T01:53:12+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], 2 Currently unreadable (pending) sectors
+2026-11-30T02:23:11+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], 2 Currently unreadable (pending) sectors
+tong: 160
+
+== smartd: thay doi chi so (gia tri chuan hoa) 26/11 18:00 - 19:30
+2026-11-26T18:53:11+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], 2 Currently unreadable (pending) sectors
+2026-11-26T18:53:11+00:00 studytask smartd[5502]: Sending warning via /usr/share/smartmontools/smartd-runner to root ...
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: Warning via /usr/share/smartmontools/smartd-runner to root produced unexpected output (187 bytes) to STDOUT/STDERR:
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: /etc/smartmontools/run.d/10mail:
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: Your system does not have /usr/bin/mail. Install the bsd-mailx or mailutils package.
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: run-parts: /etc/smartmontools/run.d/10mail exited with return code 1
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: Warning via /usr/share/smartmontools/smartd-runner to root: failed (32-bit/8-bit exit status: 256/1)
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], SMART Usage Attribute: 187 Reported_Uncorrect changed from 28 to 24
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], SMART Usage Attribute: 188 Command_Timeout changed from 31 to 28
+2026-11-26T18:53:12+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], SMART Usage Attribute: 196 Reallocated_Event_Count changed from 198 to 197
+2026-11-26T19:23:11+00:00 studytask smartd[5502]: Device: /dev/sda [SAT], 2 Currently unreadable (pending) sectors
+
+== kernel: loi ata / I/O (cac lan khoi dong con luu)
+2026-11-06T07:18:09+00:00 studytask kernel: ata1.00: failed command: WRITE FPDMA QUEUED
+2026-11-06T07:18:09+00:00 studytask kernel: ata1.00: error: { IDNF }
+2026-11-21T12:01:19+00:00 studytask kernel: ata1.00: failed command: WRITE FPDMA QUEUED
+2026-11-21T12:01:19+00:00 studytask kernel: ata1.00: error: { IDNF }
+2026-11-21T12:01:28+00:00 studytask kernel: ata1.00: failed command: WRITE FPDMA QUEUED
+2026-11-21T12:01:28+00:00 studytask kernel: ata1.00: error: { IDNF }
+2026-11-26T18:43:26+00:00 studytask kernel: ata1.00: failed command: READ FPDMA QUEUED
+2026-11-26T18:43:26+00:00 studytask kernel: ata1.00: error: { AMNF }
+2026-11-26T18:43:26+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#14 Sense Key : Medium Error [current] 
+2026-11-26T18:43:26+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#14 Add. Sense: Address mark not found for data field
+2026-11-26T18:43:26+00:00 studytask kernel: I/O error, dev sda, sector 6860568 op 0x0:(READ) flags 0x84700 phys_seg 38 prio class 2
+2026-11-26T18:43:31+00:00 studytask kernel: ata1.00: failed command: READ FPDMA QUEUED
+2026-11-26T18:43:31+00:00 studytask kernel: ata1.00: error: { AMNF }
+2026-11-26T18:43:31+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#23 Sense Key : Medium Error [current] 
+2026-11-26T18:43:31+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#23 Add. Sense: Address mark not found for data field
+2026-11-26T18:43:31+00:00 studytask kernel: I/O error, dev sda, sector 6884936 op 0x0:(READ) flags 0x80700 phys_seg 20 prio class 2
+2026-11-26T18:43:39+00:00 studytask kernel: ata1.00: failed command: READ FPDMA QUEUED
+2026-11-26T18:43:39+00:00 studytask kernel: ata1.00: error: { AMNF }
+2026-11-26T18:43:39+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#0 Sense Key : Medium Error [current] 
+2026-11-26T18:43:39+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#0 Add. Sense: Address mark not found for data field
+2026-11-26T18:43:39+00:00 studytask kernel: I/O error, dev sda, sector 6860568 op 0x0:(READ) flags 0x0 phys_seg 2 prio class 2
+2026-11-26T18:43:43+00:00 studytask kernel: ata1.00: failed command: READ FPDMA QUEUED
+2026-11-26T18:43:43+00:00 studytask kernel: ata1.00: error: { AMNF }
+2026-11-26T18:43:43+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#27 Sense Key : Medium Error [current] 
+2026-11-26T18:43:43+00:00 studytask kernel: sd 0:0:0:0: [sda] tag#27 Add. Sense: Address mark not found for data field
+2026-11-26T18:43:43+00:00 studytask kernel: I/O error, dev sda, sector 6860568 op 0x0:(READ) flags 0x0 phys_seg 2 prio class 2
+
+== dich vu dang chay luc loi doc (26/11 18:43)
+2026-11-26T18:43:15+00:00 studytask snapd[5504]: storehelpers.go:937: cannot refresh snap "core24": snap has no updates available
+2026-11-26T18:43:43+00:00 studytask snapd[5504]: store_download.go:887: encountered error applying delta: exit status 1
+2026-11-26T18:43:43+00:00 studytask snapd[5504]: store_download.go:889: error cleaning up partial delta target "/var/lib/snapd/snaps/snapd_28332.snap.partial": remove /var/lib/snapd/snaps/snapd_28332.
+2026-11-26T18:43:43+00:00 studytask snapd[5504]: store_download.go:191: Cannot download or apply deltas for snapd: exit status 1
+2026-11-26T18:43:49+00:00 studytask snapd[5504]: cache.go:320: removed 0 entries/    0 from downloads cache
+2026-11-26T18:43:56+00:00 studytask snapd[5504]: backend.go:287: reloading profiles of snap-confine provided by the system snap
+2026-11-26T18:43:57+00:00 studytask snapd[5504]: hookmgr.go:219: gracefully waiting for running hooks
+2026-11-26T18:43:57+00:00 studytask snapd[5504]: hookmgr.go:221: done waiting for running hooks
+
+== doc thu tep dang chay (co the doc tu bo nho dem)
+tep=1515 loi=0

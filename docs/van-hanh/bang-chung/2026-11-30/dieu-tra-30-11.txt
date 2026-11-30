@@ -1,0 +1,112 @@
+# Dieu tra them cho lan kiem tra dinh ky 30/11. Lenh chi doc.
+# thoi_diem_utc: 2026-11-30 02:26:42  may: studytask
+
+== 500 theo ngay (-15 days)
+      3 2026-11-17
+     14 2026-11-18
+      8 2026-11-19
+      1 2026-11-22
+     14 2026-11-23
+      6 2026-11-26
+
+== 500 sau moc T+15 (tu 20/11 08:34 UTC): thoi diem
+      1 2026-11-22T00:48
+      3 2026-11-23T07:39
+     11 2026-11-23T07:46
+      2 2026-11-26T04:10
+      4 2026-11-26T06:20
+-- duong dan
+     16 "PUT /api/doc/sharedData/global
+      5 "PUT /api/doc/userData/<id>
+-- loai loi Python
+     42 BrokenPipeError: [Errno 32] Broken pipe
+
+== 403 tu 20/11 08:34 UTC theo ngay
+      4 2026-11-20
+      9 2026-11-24
+     16 2026-11-27
+-- 403 ngay 2026-11-24
+      4 "PUT /api/doc/graduationApps/<id>
+      3 "PUT /api/doc/userData/<id>
+      1 "GET /api/doc/sharedData/global
+      1 "GET /api/doc/financeConfig/current
+   khung gio:
+      9 04
+-- 403 ngay 2026-11-27
+      6 "GET /api/doc/sharedData/global
+      4 "PUT /api/doc/userData/<id>
+      4 "PUT /api/doc/sharedData/global
+      1 "GET /api/doc/settings/retention
+      1 "GET /api/doc/financeConfig/current
+   khung gio:
+      2 00
+      6 01
+      8 02
+
+== 429 (-15 days)
+      2 2026-11-18T15:39
+      1 2026-11-18T15:40
+      1 2026-11-18T15:41
+      1 2026-11-18T15:42
+      1 2026-11-18T15:43
+      1 2026-11-18T15:47
+
+== 401 theo duong dan (-15 days)
+   1493 "GET /api/chat/status
+     30 "POST /api/auth/login
+     17 "GET /api/events
+     16 "POST /api/account/email
+      9 "GET /api/quiz/results
+
+== goi cho cap nhat
+cloudflared/unknown 2026.11.2 amd64 [upgradable from: 2026.11.1]
+libsqlite3-0/resolute-updates 3.46.1-9ubuntu0.4 amd64 [upgradable from: 3.46.1-9ubuntu0.3]
+
+== unattended-upgrades tu 23/11
+Start-Date: 2026-11-23  03:18:08
+Commandline: apt full-upgrade
+Start-Date: 2026-11-23  06:26:40
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-23  06:26:46
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-23  06:27:00
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-25  06:10:40
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-25  06:10:46
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-27  06:47:40
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-27  06:47:50
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-27  06:47:57
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-28  06:07:54
+Commandline: /usr/bin/unattended-upgrade
+Start-Date: 2026-11-28  06:08:10
+Commandline: /usr/bin/unattended-upgrade
+
+== API khoi dong lai 27/11
+2026-11-27T06:47:37+00:00 studytask systemd[1]: Starting apt-daily-upgrade.service - Daily apt upgrade and clean activities...
+2026-11-27T06:47:59+00:00 studytask systemd[1]: Stopping studytask-api.service - StudyTask API (thay Firebase)...
+2026-11-27T06:47:59+00:00 studytask systemd[1]: Started studytask-api.service - StudyTask API (thay Firebase).
+2026-11-27T06:48:01+00:00 studytask systemd[1]: apt-daily-upgrade.service: Deactivated successfully.
+2026-11-27T06:48:01+00:00 studytask systemd[1]: Finished apt-daily-upgrade.service - Daily apt upgrade and clean activities.
+2026-11-27T06:48:01+00:00 studytask systemd[1]: apt-daily-upgrade.service: Consumed 12.055s CPU time over 24.372s wall clock time, 268.8M memory peak.
+
+== sao luu
+2026-11-23 04:42:41 OK 2026-11-23_044156
+2026-11-23 20:01:45 OK 2026-11-23_200137
+2026-11-24 20:03:45 OK 2026-11-24_200337
+2026-11-25 20:03:18 OK 2026-11-25_200310
+2026-11-26 06:57:37 OK 2026-11-26_065729
+2026-11-26 20:00:46 OK 2026-11-26_200037
+2026-11-27 00:35:42 OK 2026-11-27_003533
+2026-11-27 20:02:46 OK 2026-11-27_200237
+2026-11-28 20:04:46 OK 2026-11-28_200437
+2026-11-29 20:01:39 OK 2026-11-29_200130
+so ban: 16
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-backup       98G  1.9G   96G   2% /mnt/backup
+/dev/sda2                          2.0G  183M  1.7G  10% /boot
+/dev/mapper/ubuntu--vg-ubuntu--lv  295G  9.9G  272G   4% /
