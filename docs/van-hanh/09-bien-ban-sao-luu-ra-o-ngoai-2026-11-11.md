@@ -99,3 +99,42 @@ Còn lại sau lần chép này (cần người thật):
 | Rút ổ G và cất; ghi ngày rút vào đây | Trương Thanh Vui | Ngày rút: ______ |
 | Đặt lịch chép tiếp theo (đề xuất 24/11, và trước mỗi lần triển khai lớn); ghi vào đây | Trương Thanh Vui | Lần tiếp theo: ______ |
 | Xác nhận việc 1b (và chấp nhận rủi ro không mã hóa) | Nguyễn Thanh Tùng | |
+
+## 7. Lần chép ngày 30/11/2026 (sau khi ổ máy chủ xấu thêm)
+
+Lý do chép ngay: đợt kiểm tra 30/11 thấy ổ máy chủ có 2 sector chờ và các chỉ số 5, 187, 188 tăng ([báo cáo vận hành](01-bao-cao-suc-khoe-may-chu.md) mục 8.4f).
+
+- Người thực hiện: Trương Thanh Vui cắm ổ G và yêu cầu chép; Claude Code (AI, model Claude Sonnet 5.5) chạy các lệnh, cần ghi vào nhật ký sử dụng AI.
+- Thời điểm: 30/11/2026 khoảng 02:45 UTC (09:45 giờ Việt Nam), chép mất khoảng 50 giây.
+- Nguồn: bản `2026-11-29_200130` (29/11 20:01 UTC) và `backup.log` trong `/mnt/backup/studytask`, chỉ đọc. Chỉ chép **bản mới nhất**, không chép 15 bản cũ hơn.
+- Đích: ổ ngoài G, thư mục `StudyTask-backup\studytask-tu-may-chu-2026-11-30`. Các thư mục và tệp đã có trên ổ **giữ nguyên**.
+- Cách làm: `ssh … tar -cf - 2026-11-29_200130 backup.log | tar -xf -`.
+
+| Hạng mục | Kết quả |
+|---|---|
+| Số tệp / dung lượng | 1.715 tệp, khoảng 1,6 GB |
+| So SHA256 từng tệp (đường dẫn và hash), máy chủ với ổ G | **Trùng 1.715/1.715** |
+| `sha256sum -c SHA256SUMS` trong bản (trên ổ G) | 263/263 `OK` (CSDL và 262 PDF kho sách) |
+| `pragma integrity_check` của `studytask.db` (chỉ đọc) | `ok` |
+| Số bản ghi | `accounts` 1.031, `docs` 12.316, `chat` 6, `contact_email` 3 |
+| Kho sách / tệp tải lên | 262 PDF, không thiếu, đúng kích thước theo danh mục / 1.445 tệp |
+| Thử khôi phục | Chép `studytask.db` sang thư mục tạm trên máy cá nhân, chạy API tạm (cổng 8797, mã `master` `f53949b`, Python `-X utf8`): `GET /api/auth/me` trả 200, không có `Traceback`; đã xóa thư mục tạm. Chưa đăng nhập bằng tài khoản thật |
+| Lỗi đọc đĩa trên máy chủ trong lúc chép | Không thấy dòng `I/O error` hay `Medium Error` mới trong nhật ký nhân |
+
+Danh sách SHA256 đối chiếu không đưa vào repo vì có tên tệp người dùng tải lên. Danh sách cũng **chưa lưu được cạnh bản chép** vì khi ghi thì máy cá nhân không còn thấy ổ G (sau khi các kiểm tra ở bảng trên đã xong).
+
+Ghi nhận: trên ổ G còn thư mục `studytask-tu-may-chu-2026-11-26` và tệp `.rar` cùng tên, **chưa được ghi trong biên bản này**; lần này không kiểm tra, không sửa.
+
+Bảo vệ bản sao: giữ quyết định ở mục 3 (**không mã hóa**, rút ổ và cất sau khi chép). Bản này có `config/mail.json`, băm mật khẩu của 1.031 tài khoản, email và bài nộp.
+
+| Việc còn lại | Người phụ trách | Ghi chú |
+|---|---|---|
+| Rút ổ G và cất | Trương Thanh Vui | Không còn áp dụng, xem mục 8 |
+| Tải bản mới lên Google Drive (việc 7 tuần 9, [tài liệu 15](15-ban-sao-luu-ngoai-google-drive.md)) | Trương Thanh Vui chép; Nguyễn Thanh Tùng tải lên | Chưa làm |
+
+## 8. Ổ G được dùng làm ổ máy chủ (30/11/2026)
+
+- Sau lần chép ở mục 7, Trương Thanh Vui chuyển ổ ngoài này (hai phân vùng F, G chung một ổ) vào máy chủ để thay ổ hỏng ([biên bản thay ổ](17-ke-hoach-thay-o-cung.md)).
+- **Toàn bộ dữ liệu trên ổ đã bị xóa** khi thử ổ (từ 30/11 03:34 UTC). Các bản sao ngoài trên ổ G ghi ở biên bản này (11/11, 17/11, 30/11) và thư mục ngày 26/11 **không còn**.
+- Trương Thanh Vui cho biết trước đó đã chép dữ liệu đi và tải bản sao lưu lên Google Drive; **chưa kiểm tra** trong phiên làm việc, [tài liệu 15](15-ban-sao-luu-ngoai-google-drive.md) chưa ghi bản mới.
+- Việc rút ổ, cất ổ và lịch chép ra ổ G không còn áp dụng. Cần chọn nơi sao lưu ngoài mới.

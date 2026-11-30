@@ -476,6 +476,92 @@ Nhật ký chọn lọc ghi đoạn `705217–770752` ở trạng thái `Complet
 
 Kết luận phần sao lưu của việc 6 tuần 8: **đạt** (bản sao lưu có PDF, cách khôi phục ghi ở đầu `deploy/backup/studytask-backup.sh`). Điều kiện 5 của 8.6 từ nay bao gồm cả kho sách.
 
+### 8.4f. Kiểm tra định kỳ ngày 30/11/2026 (trước mốc T+30)
+
+Đo lúc **30/11/2026 02:24 UTC** (09:24 giờ Việt Nam), cửa sổ nhật ký `"-15 days"`, sau khi cập nhật máy chủ và xóa sách đã gỡ ([biên bản 16](16-bien-ban-viec-1-tuan-9.md)). Đây là đợt kiểm tra theo [quy ước 02](../quy-uoc/02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan.md) (S1, S2, S3, B1, B2, U3), **không thay cho mốc T+30**: cột T+30 và kết luận mốc đó vẫn đo khoảng 04/12. Claude Code (AI) chạy lệnh qua SSH theo yêu cầu của Trương Thanh Vui; phần cần `sudo` (SMART, tường lửa) do Trương Thanh Vui chạy. Minh chứng ở [bang-chung/2026-11-30](bang-chung/2026-11-30/) (có `SHA256SUMS`).
+
+| Chỉ số | T+15 (20/11) | 30/11 | Nhận xét |
+|---|---|---|---|
+| Thời gian chạy / khởi động lại ngoài kế hoạch từ lần đo trước | 7 ngày 6 giờ / 0 | 6 ngày 23 giờ (từ 23/11) / **1** | Lần ngoài kế hoạch là cúp điện 22/11 (8.4e) |
+| Load 15 phút / RAM / swap | 0,00 / 717 MiB / 0 | 0,01 / 738 MiB / 0 | Trong ngưỡng |
+| RSS API / `cloudflared` / nginx (MB) | 73 / 43 / 33 | **79** / 42 / 32 | API vẫn trên ngưỡng 60 MB (API chạy từ 27/11) |
+| Ổ gốc / inode | 5% (13,8 GB) / 1% | 4% (9,9 GB) / 1% | Giảm sau khi xóa 28 GB sách đã gỡ |
+| Nhiệt độ CPU | 40 °C | 41 °C | Tốt |
+| Dịch vụ tự khởi động lại / đơn vị lỗi | 0 / 0 | 0 / 0 | API khởi động lại 27/11 06:47 UTC do `unattended-upgrades` |
+| Lỗi OOM / I/O / hệ tệp trong nhật ký nhân (lần chạy hiện tại) | 0 | **4 lỗi đọc đĩa** ngày 26/11 | Xem phần ổ đĩa |
+| Yêu cầu API trong cửa sổ | 16.477 | 17.858 | Tham khảo |
+| Mã 500 / dòng `Traceback` | 25 / 50 | **46 / 92** | 25 đã ghi ở 8.4d và **21 mới** (22/11: 1, 23/11: 14, 26/11: 6), đều `BrokenPipeError`; không có mã 500 từ 27/11. Chưa sửa (việc 5 tuần 9) |
+| Mã 403 | 126 | 137 | Sau T+15: 20/11: 4, 24/11: 9, 27/11: 16; hai ngày sau trùng ngày thử web thật và triển khai, chưa điều tra thêm |
+| Mã 429 | 7 | 7 | Vẫn là 7 lần ngày 18/11, không có mới |
+| Mã 401 | | 1.599 | 1.493 là `GET /api/chat/status`; đăng nhập sai 30 lần |
+| `cloudflared` kết nối lại / đăng ký lại (15 ngày) | 97 / 59 | 73 / 59 | Ít hơn T+15 |
+| Site (từ máy chủ / từ máy cá nhân) | 200: 0,42 / 0,53 giây | 200: 0,22 / 0,41–0,70 giây | Một lần đo rời từ máy cá nhân 1,17 giây (không lưu tệp) |
+| Ping 1.1.1.1 mất gói / trễ | 0% / 60,3 ms | 0% / 31,4 ms | Tốt |
+| SSH đăng nhập sai / nguồn thành công | 5 / `.175`, máy chủ | 1 (từ chính máy chủ) / `.175`, máy chủ | Không có nguồn lạ |
+| Cổng đang nghe | 22, 80, 8787, 20241, 53 | Như cũ | 8787, 20241, 53 chỉ nội bộ |
+| CSDL: toàn vẹn / `accounts` / `docs` / `chat` | ok / 1.031 / 2.481 / 6 | ok / 1.031 / **12.316** / 6 | `docs` tăng nhiều so với T+15; chưa đối chiếu nguyên nhân (trong khoảng này có phần giả lập số liệu học kỳ 1, ngoài kế hoạch, [PR92](https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/92)) |
+| Sao lưu | Bản 19/11, 14 bản | Bản 29/11 20:01 UTC, 16 bản; đêm nào từ 23/11 cũng `OK` | Ổ sao lưu còn 96 GB |
+| Thử khôi phục | Đạt | **Đạt**: checksum khớp, `integrity_check` ok, `accounts`, `docs`, `chat`, `contact_email` khớp, 1.445 tệp tải lên, 262 PDF | [restore-test](bang-chung/2026-11-30/restore-test-30-11.txt) |
+| Gói chờ / cần khởi động lại | 16 / không | 2 (`cloudflared`, `libsqlite3-0`) / không | Chưa cài trong đợt này |
+
+#### Ổ đĩa: xấu thêm so với T+15
+
+Nhật ký hệ thống ([dia-loi-doc.txt](bang-chung/2026-11-30/dia-loi-doc.txt)):
+
+- **26/11 18:43 UTC** (27/11 01:43 giờ Việt Nam): 4 lỗi đọc `Medium Error` (`AMNF`) tại sector **6860568** (3 lần) và **6884936** (1 lần), thuộc phân vùng `sda3` (LVM). Đây là vị trí mới, khác LBA 705216 đã biết. LBA 705216 nằm trong `sda2` (`/boot`).
+- **Từ 26/11 18:53 UTC** `smartd` báo **`2 Currently unreadable (pending) sectors`**, lặp mỗi 30 phút (160 dòng đến lúc đo). Ở T+15 và 17/11, chỉ số 197 bằng 0.
+- Cùng thời điểm, `smartd` ghi giá trị **chuẩn hóa** của 187 (28 → 24), 188 (31 → 28) và 196 (198 → 197) giảm, tức theo hướng xấu đi. Giá trị thô ở bảng SMART bên dưới.
+- Lỗi đọc xảy ra lúc `snapd` đang áp bản cập nhật cho chính nó và báo thất bại, nên **có khả năng** vùng lỗi nằm trong tệp của `snapd`; chưa xác định được tệp.
+- Còn có 3 lỗi **ghi** (`IDNF`) ngày 06/11 (1) và 21/11 (2), chưa được ghi nhận ở các lần đo trước.
+- Dữ liệu của ứng dụng: thử khôi phục đạt, 262 PDF đang hiện khớp checksum, đọc thử 1.515 tệp (tải lên, web, API, CSDL) không lỗi (có thể một phần đọc từ bộ nhớ đệm).
+- Cảnh báo của `smartd` **không đến được người quản trị**: máy chủ thiếu `/usr/bin/mail`. Lần đọc S2 hằng tuần (28/11) không có ghi nhận trong repo, nên cảnh báo đến đợt này mới được phát hiện.
+
+**SMART (S2), đọc 30/11 02:39 UTC** bằng lệnh chỉ đọc do Trương Thanh Vui chạy và nhập mật khẩu `sudo`; kết quả ở [smart-ufw-30-11.txt](bang-chung/2026-11-30/smart-ufw-30-11.txt) (SHA256 trùng tệp trên máy chủ).
+
+| Chỉ số (giá trị thô) | T0 (06/11) | T+15 (20/11) | 30/11 | Nhận xét |
+|---|---|---|---|---|
+| Tự đánh giá tổng thể | `PASSED` | `PASSED` | `PASSED` | Chưa phản ánh các lỗi bên dưới |
+| 5 `Reallocated_Sector_Ct` | 2 | 2 | **3** | **Tăng, vượt ngưỡng** |
+| 187 `Reported_Uncorrect` | 1.650 | 1.651 | **1.657** | **Tăng +6** so với T+15 |
+| 188 `Command_Timeout` | 1.624 | 1.624 | **4.295.034.460** | Giá trị thô ghép ba số 16 bit (1 / 1 / 1.628); số đếm ở 16 bit thấp **tăng +4** |
+| 191 `G-Sense_Error_Rate` | 3.682 | 3.692 | 3.692 | Không đổi |
+| 193 `Load_Cycle_Count` | | 359.440 | **382.447** | +23.007 trong khoảng 10 ngày |
+| 196 `Reallocated_Event_Count` | | 2 | **3** | Tăng |
+| 197 `Current_Pending_Sector` | 0 | 0 | **2** | **Vượt ngưỡng 0** |
+| 198 `Offline_Uncorrectable` | 0 | 0 | 0 | |
+| 199 `UDMA_CRC_Error_Count` | 0 | 0 | 0 | |
+| 200 `Multi_Zone_Error_Rate` | | 1 | 1 | Không đổi |
+| 194 Nhiệt độ | 33 °C | 32 °C | 31 °C | Tốt |
+| 9 `Power_On_Hours` | 4.699 | 5.037 | 5.264 | +227 giờ, khớp thời gian trôi qua trừ lúc mất điện |
+
+Nhật ký lỗi ATA ghi "No Errors Logged". Nhật ký tự kiểm tra **không có lần mới** (vẫn 3 lần `read failure` ở 8.4a, 8.4c); mã thoát 128 của `smartctl` là do nhật ký đó có lỗi, không phải lệnh chạy hỏng. Đợt này chưa chạy tự kiểm tra mới, để không đọc thêm lên vùng lỗi trước khi chép sao lưu ra ngoài.
+
+**Tường lửa (U3):** `ufw` đang `active`, 3 quy tắc như [biên bản 08](08-kiem-tra-cong-mang-tu-ngoai.md) mục 6: chặn `192.168.2.197` vào cổng 22; cổng 22 và 80 chỉ nhận từ `192.168.2.0/24`. **Không đổi.**
+
+**Kết luận ổ đĩa: CHƯA ĐẠT, xấu thêm.** Bốn chỉ số 5, 187, 188, 197 cùng xấu đi so với T+15; đã chạm điều kiện nhóm đặt ra ở 8.4c để thay ổ (có sector chờ, 187/188 tiếp tục tăng). Theo 8.5 và quy ước 02 (S2), cần: (1) **chép bản sao lưu mới nhất ra thiết bị khác ngay** (gộp với việc 7 tuần 9); (2) báo nhóm; (3) nhóm quyết định thay ổ hay dùng tiếp có điều kiện, ghi vào mục này. Việc (1) **đã làm ngày 30/11**: bản `2026-11-29_200130` chép ra ổ ngoài G, trùng SHA256 1.715/1.715 tệp, thử khôi phục đạt ([biên bản 09](09-bien-ban-sao-luu-ra-o-ngoai-2026-11-11.md) mục 7). Việc (2) và (3) **chưa làm**; tải bản mới lên Google Drive (việc 7) cũng chưa làm. *Cập nhật cùng ngày: ổ đã được thay, xem 8.4g.*
+
+#### Việc còn mở trước mốc T+30
+
+- Điều kiện của giảng viên: sửa mã 500 `BrokenPipeError` (việc 5 tuần 9) **chưa xong**.
+- Giám sát truy cập từ ngoài **chưa thấy ghi nhận nào trong repo**; cần có trước khoảng 04/12 để mốc T+30 có số liệu.
+
+### 8.4g. Thay ổ cứng ngày 30/11/2026
+
+Chi tiết, lệnh và minh chứng ở [kế hoạch và biên bản thay ổ](17-ke-hoach-thay-o-cung.md).
+
+| Hạng mục | Kết quả |
+|---|---|
+| Quyết định (việc (3) ở 8.4f) | **Thay ổ**, do Trương Thanh Vui thực hiện, dùng ổ ngoài sẵn có Seagate ST500LT012. Ý kiến nhóm chưa được ghi trong repo |
+| Thử ổ mới trước khi dùng | Đạt: ghi và đọc toàn bộ bề mặt 0 khối lỗi, tự kiểm tra dài đạt |
+| Ổ cũ trong lúc chuyển | Xấu thêm: lỗi đọc ở hai sector mới 6886936, 6888944. Một tệp không đọc được (`snapd` bản 27710 đã tắt), thay bằng bản tải lại khớp SHA3-384 do Canonical công bố. Phù hợp với khả năng đã nêu ở 8.4f: vùng lỗi nằm trong tệp của `snapd` |
+| Thời điểm chuyển | 09:21:36 UTC máy chủ khởi động từ ổ mới; web ngừng khoảng 8 phút (16:14–16:22 giờ Việt Nam) |
+| Sau khi chuyển | Ba dịch vụ `active`, 0 đơn vị lỗi, không lỗi đĩa, mã khớp `master` `f53949b`, thử khôi phục đạt, dữ liệu khớp bản sao lưu lúc chốt |
+| Nghiệm thu cần `sudo` (09:32 UTC) | Đạt: sao lưu đầu tiên trên ổ mới `2026-11-30_093205` và thử khôi phục thành công; `ufw` 3 quy tắc không đổi; `dpkg --verify` không dòng nào; 0 lỗi đĩa ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)) |
+| SMART mốc mới (09:32 UTC) | `PASSED`; 5, 187, 196, 197, 198 bằng 0; 188 thô 657140220079 và 199 bằng 7 (không đổi); 193 = 30.980; 9 = 1.309 giờ; 34 °C |
+| Thử trên web (khoảng 09:55 UTC) | Đạt theo Trương Thanh Vui ("Web chạy tốt"); API từ 09:22 không có mã 5xx ([số đếm](bang-chung/2026-11-30/thay-o/sau-chuyen-nhat-ky-web.txt)) |
+
+**Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. Ở T+30 so SMART với mốc mới trong bảng trên; 188 và 199 khác 0 từ trước khi dùng cho máy chủ, cần theo dõi xem có tăng không.
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |

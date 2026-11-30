@@ -1,0 +1,36 @@
+# chep, bat dau 2026-11-30 08:52:20 UTC
+dung ban thay the cho: /var/lib/snapd/snaps/snapd_27710.snap
+dung ban thay the cho: /var/lib/snapd/seed/snaps/snapd_27710.snap
+-- chep goc
+-- chep boot
+-- chep backup
+-- tep hoan doi
+-- fstab
+/dev/mapper/studytask--vg-ubuntu--lv / ext4 defaults 0 1
+/dev/disk/by-uuid/dc657d46-0dc3-4619-aedb-6eb822425bda /boot ext4 defaults 0 1
+/swap.img	none	swap	sw	0	0
+UUID=61fcd21c-a3e4-4019-b3ee-ed13bb4ce2ba /mnt/backup ext4 defaults,nofail,noatime 0 2
+-- cai bo khoi dong len o moi
+Installing for i386-pc platform.
+Installation finished. No error reported.
+-- tao initramfs 7.0.0-43-generic (vai phut)
+-- tao initramfs 7.0.0-44-generic (vai phut)
+Sourcing file `/etc/default/grub'
+Sourcing file `/etc/default/grub.d/kdump-tools.cfg'
+Generating grub configuration file ...
+Found linux image: /boot/vmlinuz-7.0.0-44-generic
+Found initrd image: /boot/initrd.img-7.0.0-44-generic
+Found linux image: /boot/vmlinuz-7.0.0-43-generic
+Found initrd image: /boot/initrd.img-7.0.0-43-generic
+Warning: os-prober will not be executed to detect other bootable partitions.
+Systems on them will not be added to the GRUB boot configuration.
+Check GRUB_DISABLE_OS_PROBER documentation entry.
+Adding boot menu entry for UEFI Firmware Settings ...
+done
+-- kiem tra cau hinh khoi dong
+cau hinh khoi dong: DAT
+Filesystem                            Size  Used Avail Use% Mounted on
+/dev/mapper/studytask--vg-ubuntu--lv  295G   10G  270G   4% /mnt/o-moi
+/dev/sdb2                             2.0G  278M  1.6G  16% /mnt/o-moi/boot
+/dev/mapper/studytask--vg-backup       98G  1.9G   92G   2% /mnt/o-moi/mnt/backup
+CHEP XONG. Web van chay tren o cu. Buoc tiep: sudo bash /home/studytask/chuyen-o.sh thu

@@ -1,0 +1,12 @@
+# Ket luan thu o moi, 2026-11-30 08:19:52 UTC
+DAT      badblocks: khong co khoi loi
+DAT      tu kiem tra dai MOI: Completed without error
+DAT      chi so 5 = 0 (doc duoc: 0)
+DAT      chi so 187 = 0 (doc duoc: 0)
+DAT      chi so 197 = 0 (doc duoc: 0)
+DAT      chi so 198 = 0 (doc duoc: 0)
+DAT      chi so 188 khong tang (truoc: 657140220079 | sau: 657140220079)
+DAT      chi so 199 khong tang (truoc: 7 | sau: 7)
+DAT      nhan he thong khong bao loi dia trong luc thu
+
+KET LUAN: DAT. Co the chuyen sang buoc 2.

@@ -65,7 +65,7 @@ Tác giả có nhiều sách nhất: Hồ Biểu Chánh 43, Phan Khôi 31, Tản
 
 ## 5. Sách đã gỡ ở lần này
 
-Tệp PDF và bìa được chuyển vào `/var/lib/studytask/library/removed/<thời điểm>/` trên máy chủ (khôi phục được). Lý do ghi ở trường `exclude` của `scripts/data/thu-vien-overrides.json`.
+Tệp PDF và bìa được chuyển vào `/var/lib/studytask/library/removed/<thời điểm>/` trên máy chủ (khôi phục được). Lý do ghi ở trường `exclude` của `scripts/data/thu-vien-overrides.json`. **Cập nhật 30/11/2026:** các tệp đã gỡ đã xóa hẳn theo việc 1 tuần 9, không khôi phục được từ máy chủ ([biên bản 16](../../van-hanh/16-bien-ban-viec-1-tuan-9.md)).
 
 <details><summary><b>Viết bằng chữ Hán/chữ Nôm (bản chép tay hoặc khắc gỗ): người dùng không đọc được, không đáp ứng yêu cầu sách tiếng Việt chữ quốc ngữ.</b> (217 mục)</summary>
 

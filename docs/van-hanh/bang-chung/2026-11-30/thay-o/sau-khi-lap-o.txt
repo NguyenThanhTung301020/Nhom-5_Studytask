@@ -1,0 +1,32 @@
+# Sau khi lap o moi va khoi dong lai. Lenh chi doc.
+# 2026-11-30 03:32:38 UTC
+-1  Mon 2026-11-23 03:22:17 UTC Mon 2026-11-30 03:29:09 UTC
+0  Mon 2026-11-30 03:30:27 UTC Mon 2026-11-30 03:32:38 UTC
+NAME                      MODEL              SIZE TYPE FSTYPE      MOUNTPOINTS       TRAN
+sda                       WDC WD5000BPVT-6 465.8G disk                               sata
+├─sda1                                         1M part                               
+├─sda2                                         2G part ext4        /boot             
+└─sda3                                     463.8G part LVM2_member                   
+  ├─ubuntu--vg-ubuntu--lv                    300G lvm  ext4        /                 
+  └─ubuntu--vg-backup                        100G lvm  ext4        /mnt/backup       
+sdb                       ST500LT012-1DG14 465.8G disk                               sata
+├─sdb1                                     233.1G part ntfs                          
+├─sdb2                                       572M part ntfs                          
+└─sdb3                                     232.1G part ntfs                          
+link1: 3.0 Gbps
+link2: 6.0 Gbps
+link3: <unknown>
+link4: <unknown>
+studytask-api: active
+nginx: active
+cloudflared: active
+web: 200
+loi dia tu luc khoi dong: 0
+O se thu : /dev/disk/by-id/ata-ST500LT012-1DG142_<se-ri>
+Thiet bi : /dev/sdb | model ST500LT012-1DG14 | 500107862016 byte
+NAME   MODEL              SIZE FSTYPE MOUNTPOINTS
+sdb    ST500LT012-1DG14 465.8G        
+├─sdb1                  233.1G ntfs   
+├─sdb2                    572M ntfs   
+└─sdb3                  232.1G ntfs   
+KIEM TRA AN TOAN: DAT (chua ghi gi).

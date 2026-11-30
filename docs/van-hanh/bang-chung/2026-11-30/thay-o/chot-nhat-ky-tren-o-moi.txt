@@ -1,0 +1,7 @@
+# Nhat ky chot doc tren o moi: dung giua chung vi chinh no dang duoc chep (da bo dong tien do)
+# chot, bat dau 2026-11-30 09:14:15 UTC
+-- sao luu lan cuoi
+2026-11-30 09:14:27 OK 2026-11-30_091415
+dung ban thay the cho: /var/lib/snapd/snaps/snapd_27710.snap
+dung ban thay the cho: /var/lib/snapd/seed/snaps/snapd_27710.snap
+-- chep goc

@@ -1,0 +1,5 @@
+# thu, bat dau 2026-11-30 09:05:15 UTC
+  0 logical volume(s) in volume group "studytask-vg" now active
+Khoi dong thu o moi trong may ao (khong mang, moi ghi deu bo di). Khoang 5 phut.
+may ao ket thuc, ma 0
+Da chup 3 anh trong /home/studytask/health-logs/chuyen-o-thu-2026-11-30-090515. Gui lai de xem: anh cuoi phai co dong 'studytask login:'.
