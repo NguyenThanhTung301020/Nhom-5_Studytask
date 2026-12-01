@@ -2,7 +2,7 @@
 //   1. So sánh điểm hiện tại với điểm cần đạt cho mục tiêu (qua môn hoặc xếp loại cao hơn)
 //   2. Tổng hợp giáo trình, tài liệu của môn thành các mục ôn, rồi chia lịch ôn theo ngày
 // Công thức ở utils/grading.js, phần tính cho trang này ở utils/studyTools.js. Kế hoạch lưu trên thiết bị, riêng từng tài khoản.
-import { ToolCard, ToolEmpty, accent } from './ToolCard.js'
+import { ToolCard, ToolEmpty, accent } from './ToolCard.jsx'
 import { isFirebaseReady, loadSharedData, loadMyQuizResults } from '../utils/firebase.js'
 import { getDocument, listDocuments, errorText } from '../utils/store.js'
 import { loadOfficialActivities } from '../utils/quizScores.js'

@@ -57,7 +57,7 @@ cap 13-sao-luu-hien-co.txt     bash -c '[ -d /mnt/backup/studytask ] && ls -la /
 RT=~/setup/studytask-restore-test.sh; [ -f "$RT" ] || RT=$(dirname "$HC")/backup/studytask-restore-test.sh
 cap 14-thu-khoi-phuc.txt       sudo bash "$RT"
 cap 15-site-tu-may-chu.txt     site_check https://sutdytask.io.vn/
-cap 16-api-dang-chay-ban-nao.txt bash -c "sha256sum /opt/studytask/studytask_api.py /var/www/studytask/app.js /var/www/studytask/pages/Profile.js /var/www/studytask/pages/Graduation.js && ls -l /var/www/studytask/utils/sanitize.js && { ls -l ~/migration/install-api.sh 2>&1 || echo '(khong con install-api.sh: dung)'; } && systemctl cat studytask-api --no-pager | grep -E 'ExecStart|WorkingDirectory'"
+cap 16-api-dang-chay-ban-nao.txt bash -c "sha256sum /opt/studytask/studytask_api.py && find /var/www/studytask -type f ! -path '*/.*' | LC_ALL=C sort | xargs -d '\n' sha256sum && { ls -l ~/migration/install-api.sh 2>&1 || echo '(khong con install-api.sh: dung)'; } && systemctl cat studytask-api --no-pager | grep -E 'ExecStart|WorkingDirectory'"
 
 sha256sum ./*.txt > SHA256SUMS || { echo "Khong tao duoc SHA256SUMS"; FAILED+=("SHA256SUMS"); }
 cd .. && tar czf "bang-chung-$DAY.tar.gz" "bang-chung-$DAY" && sha256sum "bang-chung-$DAY.tar.gz" | tee "bang-chung-$DAY.tar.gz.sha256" && [ -s "bang-chung-$DAY.tar.gz.sha256" ] || { echo "Khong dong goi duoc bang chung"; exit 1; }

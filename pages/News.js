@@ -1,6 +1,6 @@
 // pages/News.js – Tin tức / Thông báo nhà trường
 import { NEWS_CATEGORIES } from '../utils/constants.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 

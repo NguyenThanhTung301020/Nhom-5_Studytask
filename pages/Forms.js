@@ -1,6 +1,6 @@
 // pages/Forms.js – Biểu mẫu / văn bản chung của nhà trường
 import { FORM_CATEGORIES } from '../utils/constants.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 import { uploadFile } from '../utils/firebase.js'

@@ -7,14 +7,16 @@ Website quản lý deadline học tập cho sinh viên. Đề tài tiểu luận
 
 ## Công nghệ
 
-- Front-end: React 18 (bản UMD qua CDN, không có bước build), Bootstrap 5, Chart.js
+- Front-end: React 18 (gói npm), dựng bằng Vite; JSX đã bật, đang chuyển dần (tệp `.jsx`; phần còn lại viết bằng `createElement`); ESLint. Bootstrap 5 và Chart.js nạp qua CDN
 - Back-end: API Python (`server/studytask_api.py`, chỉ thư viện chuẩn) + SQLite; nginx + Cloudflare Tunnel. Phân quyền trong hàm `can()` (chuyển từ `firestore.rules`, file này vẫn giữ làm đặc tả)
-- Công cụ dev/kiểm thử: Python 3 (`tests/server/`), Firebase Emulator Suite + `@firebase/rules-unit-testing` (kiểm thử `firestore.rules`), `http-server`
+- Công cụ dev/kiểm thử: Python 3 (`tests/server/`), Firebase Emulator Suite + `@firebase/rules-unit-testing` (kiểm thử `firestore.rules`)
 
 ## Cấu trúc thư mục
 
 ```
 index.html, app.js, style.css   Trang gốc và component App
+main.jsx, vite.config.js        Điểm vào và cấu hình Vite; `npm run build` tạo dist/ (bản đưa lên máy chủ, không commit)
+eslint.config.js                Cấu hình ESLint
 components/                     Thành phần dùng chung (Navbar, Login, AccountManager, ...)
 pages/                          Các trang (Dashboard, Profile, Quiz, Admin, ...)
 utils/                          firebase.js (giữ tên cũ, nay gọi API /api của máy chủ), chat.js (chat realtime),
@@ -55,10 +57,10 @@ docs/                           Báo cáo tuần, nhật ký AI, phân tích, th
 ### Các bước
 
 ```bash
-npm install                 # lần đầu: cài Firebase CLI, http-server, thư viện test
+npm install                 # lần đầu: cài React, Vite, ESLint, Firebase CLI, thư viện test
 npm run emulators           # cửa sổ 1: bật Auth (9099) + Firestore (8080) + UI (4000)
 npm run seed                # cửa sổ 2: tạo 3 tài khoản demo trong Emulator
-npm run serve               # cửa sổ 3: mở web tại http://127.0.0.1:5500
+npm run serve               # cửa sổ 3: chạy Vite, mở web tại http://127.0.0.1:5500 (giống npm run dev)
 ```
 
 Tài khoản demo sau khi seed:
@@ -76,6 +78,15 @@ Xem và sửa dữ liệu Emulator tại http://127.0.0.1:4000. Dữ liệu Emul
 
 Chỉ muốn xem giao diện, không cần Emulator: `npm run serve` rồi mở `http://127.0.0.1:5500/?offline=1`.
 
+### Dựng bản chạy trên máy chủ
+
+```bash
+npm run build               # tạo dist/
+npm run preview             # xem thử dist/ tại http://127.0.0.1:4173
+```
+
+`npm run dev` và `npm run preview` chuyển `/api` tới API Python ở cổng 8787 (nếu đang chạy theo [server/README.md](server/README.md)); `/uploads/` vẫn cần nginx.
+
 ### Kiểm thử
 
 ```bash
@@ -92,7 +103,8 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên Git
 2. `npm ci`
 3. `npm run lint`
 4. `npm run test:logic`
-5. `npm run test:rules` (tự bật Firestore Emulator project `demo-studytask`, không cần tài khoản Firebase hay secret)
+5. `npm run build`
+6. `npm run test:rules` (tự bật Firestore Emulator project `demo-studytask`, không cần tài khoản Firebase hay secret)
 
 Xem kết quả: tab **Checks** của PR, hoặc tab **Actions** của repo. Dấu tích xanh là đạt. Nếu có dấu X đỏ, bấm vào bước bị lỗi để xem log, sửa trên máy, chạy lại đúng lệnh đó rồi push. CI sẽ tự chạy lại.
 
@@ -104,7 +116,7 @@ Xem kết quả: tab **Checks** của PR, hoặc tab **Actions** của repo. D�
 | Đăng nhập báo `auth/network-request-failed` | Chưa bật Emulator | Chạy `npm run emulators`, hoặc dùng `?offline=1` |
 | Mở trực tiếp `index.html` (file://) bị trắng trang | Trình duyệt chặn ES module khi mở bằng file:// | Luôn chạy qua `npm run serve` |
 | `java` không nhận | Chưa cài Java hoặc chưa có trong PATH | Cài JDK 11+ rồi mở lại terminal |
-| `npm run serve` báo `EADDRINUSE` cổng 5500 | Còn một `http-server` cũ chạy nền | Cổng 5500 thuộc `http-server`, không phải Emulator. Nhấn Ctrl+C ở cửa sổ đang chạy `npm run serve`; nếu không còn cửa sổ đó, dùng bước 1 ở mục "Lưu ý khi chạy trên Windows" với cổng 5500 rồi `Stop-Process -Id <Id>` |
+| `npm run serve` báo `EADDRINUSE` cổng 5500 | Còn một tiến trình Vite cũ chạy nền | Cổng 5500 thuộc Vite, không phải Emulator. Nhấn Ctrl+C ở cửa sổ đang chạy `npm run serve`; nếu không còn cửa sổ đó, dùng bước 1 ở mục "Lưu ý khi chạy trên Windows" với cổng 5500 rồi `Stop-Process -Id <Id>` |
 | Đang mở `npm run emulators` mà chạy `npm run test:rules` thì báo port taken, hoặc dữ liệu seed bị mất | Hai lệnh dùng chung cổng 8080; file kiểm thử gọi `clearFirestore()` sẽ xóa dữ liệu đang dùng | Tắt `npm run emulators` (Ctrl+C) trước khi chạy test, chạy xong bật lại và `npm run seed` |
 | Emulator tự tắt, terminal báo mã `0xC000013A` | Thường do đã nhấn Ctrl+C; cũng có thể do đóng cửa sổ terminal đang chạy Emulator | Bật lại `npm run emulators` rồi chạy `npm run seed` (dữ liệu Emulator mất khi tắt) |
 | `npm run test:rules` hoặc `npm run emulators` thoát mã 1, log có `FileNotFoundException` khi mở `firestore.rules` | Có thể do repo nằm ở đường dẫn có dấu tiếng Việt khiến Java không đọc được tên thư mục | Clone repo vào đường dẫn không dấu, ví dụ `C:\dev\studytask` |

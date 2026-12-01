@@ -1,6 +1,6 @@
 // pages/Schedule.js – Thời khóa biểu & Lịch thi
 import { DAY_LABELS, DAY_ORDER, weekdayLabel, CLASS_FORMATS, EXAM_FORMATS } from '../utils/constants.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 import { classOptionsForSubject, classesInItems, semesterLabel, teacherSections, FULL_ROLES,
          khoaChoices, termChoices, defaultTermSel, inKhoa, inTerm, termInfoOf, termKey, currentTerm, TERM_RECENT } from '../utils/scope.js'
 import { TIET, blockFits, blockTime, tietRangeOf, tietLabel, mondayOf, weekDates, addDays, todayIso, classOnDate, termWeekNumber, weekRangeLabel, fromIso } from '../utils/periods.js'

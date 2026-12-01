@@ -3,7 +3,7 @@ import { ROLES, DEMO_ACCOUNTS } from '../utils/constants.js'
 import UserAvatar from './UserAvatar.js'
 import { isFirebaseReady, getAllUsers, createAccountSecondary,
          adminUpdateUser, adminGetProfile, adminSetProfile, deleteUserData, sendResetEmail, adminSetPassword } from '../utils/firebase.js'
-import ConfirmModal from './ConfirmModal.js'
+import ConfirmModal from './ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
 

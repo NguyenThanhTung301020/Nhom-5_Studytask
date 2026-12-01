@@ -3,7 +3,7 @@ import { PRIORITY_LABEL, STATUS_LABEL, PRIORITY_CLASS, STATUS_CLASS } from '../u
 import { offeringTitle, inTerm, isOldItem, TERM_RECENT } from '../utils/scope.js'
 import { RangeSelect, ExportButton } from '../components/TermFilter.js'
 import { isOverdue, getDaysUntil } from '../utils/helpers.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
 

@@ -1,7 +1,7 @@
 // pages/Subjects.js – Quản lý Môn học + Bài tập
 import { SUBJECT_COLORS, MATERIAL_TYPES } from '../utils/constants.js'
 import { isOverdue, getDaysUntil } from '../utils/helpers.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 import { QuizTaker } from './Quiz.js'

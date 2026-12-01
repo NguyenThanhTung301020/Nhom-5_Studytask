@@ -5,7 +5,7 @@ import { toLetter, neededFinal, TARGETS, POMO_PRESETS, secondsLeft, openDeadline
 import { load, save, downloadBlob } from '../utils/helpers.js'
 import { QUALITY, MAX_SUBMIT_MB, scaleDown, buildPdf, outputName, sizeText, moveItem } from '../utils/fileTools.js'
 import { ownerOf } from '../utils/quickNote.js'
-import { ToolCard, ToolTabs, ToolFooter, ToolEmpty, accent } from '../components/ToolCard.js'
+import { ToolCard, ToolTabs, ToolFooter, ToolEmpty, accent } from '../components/ToolCard.jsx'
 import { useQuickNote, saveNoteFile, SaveBadge } from '../components/QuickNote.js'
 import StudyPlanner from '../components/StudyPlanner.js'
 const { useState, useEffect, createElement: h } = window.React

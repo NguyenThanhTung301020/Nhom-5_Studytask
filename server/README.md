@@ -67,7 +67,11 @@ Nạp dữ liệu giả lập quy mô lớn để đo chịu tải và lưu tr�
 sudo bash deploy/deploy.sh
 ```
 
-Script cài API vào `/opt/studytask`, đăng ký dịch vụ systemd `studytask-api`, chép giao diện vào `/var/www/studytask` và nạp cấu hình nginx. Dữ liệu nằm ở `/var/lib/studytask` (ngoài thư mục web). Báo cáo thông số máy chủ: `bash deploy/server-report.sh`.
+Máy chủ cần Node 20.19+ hoặc 22.12+ cài cho cả hệ thống (gói `nodejs` mặc định của Ubuntu 24.04 là bản 18, không đủ) và mạng để tải gói. Script dựng giao diện trước tiên; thiếu Node hoặc dựng lỗi thì dừng, chưa thay đổi gì. Không cài Node trên máy chủ thì dùng `scripts/van-hanh/trien-khai-tu-may-ca-nhan.ps1` (dựng trên máy cá nhân, gửi `dist/`, chạy `deploy.sh --prebuilt`).
+
+Lùi giao diện về bản ngay trước đó: `sudo mv /var/www/studytask /var/www/studytask.loi && sudo mv /var/www/studytask.prev /var/www/studytask`. Lệnh này không lùi API; muốn lùi trọn bản thì `git checkout` commit trước rồi chạy lại `deploy.sh`.
+
+Script cài API vào `/opt/studytask`, đăng ký dịch vụ systemd `studytask-api`, dựng giao diện bằng Vite rồi chép `dist/` vào `/var/www/studytask` (bản trước giữ ở `/var/www/studytask.prev`) và nạp cấu hình nginx. Dữ liệu nằm ở `/var/lib/studytask` (ngoài thư mục web). Báo cáo thông số máy chủ: `bash deploy/server-report.sh`.
 
 ## Sao lưu
 
