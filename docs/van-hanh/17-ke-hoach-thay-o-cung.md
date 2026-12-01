@@ -1,7 +1,7 @@
 # Kế hoạch và biên bản thay ổ cứng máy chủ StudyTask
 
 - Lập ngày 30/11/2026. Người phụ trách: Trương Thanh Vui. Soạn cùng Claude Code (AI, model Claude Sonnet 5.5).
-- Trạng thái (30/11, 09:57 UTC): **đã chuyển xong và nghiệm thu đạt**: máy chủ chạy trên ổ Seagate từ 09:21:36, ổ cũ đã tháo; Trương Thanh Vui báo web chạy tốt (mục 6). Còn các việc ở mục 7. Sự đồng ý của nhóm chưa được ghi ở đây.
+- Trạng thái (01/12, 01:20 UTC): **đã chuyển xong và nghiệm thu đạt**: máy chủ chạy trên ổ Seagate từ 30/11 09:21:36, ổ cũ đã tháo; Trương Thanh Vui báo web chạy tốt; tự kiểm tra dài sau khi chuyển xong không lỗi, số liệu đọc lại ngày 01/12 không có chỉ số lỗi tăng (mục 6). Còn các việc ở mục 7, trong đó theo dõi chỉ số 193. Sự đồng ý của nhóm chưa được ghi ở đây.
 - Đổi cách chuyển (30/11): máy chủ đã dời chỗ, không có màn hình, bàn phím, USB; chỉ điều khiển qua SSH. Trương Thanh Vui đồng ý chuyển sang cách chép qua SSH.
 - Lý do: ổ hiện tại xấu thêm ([báo cáo 01](01-bao-cao-suc-khoe-may-chu.md) mục 8.4f: sector chờ 0 → 2, sector đã thay 2 → 3, chỉ số 187 1.651 → 1.657).
 - Ổ thay thế: ổ ngoài sẵn có của nhóm (hiện chia hai phân vùng F và G trên máy cá nhân), không phải mua mới.
@@ -160,7 +160,7 @@ Nếu sau khoảng 5 phút không SSH được, hoặc nghiệm thu không đạ
 
 ## 5. Nhật ký thực hiện
 
-| Giờ (UTC, 30/11) | Việc | Kết quả |
+| Giờ (UTC; ngày 30/11 nếu không ghi) | Việc | Kết quả |
 |---|---|---|
 | 03:28 | `truoc-khi-tat-may.sh` (Trương Thanh Vui chạy) | **ĐẠT**: sao lưu mới `2026-11-30_032824`; đọc lại 323 tệp `/boot` không lỗi; `grub.cfg` hợp lệ; SMART ổ cũ không đổi so với 02:39 (5 = 3, 187 = 1.657, 197 = 2) ([kết quả](bang-chung/2026-11-30/thay-o/truoc-tat-may-0328.txt)) |
 | 03:29–03:30 | Tắt máy, gắn ổ Seagate vào cổng SATA, bật lại | Tắt lúc 03:29:09, khởi động lại lúc 03:30:27; vẫn khởi động từ ổ cũ |
@@ -181,6 +181,9 @@ Nếu sau khoảng 5 phút không SSH được, hoặc nghiệm thu không đạ
 | 09:21:36 | Khởi động từ ổ Seagate | Lần khởi động thật đầu tiên đạt; API chạy lại lúc 09:22:00. **Web ngừng khoảng 8 phút** (09:14–09:22 UTC, 16:14–16:22 giờ Việt Nam) |
 | 09:32 | `sudo bash ~/nghiem-thu.sh` (Trương Thanh Vui chạy) | Các mục cần `sudo` đạt, xem mục 6 ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)) |
 | ~09:55 | Thử trên web (Trương Thanh Vui) | Báo **"Web chạy tốt"** |
+| 10:41–10:44 | Kiểm tra chuyên sâu lần hai (Trương Thanh Vui chạy từ PowerShell) | SMART, hệ tệp, sao lưu, tường lửa, `dpkg` đạt; bắt đầu tự kiểm tra dài lúc khoảng 10:41 (mục 6) |
+| 12:22 | `smartd` đọc ổ theo chu kỳ | Tự kiểm tra dài **xong, không lỗi** ([nhật ký](bang-chung/2026-11-30/thay-o/ktra3-smartd-0112.txt)) |
+| 01/12 00:52–01:20 | Đọc lại qua SSH, không dùng `sudo` (Claude Code) | Chỉ số lỗi không tăng; sao lưu đêm và kiểm tra sức khỏe đạt; 193 tăng nhanh (mục 6) |
 
 ## 6. Kết quả nghiệm thu (30/11, 09:25–09:32 UTC)
 
@@ -224,9 +227,39 @@ Dữ liệu so với bản sao lưu tạo trong bước chốt:
 
 Các mục cần `sudo` được gộp trong [nghiem-thu-sau-thay-o.sh](../../scripts/van-hanh/nghiem-thu-sau-thay-o.sh) (trên máy chủ: `~/nghiem-thu.sh`).
 
+### Kiểm tra chuyên sâu lần hai (10:41–10:44 UTC)
+
+| Mục | Kết quả | Minh chứng |
+|---|---|---|
+| SMART đầy đủ (`smartctl -x`) | `PASSED`; 5, 187, 196, 197, 198 bằng 0; 188 và 199 **không đổi** so mốc 09:32; 193 = 31.061 (+81); 32–36 °C; nhật ký lỗi ATA `No Errors Logged` | [đầy đủ](bang-chung/2026-11-30/thay-o/ktra2-smart-day-du-1041.txt) (đã che số sê-ri), [rút gọn](bang-chung/2026-11-30/thay-o/ktra2-smart-1041.txt) |
+| Đường truyền SATA | Bộ đếm lỗi ICRC và `R_ERR` bằng 0 | như trên |
+| Nhiệt độ suốt đời ổ | Từng ghi 21–53 °C, 3 lần vượt giới hạn; không rõ thời điểm | như trên |
+| Hệ thống tệp `/` (`e2fsck -fn` trên bản chụp LVM) | Qua 5 lượt, **không báo lỗi**; 160.370 tệp. Bản chụp đã xóa | [kết quả](bang-chung/2026-11-30/thay-o/ktra2-e2fsck-1042.txt) |
+| Sao lưu mới và thử khôi phục | `2026-11-30_104423` `OK`; khôi phục thử thành công | [kết quả](bang-chung/2026-11-30/thay-o/ktra2-nghiem-thu-sudo-1044.txt) |
+| Tường lửa, `dpkg --verify`, `kdump`, lỗi đĩa | Như lần 09:32: 3 quy tắc, 0 dòng, `ready to kdump` (lưu ý ở mục 11 vẫn còn), 0 lỗi | như trên |
+| Sức khỏe 1 ngày (`health-check.sh`) | 0 đơn vị lỗi, 0 mã 5xx, 0 `Traceback`, không lỗi OOM, I/O, hệ tệp ở lần chạy hiện tại; `integrity_check` ok | [kết quả](bang-chung/2026-11-30/thay-o/ktra2-health-check-1043.txt) |
+| Tự kiểm tra dài | **Đạt**: còn 90% lúc 10:52, 20% lúc 11:52; 12:22:02 `smartd` ghi `previous self-test completed without error`. Bảng nhật ký tự kiểm tra (`smartctl -l selftest`, cần `sudo`) chưa đọc lại | [nhật ký smartd](bang-chung/2026-11-30/thay-o/ktra3-smartd-0112.txt) (đã che số sê-ri) |
+
+### Đọc lại ngày 01/12 (00:52–01:20 UTC)
+
+Claude Code đọc qua SSH, không dùng `sudo`. Số liệu SMART lấy từ tệp `smartd` tự ghi mỗi 30 phút, không phải lần chạy `smartctl` mới, nên không có dòng tự đánh giá `PASSED`.
+
+| Mục | Kết quả | Minh chứng |
+|---|---|---|
+| 5, 187, 196, 197, 198 | Bằng 0 ở mọi lần ghi từ 30/11 03:30 đến 01/12 00:52 | [thuộc tính](bang-chung/2026-11-30/thay-o/ktra3-smart-thuoc-tinh-0112.txt) |
+| 188, 199 | 657140220079 và 7, **không đổi** trong cùng khoảng | như trên |
+| Nhiệt độ (194) | 34 °C lúc 00:52; cao nhất sau khi chuyển 42 °C (lúc tự kiểm tra dài, theo các lần ghi) | như trên |
+| 193 số lần hạ đầu đọc | **31.675**: tăng 715 từ 30/11 09:22 (khoảng 46 lần/giờ); riêng 12 giờ từ 30/11 12:52 tăng 586 (khoảng 49 lần/giờ) | như trên |
+| Sao lưu đêm 30/11 20:02 | `2026-11-30_200206` `OK`; đối chiếu 263/263 checksum khớp | [kết quả](bang-chung/2026-11-30/thay-o/ktra3-sao-luu-0112.txt) |
+| Sức khỏe (`health-check.sh`, cửa sổ 1 ngày) | 3 dịch vụ `active`, 0 đơn vị lỗi, 0 mã 5xx, 0 `Traceback`, không lỗi OOM, I/O, hệ tệp; `integrity_check` ok; web 200 | [kết quả](bang-chung/2026-11-30/thay-o/ktra3-health-check-0112.txt) |
+| Mã trên `master` | Từ `f53949b` đến `f2cd5ce`, ngoài `docs/` chỉ thêm 4 script trong `scripts/van-hanh/`: web không cần cập nhật | `git diff` |
+
+**Về chỉ số 193:** tờ thông số dòng ổ này do nhà phân phối đăng ([Distrelec](https://media.distrelec.com/Web/Downloads/_t/ds/laptop-thin-ds1_eng_tds.pdf)) ghi trên 600.000 lần (lấy qua kết quả tìm kiếm, chưa đối chiếu tệp gốc của hãng). Nếu giữ khoảng 1.100–1.200 lần/ngày thì chạm 600.000 sau chừng 16–17 tháng. Đây là ước tính từ chưa đầy một ngày chạy; đo lại ở mốc T+30 rồi quyết định.
+
 ## 7. Việc còn lại
 
-- Đọc lại SMART sau 1 ngày (01/12) và ở mốc T+30; theo dõi 188, 199 và 193.
+- Đọc lại SMART ở mốc T+30; theo dõi 188, 199 và 193.
+- Chỉ số 193 tăng nhanh (mục 6): cân nhắc chỉnh chế độ tiết kiệm điện của ổ (APM, ví dụ `hdparm -B 254`). Cần `sudo` và nhóm đồng ý; chưa đổi gì, chưa kiểm chứng ổ này có làm theo.
 - Tạo lại initrd của `kdump` cho đúng ổ mới và kiểm tra (hoặc xác nhận không cần).
 - Báo nhóm; dán nhãn và cất ổ cũ.
 - Sao lưu ngoài máy chủ: bản mới nhất **đã ghi trong repo và đã kiểm tra** là bản dữ liệu 17/11 trên Google Drive ([tài liệu 15](15-ban-sao-luu-ngoai-google-drive.md), không có PDF kho sách). Bản mới hơn Trương Thanh Vui cho biết đã tải lên, chưa ghi và chưa kiểm tra; các bản trên ổ G đã bị xóa ([biên bản 09](09-bien-ban-sao-luu-ra-o-ngoai-2026-11-11.md) mục 8; việc 7 tuần 9).
