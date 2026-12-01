@@ -67,19 +67,42 @@ Ca "4 hàng" không đạt trên mã cũ (mã cũ ra 35 ô), đạt sau khi sử
 
 Chưa thử trên web thật vì cần máy chủ cập nhật mã của PR này (việc định kỳ Q2).
 
-## 3. Ca thử tay trên web thật (điền sau khi máy chủ cập nhật)
+## 3. Ca thử tay trên web thật
+
+Thử ngày 01/12/2026 trên https://sutdytask.io.vn (người thử: Nguyễn Thanh Tùng; repo ở `master` `6fa9ac2`). Tài khoản dùng: sinh viên A `sv2610019` và sinh viên B `sv2610004` (cùng lớp CNTT26-10, cùng học Giải tích 1), giáo viên `gvtoan05` (ThS. Lê Thanh Vinh, dạy Giải tích 1). Bài dùng để nộp thử: "Tiểu luận cuối học phần" môn Giải tích 1 (id 500007, hạn 05/12/2026, nhận định dạng mặc định). Tệp nộp thử: `thu-T1-viec8-tuan8.pdf` (392 byte), lưu trên máy chủ thành `/uploads/submissions/82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`.
 
 | # | Ca | Mong đợi | Kết quả |
 |---|---|---|---|
-| T1 | Sinh viên mở một bài tập có bật nộp bài, nộp tệp PDF nhỏ | Hiện tên tệp, bấm vào mở được | |
-| T2 | Cùng sinh viên đăng xuất rồi mở lại liên kết bài nộp ở cửa sổ ẩn danh | Bị chặn (401) | |
-| T3 | Sinh viên khác mở liên kết bài nộp ở T1 | Bị chặn (403) | |
-| T4 | Giáo viên dạy môn đó mở bài nộp ở T1 | Mở được | |
-| T5 | Sinh viên nộp tệp sai định dạng (vd `.exe` hoặc `.txt` khi bài chỉ nhận PDF) | Báo lỗi định dạng, không lưu | |
-| T6 | Sinh viên mở "Lịch theo tháng", chuyển tới tháng có lịch thi | Lịch thi và buổi học trùng với trang Lịch học theo tuần cùng tuần | |
-| T7 | Mở "Lịch theo tháng" ở tháng 2/2027 | 4 hàng, không có hàng toàn ngày tháng 3 | |
+| T1 | Sinh viên mở một bài tập có bật nộp bài, nộp tệp PDF nhỏ | Hiện tên tệp, bấm vào mở được | **Đạt.** Sau khi nộp, khung bài tập hiện "Đã nộp ngày 1/12/2026" và liên kết `thu-T1-viec8-tuan8.pdf`. Mở liên kết bằng chính sinh viên A: 200, `application/pdf`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, nội dung đúng tệp đã nộp |
+| T2 | Cùng sinh viên đăng xuất rồi mở lại liên kết bài nộp ở cửa sổ ẩn danh | Bị chặn (401) | **Đạt.** Sau khi A đăng xuất, mở liên kết trên trình duyệt: 401 "Chưa đăng nhập.". Gọi từ máy khác phiên (`curl`, không cookie) qua cả `/uploads/submissions/…` và `/api/files/submissions/…`: 401 |
+| T3 | Sinh viên khác mở liên kết bài nộp ở T1 | Bị chặn (403) | **Đạt.** Sinh viên B (cùng lớp, cùng môn) mở liên kết: 403 "Bạn không có quyền xem bài nộp này." |
+| T4 | Giáo viên dạy môn đó mở bài nộp ở T1 | Mở được | **Đạt.** Trang "Quản lý lớp học" → Giải tích 1 → thẻ "Bài tập" hiện dòng "Bùi Anh Cường · 1/12/2026 · thu-T1-viec8-tuan8.pdf · Tải bài"; mở liên kết: 200, đúng tệp PDF |
+| T5 | Sinh viên nộp tệp sai định dạng (vd `.exe` hoặc `.txt` khi bài chỉ nhận PDF) | Báo lỗi định dạng, không lưu | **Đạt.** Bài nhận định dạng mặc định (có `.txt`) nên thử bằng `.exe`. Chọn `.exe` trong khung nộp bài: báo "File .exe không hợp lệ. Bài tập này chỉ nhận: .pdf, .doc, …", không gửi lên. Gửi thẳng lên API (bỏ qua kiểm tra trên trình duyệt): `.exe` → 400 `bad-file-type`; tệp `.exe` đổi đuôi `.pdf` → 400 `bad-file-content`. Không có tệp nào được lưu |
+| T6 | Sinh viên mở "Lịch theo tháng", chuyển tới tháng có lịch thi | Lịch thi và buổi học trùng với trang Lịch học theo tuần cùng tuần | **Đạt.** Tháng 12/2026 (sinh viên A): 15 buổi học, 5 lịch thi. So từng ngày với trang theo tuần ở 3 tuần 14–20/12 (buổi học 15/12 và 17/12), 21–27/12 (thi 21, 23, 25/12) và 28/12–03/01 (thi 28, 29/12): trùng môn, giờ, phòng; ngày trống ở hai trang đều trống |
+| T7 | Mở "Lịch theo tháng" ở tháng 2/2027 | 4 hàng, không có hàng toàn ngày tháng 3 | **Đạt.** 28 ô (4 hàng), ô đầu 1/2, ô cuối 28/2, không có ô ngoài tháng. Máy chủ đã chạy mã có `monthGrid` |
 
-T1–T4 cũng là ô còn trống ở biên bản 05 mục 4.
+T1–T4 cũng là ô còn trống ở biên bản 05 mục 4 (đã ghi kết quả vào biên bản).
+
+Ghi chú cách thử: khung trình duyệt dùng để thử không có chế độ ẩn danh, nên T2 dùng hai cách tương đương là đăng xuất rồi mở lại liên kết, và gọi từ `curl` không cookie. Tệp ở T1 và T5 được đưa vào ô chọn tệp của khung nộp bài bằng script trên trang (giao diện xử lý như khi người dùng chọn tệp).
+
+**Lỗi tìm thấy khi dọn bài nộp thử (ngoài 7 ca):** "Hủy nộp" của sinh viên không có tác dụng trên máy chủ.
+
+| | |
+|---|---|
+| Hiện tượng | Sinh viên A bấm "Hủy nộp": giao diện về "chưa nộp", nhưng tải lại trang thì bài nộp quay lại (tiến độ 15/22, trước khi nộp thử là 14/22). `GET /api/doc/userData/<uid>` vẫn còn `homeworkSubs["500007"]` |
+| Nguyên nhân | `handleHomeworkUndo` (`app.js`) xóa khóa khỏi `homeworkSubs` rồi lưu bằng `saveUserKey`, tức `PUT` với `merge: true`. Máy chủ gộp bằng `deep_merge` (`server/studytask_api.py`), hàm này chỉ thêm/ghi đè khóa, không bao giờ xóa khóa con đã có, nên khóa bị xóa ở trình duyệt vẫn nằm lại trên máy chủ. Cùng lỗi với "Bỏ đánh dấu" bài không nộp tệp |
+| Phần còn lại sau "Hủy nộp" (kể cả khi sửa lỗi trên) | Tệp trong `uploads/submissions/`, dòng `submission_files`, sự kiện `homework` trong `activities/<uid>` (giáo viên vẫn thấy "Tải bài" ở Quản lý lớp học; trình duyệt không được ghi `activities`). "Cập nhật bài nộp" cũng để lại tệp cũ. Không có tuyến API nào xóa bài nộp |
+| Đề xuất (PR riêng) | Thêm tuyến hủy nộp ở máy chủ, vd `DELETE /api/homework/<id>/submission`: chỉ chủ bài, xóa khóa trong `homeworkSubs`, tệp, dòng `submission_files` và ghi sự kiện hủy (hoặc bỏ sự kiện nộp) trong `activities`; giao diện gọi tuyến này thay cho `saveUserKey`. Thêm ca vào `tests/server/test_submit.sh`: nộp → hủy → tải lại vẫn "chưa nộp", liên kết cũ trả 404 |
+
+**Dọn bài nộp thử:** hoãn tới khi máy chủ cập nhật mã có bản sửa lỗi trên (nhánh `fix/tuan9-huy-nop-bai-xoa-that`), vì hiện không dọn được từ giao diện và nhóm chưa có quyền vào máy chủ. Còn trên web thật: tệp `82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`, dòng `submission_files`, khóa `homeworkSubs["500007"]` của `sv2610019` và sự kiện nộp tương ứng trong `activities`. T5 không tạo tệp nào nên không cần dọn.
+
+**Việc kiểm tra lại sau khi đồng bộ máy chủ:**
+
+1. Đăng nhập `sv2610019`, mở "Tiểu luận cuối học phần" (Giải tích 1), bấm "Hủy nộp". Tải lại trang: bài vẫn "chưa nộp", tiến độ bài tập 14/22.
+2. Vẫn bằng `sv2610019`, mở liên kết `/uploads/submissions/82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`: 404.
+3. Đăng nhập `gvtoan05`, "Quản lý lớp học" → Giải tích 1 → "Bài tập": không còn dòng "Bùi Anh Cường · thu-T1-viec8-tuan8.pdf".
+4. Nếu máy chủ chưa có bản sửa mà vẫn cần dọn: dọn tay trên máy chủ 4 mục ở trên (sao lưu `studytask.db` trước).
+5. Chạy lại nhanh T1–T7 trên mã mới (cùng cách thử ở trên) và ghi ngày thử lại vào bảng.
 
 [PR9]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/9
 [PR26]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/26
