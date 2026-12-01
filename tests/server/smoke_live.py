@@ -4,7 +4,7 @@
     python3 tests/server/smoke_live.py https://host            # hoặc địa chỉ khác (http://127.0.0.1:8787 khi chạy trên máy chủ)
 Tùy chọn: đặt SMOKE_USER và SMOKE_PASS (một tài khoản sinh viên THỬ) để kiểm tra thêm khi đã đăng nhập; không đặt thì chỉ kiểm tra người ngoài.
 Thoát 0 nếu mọi ca đạt, 1 nếu có ca lỗi (dùng được trong script triển khai)."""
-import http.client, json, os, ssl, sys, time
+import http.client, json, os, re, ssl, sys, time
 from urllib.parse import urlparse
 
 BASE = urlparse(sys.argv[1] if len(sys.argv) > 1 else 'https://sutdytask.io.vn')
@@ -32,8 +32,9 @@ print('# smoke_live %s lúc %s' % (BASE.geturl(), time.strftime('%Y-%m-%d %H:%M:
 FAKE = '0000000000000000_khong_ton_tai.pdf'
 st, js, raw, h, _ = req('GET', '/')
 chk('trang chủ trả 200 và là HTML', st == 200 and '<html' in raw.lower(), st)
-st, js, raw, h, _ = req('GET', '/utils/sanitize.js')
-chk('giao diện mới có utils/sanitize.js (PR37 đã triển khai)', st == 200, st)
+m = re.search(r'<script[^>]*type="module"[^>]*src="(?:\./|/)?([^"]+\.js)"', raw)
+st, js, raw, h, _ = req('GET', '/' + m.group(1)) if m else (0, {}, '', {}, '')
+chk('tệp JavaScript chính của giao diện tải được', st == 200 and not raw.lstrip().startswith('<'), (m.group(1) if m else 'trang chủ không có thẻ script module', st))
 st, js, raw, h, _ = req('GET', '/api/auth/me')
 chk('/api/auth/me khi chưa đăng nhập: 200, user = null', st == 200 and js.get('user') is None, (st, raw[:80]))
 st, js, raw, h, _ = req('GET', '/api/doc/sharedData/global')

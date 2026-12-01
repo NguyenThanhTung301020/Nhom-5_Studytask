@@ -23,14 +23,10 @@
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 
-  <!-- React 18 UMD (available as window.React, window.ReactDOM) -->
-  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-
   <!-- Chart.js (available as window.Chart) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 
-  <!-- App entry (ES module – imports tất cả pages/components) -->
-  <script type="module" src="app.js"></script>
+  <!-- Điểm vào của Vite: nạp React rồi app.js (import tất cả pages/components) -->
+  <script type="module" src="./main.jsx"></script>
 </body>
 </html>

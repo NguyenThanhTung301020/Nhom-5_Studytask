@@ -2,7 +2,7 @@
 //   Mọi người: tra cứu khóa luận đã công bố (tìm kiếm, lọc theo năm / ngành), xem tóm tắt, mở toàn văn
 //   Phòng Đào tạo / Admin: công bố, sửa, gỡ khóa luận (theses/{id})
 import { setDocument, listDocuments, deleteDocument, errorText } from '../utils/store.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
 const EMPTY = { title: '', studentName: '', studentId: '', advisor: '', major: '', year: new Date().getFullYear(), defenseDate: '',

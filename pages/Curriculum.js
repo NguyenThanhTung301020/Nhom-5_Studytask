@@ -3,7 +3,7 @@
 import { setDocument, listDocuments, deleteDocument, errorText } from '../utils/store.js'
 import { checkCurriculum, missingCourses, subjectUsageDetail, addCourseToModule } from '../utils/curriculum.js'
 import { SAMPLE_CURRICULUM, SUBJECT_COLORS } from '../utils/constants.js'
-import ConfirmModal from '../components/ConfirmModal.js'
+import ConfirmModal from '../components/ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
 const Frag = window.React.Fragment

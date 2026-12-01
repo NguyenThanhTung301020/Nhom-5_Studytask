@@ -5,8 +5,9 @@
       .\scripts\van-hanh\trien-khai-tu-may-ca-nhan.ps1
   Việc script làm:
     1. Từ chối chạy nếu còn thay đổi chưa commit (để bản trên máy chủ luôn tương ứng một commit cụ thể).
-    2. Đóng gói đúng các thư mục cần triển khai bằng `git archive HEAD` -> scp lên máy chủ.
-    3. Giải nén vào ~/studytask-deploy, chạy `sudo bash deploy/deploy.sh` (hỏi mật khẩu sudo).
+    2. Dựng giao diện trên máy này (`npm ci`, `npm run build`), đóng gói server/, deploy/ (`git archive HEAD`)
+       cùng dist/ -> scp lên máy chủ. Máy chủ không cần cài Node.
+    3. Giải nén vào ~/studytask-deploy, chạy `sudo bash deploy/deploy.sh --prebuilt` (hỏi mật khẩu sudo).
     4. So SHA256 tệp đang chạy với tệp vừa giải nén (ngay trên máy chủ), ghi một dòng vào ~/deploy-log.txt.
 #>
 param([string]$Server = 'studytask@192.168.2.187')
@@ -19,9 +20,22 @@ $commit = (git rev-parse --short HEAD).Trim()
 $branch = (git branch --show-current).Trim()
 Write-Host "Triển khai commit $commit (nhánh $branch) lên $Server" -ForegroundColor Cyan
 
-$tmp = Join-Path $env:TEMP "studytask-deploy-$commit.tar.gz"
-git archive --format=tar.gz -o $tmp HEAD app.js style.css index.html components pages utils server deploy
+npm ci --no-audit --no-fund
+if ($LASTEXITCODE) { throw 'npm ci thất bại.' }
+npm run build
+if ($LASTEXITCODE) { throw 'Dựng giao diện thất bại; chưa gửi gì lên máy chủ.' }
+
+$stage = Join-Path $env:TEMP "studytask-deploy-$commit"
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force $stage | Out-Null
+git archive --format=tar -o "$stage.tar" HEAD server deploy
 if ($LASTEXITCODE) { throw 'git archive thất bại.' }
+tar -xf "$stage.tar" -C $stage
+if ($LASTEXITCODE) { throw 'Giải nén gói tạm thất bại.' }
+Copy-Item -Recurse (Join-Path $repo 'dist') (Join-Path $stage 'dist')
+$tmp = Join-Path $env:TEMP "studytask-deploy-$commit.tar.gz"
+tar -czf $tmp -C $stage server deploy dist
+if ($LASTEXITCODE) { throw 'Đóng gói thất bại.' }
 
 scp $tmp "${Server}:~/studytask-deploy.tar.gz"
 if ($LASTEXITCODE) { throw 'scp thất bại: kiểm tra mạng LAN và khóa SSH.' }
@@ -29,7 +43,7 @@ if ($LASTEXITCODE) { throw 'scp thất bại: kiểm tra mạng LAN và khóa SS
 $remote = @"
 set -e
 rm -rf ~/studytask-deploy && mkdir ~/studytask-deploy && tar -xzf ~/studytask-deploy.tar.gz -C ~/studytask-deploy && rm ~/studytask-deploy.tar.gz
-cd ~/studytask-deploy && find . -type f \( -name '*.py' -o -name '*.js' -o -name '*.sh' -o -name '*.conf' -o -name '*.html' -o -name '*.css' -o -name '*.service' -o -name '*.timer' \) -exec sed -i 's/\r$//' {} + && sudo bash deploy/deploy.sh
+cd ~/studytask-deploy && find server deploy -type f \( -name '*.py' -o -name '*.js' -o -name '*.sh' -o -name '*.conf' -o -name '*.html' -o -name '*.css' -o -name '*.service' -o -name '*.timer' \) -exec sed -i 's/\r$//' {} + && sudo bash deploy/deploy.sh --prebuilt
 echo "`$(date -u '+%Y-%m-%d %H:%M:%S') UTC | commit $commit | nhanh $branch | tu may ca nhan" >> ~/deploy-log.txt
 "@
 $remote = $remote -replace "`r", ''     # bash trên máy chủ không chấp nhận CRLF
@@ -39,11 +53,12 @@ if ($LASTEXITCODE) { throw 'Triển khai trên máy chủ thất bại, xem thô
 Write-Host 'So hash tệp đang chạy với tệp vừa giải nén (so trên máy chủ, không lệch CRLF)...' -ForegroundColor Cyan
 $check = @'
 cd ~/studytask-deploy; bad=0
-for p in server/studytask_api.py:/opt/studytask/studytask_api.py app.js:/var/www/studytask/app.js pages/Profile.js:/var/www/studytask/pages/Profile.js pages/Graduation.js:/var/www/studytask/pages/Graduation.js utils/sanitize.js:/var/www/studytask/utils/sanitize.js; do
-  src=${p%%:*}; dst=${p##*:}
-  a=$(sha256sum "$src" | cut -d' ' -f1); b=$(sha256sum "$dst" 2>/dev/null | cut -d' ' -f1)
-  if [ "$a" = "$b" ]; then echo "KHOP  $dst  ${a:0:16}"; else echo "LECH  $dst"; bad=1; fi
-done
+cmp_one() {
+  a=$(sha256sum "$1" | cut -d' ' -f1); b=$(sha256sum "$2" 2>/dev/null | cut -d' ' -f1)
+  if [ "$a" = "$b" ]; then echo "KHOP  $2  ${a:0:16}"; else echo "LECH  $2"; bad=1; fi
+}
+cmp_one server/studytask_api.py /opt/studytask/studytask_api.py
+for f in $(cd dist && find . -type f | sed 's|^\./||' | sort); do cmp_one "dist/$f" "/var/www/studytask/$f"; done
 # Từng dịch vụ phải `active`; một dịch vụ không chạy là lỗi (trước đây `is-active | tr` luôn trả về 0 nên bị bỏ qua)
 for s in studytask-api nginx cloudflared; do
   st=$(systemctl is-active "$s" 2>&1); echo "DICH VU  $s: $st"

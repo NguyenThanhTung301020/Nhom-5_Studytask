@@ -10,8 +10,8 @@ export default [
   js.configs.recommended,
 
   {
-    files: ['**/*.{js,mjs}'],
-    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    files: ['**/*.{js,jsx,mjs}'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', parserOptions: { ecmaFeatures: { jsx: true } } },
     linterOptions: { reportUnusedDisableDirectives: 'warn' },
     rules: {
       // Biến thừa chỉ cảnh báo: dọn dần khi sửa tới tệp đó
@@ -25,7 +25,7 @@ export default [
 
   // Mã chạy trên trình duyệt
   {
-    files: ['app.js', 'components/**/*.js', 'pages/**/*.js', 'utils/**/*.js'],
+    files: ['app.js', 'main.jsx', 'components/**/*.{js,jsx}', 'pages/**/*.{js,jsx}', 'utils/**/*.js'],
     // Bootstrap và Chart.js nạp bằng thẻ <script> trong index.html
     languageOptions: { globals: { ...globals.browser, Chart: 'readonly', bootstrap: 'readonly' } },
     plugins: { 'react-hooks': reactHooks },

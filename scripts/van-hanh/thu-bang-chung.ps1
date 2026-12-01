@@ -41,6 +41,8 @@ $f16 = Get-Content "$dest\bang-chung-$day\16-api-dang-chay-ban-nao.txt" -Raw
 $rows = foreach ($p in @(@('/opt/studytask/studytask_api.py', 'server\studytask_api.py'), @('/var/www/studytask/app.js', 'app.js'),
                           @('/var/www/studytask/pages/Profile.js', 'pages\Profile.js'), @('/var/www/studytask/pages/Graduation.js', 'pages\Graduation.js'))) {
   $m = [regex]::Match($f16, '([0-9a-f]{64})\s+' + [regex]::Escape($p[0]))
+  # Giao diện dựng bằng Vite không còn tệp nguồn trên máy chủ: đối chiếu bằng deploy/kiem-chung-master.sh
+  if (-not $m.Success -and $p[0] -like '/var/www/*') { continue }
   # hash từ commit (LF), không phải tệp trong thư mục làm việc (Windows có thể là CRLF)
   $blob = Join-Path $env:TEMP 'blob.tmp'
   cmd /c "git show HEAD:$($p[1] -replace '\\','/') > `"$blob`""

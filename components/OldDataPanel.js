@@ -7,7 +7,7 @@
 import { setDocument, errorText } from '../utils/store.js'
 import { isFirebaseReady, oldDataPreview, oldDataExport, oldDataPurge } from '../utils/firebase.js'
 import { recentFrom, namHocFrom, clampDisplayYears, DISPLAY_YEARS_MIN, DISPLAY_YEARS_MAX, currentTerm } from '../utils/scope.js'
-import ConfirmModal from './ConfirmModal.js'
+import ConfirmModal from './ConfirmModal.jsx'
 
 const { useState, useMemo, createElement: h } = window.React
 

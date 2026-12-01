@@ -3,6 +3,7 @@
 
 # Node / Firebase CLI
 node_modules/
+dist/
 *.log
 .firebase/
 firebase-debug.log

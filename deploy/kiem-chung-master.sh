@@ -10,7 +10,8 @@
 #   1. Commit đích và vị trí của nó trên master
 #   2. API: /opt/studytask/studytask_api.py, tiến trình đang chạy có nạp đúng tệp đó không
 #   3. Cấu hình: studytask-api.service, nginx
-#   4. Giao diện: mọi tệp app.js, style.css, index.html, components/, pages/, utils/
+#   4. Giao diện: commit dùng Vite thì dựng lại (cần Node và mạng) rồi so với dist/;
+#      commit cũ hơn thì so từng tệp app.js, style.css, index.html, components/, pages/, utils/
 #   5. Tệp thừa: có trên máy chủ mà không có trong repo
 #   6. Dịch vụ và web
 # Kết quả in ra màn hình và lưu ~/health-logs/kiem-chung-master-<thời điểm>.txt (+ .sha256).
@@ -22,7 +23,7 @@ API=/opt/studytask/studytask_api.py
 WEB=/var/www/studytask
 UNIT=/etc/systemd/system/studytask-api.service
 NGINX=/etc/nginx/sites-available/studytask
-WEB_PATHS="app.js style.css index.html components pages utils"   # đúng danh sách deploy/deploy.sh chép
+WEB_PATHS="app.js style.css index.html components pages utils"   # bản không có bước dựng: danh sách deploy.sh cũ chép
 
 STAMP="$(date -u +%Y%m%d-%H%M%S)"
 LOGDIR="$HOME/health-logs"; mkdir -p "$LOGDIR"
@@ -116,29 +117,44 @@ fi
 
 # ---------------------------------------------------------------- 4. Giao diện
 hr "4. GIAO DIỆN ($WEB)"
-VER="$(grep -o 'src="v[0-9]*/app.js"' "$WEB/index.html" 2>/dev/null | sed 's|src="||; s|/app.js"||')"
-echo "  Phiên bản giao diện: ${VER:-(không thấy)}"
-if [ -n "$VER" ] && [ "$(readlink "$WEB/$VER")" = "." ]; then ok "$VER -> . (đúng cách deploy.sh tạo)"
-else bad "Liên kết phiên bản $VER không đúng"; fi
+VER=""; REF="$SRC"; REF_PATHS="$WEB_PATHS"; MAINJS=""
+if [ -f "$SRC/vite.config.js" ]; then
+  # Commit dùng Vite: dựng lại từ mã của commit trong thư mục tạm rồi so với bản đang cài
+  REF="$SRC/dist"; REF_PATHS="."
+  if (cd "$SRC" && npm ci --omit=dev --no-audit --no-fund && npm run build) >"$TMPD/build.log" 2>&1; then
+    ok "Dựng được giao diện từ commit (node $(node -v))"
+    MAINJS="$(grep -o 'assets/[^"]*\.js' "$REF/index.html" | head -1)"
+  else
+    bad "Không dựng được giao diện để đối chiếu (cần Node và mạng)"
+    tail -5 "$TMPD/build.log" | sed 's/^/    /'
+    mkdir -p "$REF"
+  fi
+else
+  VER="$(grep -o 'src="v[0-9]*/app.js"' "$WEB/index.html" 2>/dev/null | sed 's|src="||; s|/app.js"||')"
+  echo "  Phiên bản giao diện: ${VER:-(không thấy)}"
+  if [ -n "$VER" ] && [ "$(readlink "$WEB/$VER")" = "." ]; then ok "$VER -> . (đúng cách deploy.sh tạo)"
+  else bad "Liên kết phiên bản $VER không đúng"; fi
+  [ -n "$VER" ] && MAINJS="$VER/app.js"
+fi
 
 N=0; NBAD=0
-cd "$SRC" || exit 2
+cd "$REF" || exit 2
 while IFS= read -r f; do
-  N=$((N+1))
-  if [ "$f" = index.html ]; then
-    # deploy.sh chỉ đổi đường dẫn style.css/app.js sang v<VER>/, bỏ phần đó trước khi so
+  f="${f#./}"; N=$((N+1))
+  if [ -n "$VER" ] && [ "$f" = index.html ]; then
+    # deploy.sh cũ đổi đường dẫn style.css/app.js sang v<VER>/, bỏ phần đó trước khi so
     R="$(h index.html)"; S="$(sed "s|$VER/||g" "$WEB/index.html" 2>/dev/null | sha256sum | cut -c1-64)"
   else
     R="$(h "$f")"; S="$( [ -f "$WEB/$f" ] && h "$WEB/$f" || echo THIEU)"
   fi
   if [ "$R" = "$S" ]; then printf '  [KHOP]  %s  %s\n' "${R:0:16}" "$f"
   else NBAD=$((NBAD+1)); bad "$f (repo ${R:0:16}, máy chủ ${S:0:16})"; fi
-done < <(find $WEB_PATHS -type f | LC_ALL=C sort)
+done < <(find $REF_PATHS -type f | LC_ALL=C sort)
 echo "  Tổng: $N tệp, khác hoặc thiếu: $NBAD"
 
 # ---------------------------------------------------------------- 5. Tệp thừa
 hr "5. TỆP CHẠY KHÔNG CÓ TRÊN GITHUB"
-find $WEB_PATHS -type f | LC_ALL=C sort > "$TMPD/repo.txt"
+find $REF_PATHS -type f | sed 's|^\./||' | LC_ALL=C sort > "$TMPD/repo.txt"
 (cd "$WEB" && find . -type f | sed 's|^\./||' | LC_ALL=C sort) > "$TMPD/web.txt"
 EXTRA="$(LC_ALL=C comm -13 "$TMPD/repo.txt" "$TMPD/web.txt")"
 if [ -z "$EXTRA" ]; then ok "Không có tệp thừa trong $WEB"
@@ -160,11 +176,16 @@ for s in studytask-api nginx cloudflared; do
 done
 ME="$(curl -s -m 5 http://127.0.0.1:8787/api/auth/me)"
 [ "$ME" = '{"user": null}' ] && ok "API nội bộ /api/auth/me: $ME" || bad "API nội bộ /api/auth/me trả: ${ME:-(không trả lời)}"
-for u in "https://sutdytask.io.vn/" "https://sutdytask.io.vn/$VER/app.js"; do
+for u in "https://sutdytask.io.vn/" "https://sutdytask.io.vn/$MAINJS"; do
   c="$(curl -s -o "$TMPD/pub" -m 10 -w '%{http_code}' "$u")"
   [ "$c" = 200 ] && ok "$u: 200" || bad "$u: $c"
 done
-[ "$(h "$TMPD/pub")" = "$(h "$SRC/app.js")" ] && ok "app.js tải qua Internet (Cloudflare) trùng repo" || bad "app.js tải qua Internet khác repo"
+if [ -n "$MAINJS" ]; then
+  # MAINJS là v<VER>/app.js (so với app.js) hoặc assets/*.js (so với tệp cùng tên trong dist/)
+  [ "$(h "$TMPD/pub")" = "$(h "$REF/${MAINJS#"$VER/"}")" ] && ok "$MAINJS tải qua Internet (Cloudflare) trùng repo" || bad "$MAINJS tải qua Internet khác repo"
+else
+  bad "Không xác định được tệp JavaScript chính để so qua Internet"
+fi
 info "3 dòng cuối ~/deploy-log.txt:"; tail -3 "$HOME/deploy-log.txt" 2>/dev/null | sed 's/^/    /'
 
 # ---------------------------------------------------------------- Kết luận

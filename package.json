@@ -3,14 +3,26 @@
   "private": true,
   "description": "StudyTask – website quản lý deadline học tập cho sinh viên",
   "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
   "scripts": {
     "emulators": "firebase emulators:start --only auth,firestore --project demo-studytask",
     "seed": "node scripts/seed-emulator.mjs",
-    "serve": "http-server . -p 5500 -c-1 -a 127.0.0.1",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "serve": "vite",
     "lint": "eslint .",
     "test:logic": "node --test tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-studytask \"node --test tests/firestore.rules.test.mjs\"",
     "test:rules:deep": "firebase emulators:exec --only firestore --project demo-studytask \"node --test tests/firestore.rules.deep.test.mjs\""
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "vite": "^8.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -19,10 +31,6 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "firebase": "^11.1.0",
     "firebase-tools": "^14.0.0",
-    "globals": "^17.14.0",
-    "http-server": "^14.1.1"
-  },
-  "engines": {
-    "node": "^20.19.0 || ^22.13.0 || >=24"
+    "globals": "^17.14.0"
   }
 }
