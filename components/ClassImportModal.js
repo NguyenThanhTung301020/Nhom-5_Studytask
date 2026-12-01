@@ -4,7 +4,6 @@ import { parseClassList, MAX_ROWS } from '../utils/classImport.js'
 import { importStudents } from '../utils/firebase.js'
 import { toCSV } from '../utils/sanitize.js'
 import { download } from '../pages/QuizTools.js'
-import { save } from '../utils/helpers.js'
 
 const { useState, useMemo, createElement: h } = window.React
 
@@ -36,8 +35,6 @@ export default function ClassImportModal({ onClose }) {
       const rows = parsed.rows.map(({ mssv, name, classId, cohort }) => ({ mssv, name, classId, cohort }))
       const res = await importStudents(rows)
       setResults(res)
-      // Danh sách tài khoản được app.js giữ 5 phút trong trình duyệt: xóa để F5 thấy ngay sinh viên mới
-      if (res.some(r => r.status === 'created')) save('st_allUsers_cache_ts', 0)
     } catch (e) {
       setError(e.message || 'Nhập thất bại.')
     } finally { setBusy(false) }

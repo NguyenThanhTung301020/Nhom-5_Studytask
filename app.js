@@ -11,10 +11,11 @@ import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder } from './utils
 import { initFirebase, isFirebaseReady, onAuth, fbLogout,
          loadSharedData, saveSharedKey,
          loadUserData, saveUserKey,
-         getUserProfile, setUserProfile, getAllUsers,
+         getUserProfile, setUserProfile, fetchAllUsers,
          logActivity, loadAllActivities, loadMyQuizResults, loadAllQuizResults } from './utils/firebase.js'
 import { loadOfficialActivities } from './utils/quizScores.js'
 import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
+import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
 
 import Login          from './components/Login.js'
 import Navbar         from './components/Navbar.js'
@@ -50,6 +51,9 @@ import Theses        from './pages/Theses.js'
 const { useState, useEffect, useRef, useCallback, useMemo, createElement: h } = window.React
 
 const FIREBASE_OK = initFirebase()
+dropOldUserCache(localStorage)   // bản trước lưu danh sách tài khoản trong trình duyệt
+// Các trang cần danh sách tài khoản (nhân viên): báo khi đang tải hoặc tải lỗi, thay vì để trang trông như không có dữ liệu
+const USER_LIST_PAGES = ['directory', 'reports', 'admin', 'tuition', 'curriculum']
 
 // V6: khi có Firebase (production hoặc Emulator) KHÔNG dùng dữ liệu mẫu làm giá trị mặc định và không ghi nó lên Firestore.
 // Dữ liệu mẫu chỉ còn ở chế độ cục bộ (?offline=1) và được nạp vào Emulator bằng `npm run seed`.
@@ -61,6 +65,12 @@ const SEED = FIREBASE_OK
 function App() {
   const [user,         setUser]         = useState(null)
   const [allUsers,     setAllUsers]     = useState([])   // danh sách tất cả user (cho subjectTeacherMap)
+  const [usersStatus,  setUsersStatus]  = useState('idle')   // idle | loading | ready | error
+  const userList = useRef(null)
+  if (!userList.current) userList.current = createUserList({ fetchUsers: fetchAllUsers, onChange: ({ status, users }) => {
+    setUsersStatus(status)
+    if (users) setAllUsers(users)
+  } })
   const [authChecked,  setAuthChecked]  = useState(!FIREBASE_OK)
   const [page,         setPage]         = useState('dashboard')
   const [subjects,     setSubjects]     = useState(SEED.subjects)
@@ -210,27 +220,15 @@ function App() {
           avatar:     userDoc?.avatar || '',
         }
         setUser(u)
+        userList.current.load()   // tải song song, không chờ dữ liệu khác; luôn hỏi máy chủ
         await loadAppData(fbUser.uid, u)
-        // Cache allUsers 5 phút để tránh đọc Firestore mỗi lần refresh
-        const USERS_TTL     = 5 * 60 * 1000
-        const cachedUsers   = load('st_allUsers_cache', null)
-        const cachedUsersTs = load('st_allUsers_cache_ts', 0)
-        if (cachedUsers && Date.now() - cachedUsersTs < USERS_TTL) {
-          setAllUsers(cachedUsers)
-        } else {
-          const users = await getAllUsers()
-          setAllUsers(users)
-          save('st_allUsers_cache', users)
-          save('st_allUsers_cache_ts', Date.now())
-        }
       } else {
+        userList.current.reset()
         const cached = load('st_user', null)
         if (cached) { setUser(cached); await loadAppData(null, cached) }
         // Chưa đăng nhập: giữ dataReady = false để các useEffect không ghi dữ liệu mẫu lên Firestore
         // ngay lúc vừa đăng nhập (trước khi loadAppData tải xong dữ liệu thật của tài khoản).
         else         { setUser(null);  dataReady.current = false }
-        // Demo mode: dùng DEMO_ACCOUNTS làm danh sách users
-        setAllUsers(DEMO_ACCOUNTS.map(a => ({ ...a, uid: a.id })))
       }
       setAuthChecked(true)
     })
@@ -404,7 +402,6 @@ function App() {
       const fresh = await withTimeout(loadUserData(uid))
       const saved = { ...(fresh?.profile || clean) }
       setProfile(saved); save('st_profile', saved)
-      save('st_allUsers_cache_ts', 0)
       return
     }
     if (uid) {
@@ -418,7 +415,6 @@ function App() {
         throw new Error('Đã lưu hồ sơ nhưng chưa cập nhật được tên/số điện thoại trong danh bạ: ' + e.message, { cause: e })
       }
       setUser(u => u ? { ...u, name: clean.name || u.name } : u)
-      save('st_allUsers_cache_ts', 0)   // buộc tải lại danh sách người dùng ở lần sau
     }
     setProfile(clean)
     save('st_profile', clean)
@@ -625,6 +621,13 @@ function App() {
     h('div', { className: 'app-layout' },
       h(Sidebar, { user, currentPage: page, onNavigate: navigate, open: sidebarOpen, onClose: () => setSidebarOpen(false), badges: { contact: chatUnread } }),
       h('main', { className: 'app-main' },
+        user.role !== 'student' && USER_LIST_PAGES.includes(page) && (usersStatus === 'loading' || usersStatus === 'error') &&
+          h('div', { className: `alert alert-${usersStatus === 'error' ? 'danger' : 'info'} small d-flex align-items-center gap-2 mx-3 mt-3 mb-0`, role: 'status' },
+            usersStatus === 'loading'
+              ? h(window.React.Fragment, null, h('span', { className: 'spinner-border spinner-border-sm' }), 'Đang tải danh sách tài khoản…')
+              : h(window.React.Fragment, null, h('i', { className: 'bi bi-exclamation-triangle-fill' }),
+                  h('span', { className: 'flex-grow-1' }, 'Chưa tải được danh sách tài khoản nên số liệu trên trang có thể thiếu.'),
+                  h('button', { className: 'btn btn-sm btn-outline-danger', onClick: () => userList.current.load() }, 'Tải lại'))),
         page === 'dashboard'  && h(Dashboard,  { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks, onNavigate: navigate }),
         page === 'subjects'   && h(Subjects,   { subjects: mySubjects, setSubjects, deadlines: myDeadlines, homeworks: myHomeworks, setHomeworks, materials: myMaterials, setMaterials, role: user.role, subjectTeacherMap, user, quizzes: myQuizzes, submissions, setSubmissions, onNavigate: navigate, onActivity: trackActivity, onSubmitHomework: handleHomeworkSubmit, onUndoHomework: handleHomeworkUndo, usageData: { schedule, exams, deadlines, homeworks, materials, quizzes, users: allUsers }, displayYears }),
         page === 'deadlines'  && h(Deadlines,  { subjects: mySubjects, deadlines: myDeadlines, setDeadlines, filterPreset: dlFilter, role: user.role, displayYears }),
