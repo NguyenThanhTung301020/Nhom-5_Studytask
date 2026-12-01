@@ -1,0 +1,18 @@
+# tail backup.log
+2026-11-29 20:01:39 OK 2026-11-29_200130
+2026-11-30 03:28:33 OK 2026-11-30_032824
+2026-11-30 09:14:27 OK 2026-11-30_091415
+2026-11-30 09:32:13 OK 2026-11-30_093205
+2026-11-30 10:44:32 OK 2026-11-30_104423
+2026-11-30 20:02:15 OK 2026-11-30_200206
+
+# MANIFEST.txt cua ban 2026-11-30_200206
+thoi_diem_utc: 2026-11-30 20:02:15
+may_chu: studytask
+csdl_bytes: 19505152
+so_tep_tai_len: 1445
+so_sach_thu_vien: 262
+dung_luong_ban_nay: 1.5G
+
+# sha256sum -c SHA256SUMS trong ban do
+263/263 tep khop
