@@ -12,6 +12,7 @@ Biến môi trường: STUDYTASK_DATA (mặc định /var/lib/studytask), STUDYT
 Phân quyền được chuyển từ firestore.rules (xem hàm can()).
 """
 import hashlib, hmac, html, json, math, os, queue, re, secrets, smtplib, sqlite3, sys, threading, time, unicodedata
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from http import cookies
@@ -1517,12 +1518,44 @@ def drop_quiz_results(uid):
         db().execute("DELETE FROM docs WHERE col=? AND id LIKE ? ESCAPE '\\'", (col, pat))
 
 
+class ClientGone(ConnectionError):
+    """Phía gọi (trình duyệt, qua nginx) đã đóng kết nối khi API đang đọc yêu cầu hoặc gửi phản hồi: không phải lỗi máy chủ."""
+
+
+@contextmanager
+def client_io():
+    """Chỉ bọc lệnh đọc/ghi socket của phía gọi. Lỗi kết nối ở nơi khác (vd. dịch vụ ngoài) vẫn là lỗi máy chủ, trả 500."""
+    try:
+        yield
+    except ConnectionError as e:
+        raise ClientGone() from e
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = 'StudyTaskAPI'
     protocol_version = 'HTTP/1.1'
 
     def log_message(self, fmt, *a):
         sys.stderr.write('%s %s\n' % (self.address_string(), fmt % a))
+
+    def handle_one_request(self):
+        try:
+            super().handle_one_request()
+        except ConnectionError:      # ngắt khi đang gửi dòng yêu cầu, tiêu đề, hoặc khi nhận trang lỗi của http.server
+            self.client_gone()
+
+    def client_gone(self):
+        self.close_connection = True
+        # Không ghi dạng "... HTTP/1.1" <mã> để health-check.sh không đếm dòng này là một yêu cầu hay một lỗi
+        self.log_message('CLIENT-GONE %s %s: phía gọi đã đóng kết nối', getattr(self, 'command', None) or '-', getattr(self, 'path', '-'))
+
+    def end_headers(self):
+        with client_io():
+            super().end_headers()
+
+    def write(self, data):
+        with client_io():
+            self.wfile.write(data)
 
     # tiện ích
     def ip(self):
@@ -1532,7 +1565,8 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         if n > limit:
             raise ApiError(413, 'too-large', 'Dữ liệu quá lớn.')
-        return self.rfile.read(n)
+        with client_io():
+            return self.rfile.read(n)
 
     def json_body(self):
         try:
@@ -1552,7 +1586,7 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.end_headers()
-        self.wfile.write(raw)
+        self.write(raw)
 
     def current_user(self):
         c = cookies.SimpleCookie(self.headers.get('Cookie') or '')
@@ -1601,26 +1635,31 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.end_headers()
-        self.wfile.write(page)
+        self.write(page)
 
     def dispatch(self, method):
         try:
-            if method != 'GET' and not self.same_origin_ok():
-                raise ApiError(403, 'bad-origin', 'Origin không hợp lệ.')
-            path = urlparse(self.path)
-            parts = [unquote(p) for p in path.path.strip('/').split('/')]
-            if parts[:1] != ['api']:
-                raise ApiError(404, 'not-found', 'Không tìm thấy.')
-            parts = parts[1:]
-            if method == 'GET' and parts == ['events']:
-                return self.stream_events()
-            with _lock:
-                return self.route(method, parts, parse_qs(path.query))
-        except ApiError as e:
-            self.send(e.status, {'error': {'code': e.code, 'message': e.message}})
-        except Exception as e:   # lỗi không lường trước
-            sys.stderr.write('ERROR %r\n' % (e,))
-            self.send(500, {'error': {'code': 'internal', 'message': 'Lỗi máy chủ.'}})
+            try:
+                if method != 'GET' and not self.same_origin_ok():
+                    raise ApiError(403, 'bad-origin', 'Origin không hợp lệ.')
+                path = urlparse(self.path)
+                parts = [unquote(p) for p in path.path.strip('/').split('/')]
+                if parts[:1] != ['api']:
+                    raise ApiError(404, 'not-found', 'Không tìm thấy.')
+                parts = parts[1:]
+                if method == 'GET' and parts == ['events']:
+                    return self.stream_events()
+                with _lock:
+                    return self.route(method, parts, parse_qs(path.query))
+            except ApiError as e:
+                self.send(e.status, {'error': {'code': e.code, 'message': e.message}})
+            except ClientGone:
+                raise
+            except Exception as e:   # lỗi không lường trước
+                sys.stderr.write('ERROR %r\n' % (e,))
+                self.send(500, {'error': {'code': 'internal', 'message': 'Lỗi máy chủ.'}})
+        except ClientGone:   # kể cả khi đang gửi phản hồi báo lỗi; dữ liệu đã ghi trước đó vẫn giữ nguyên
+            self.client_gone()
 
     do_GET = lambda self: self.dispatch('GET')
     do_POST = lambda self: self.dispatch('POST')
@@ -2322,7 +2361,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header('X-Content-Type-Options', 'nosniff')
             self.send_header('Cache-Control', 'private, no-store')
             self.end_headers()
-            self.wfile.write(data)
+            self.write(data)
             return
 
         # ── tải file lên ──
