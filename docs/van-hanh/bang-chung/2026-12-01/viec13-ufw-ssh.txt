@@ -1,0 +1,23 @@
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), disabled (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     DENY IN     192.168.2.197              # may Windows nhan cong 80/443
+22/tcp                     ALLOW IN    192.168.2.0/24             # SSH tu LAN
+80/tcp                     ALLOW IN    192.168.2.0/24             # nginx tu LAN
+
+Status: active
+
+     To                         Action      From
+     --                         ------      ----
+[ 1] 22/tcp                     DENY IN     192.168.2.197              # may Windows nhan cong 80/443
+[ 2] 22/tcp                     ALLOW IN    192.168.2.0/24             # SSH tu LAN
+[ 3] 80/tcp                     ALLOW IN    192.168.2.0/24             # nginx tu LAN
+
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+kbdinteractiveauthentication no

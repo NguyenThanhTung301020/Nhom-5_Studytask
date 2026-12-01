@@ -1,0 +1,39 @@
+luc_doc 2026-12-01 06:52:47 UTC (chi doc, khong sudo)
+== cong dang nghe
+0.0.0.0:22
+0.0.0.0:80
+127.0.0.1:20241
+127.0.0.1:8787
+127.0.0.53%lo:53
+127.0.0.54:53
+[::]:22
+== dich vu
+ufw: active
+ssh: active
+studytask-api: active
+nginx: active
+cloudflared: active
+unattended-upgrades: active
+smartmontools: active
+== tep cau hinh sshd
+00-nhom5-bao-mat.conf
+50-cloud-init.conf
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+== khoa duoc phep dang nhap
+256 (an dau van tay) claude-studytask (ED25519)
+== SSH 15 ngay: thanh cong theo nguon
+      2 Accepted password for studytask from 192.168.2.187
+    430 Accepted publickey for studytask from 192.168.2.175
+== SSH 15 ngay: sai / user la
+      1 from 192.168.2.187
+== goi cho cap nhat: 1  can khoi dong lai: khong
+== lenh mail: khong co
+== dang nhap bang mat khau (2 lan Accepted password + 1 Failed, nguon 192.168.2.187)
+2026-11-20T08:38 va 2026-11-23T07:27 (truoc B4 25/11)
+goi cho cap nhat: cloudflared
+== thu tu may ca nhan khoang 06:55 UTC 01/12
+ssh chi dung mat khau -> Permission denied (publickey)
+https://sutdytask.io.vn -> 200
+link Drive ban 17/11 mo an danh (curl, khong dang nhap) -> 401
