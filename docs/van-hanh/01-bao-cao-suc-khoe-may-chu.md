@@ -559,8 +559,10 @@ Chi tiết, lệnh và minh chứng ở [kế hoạch và biên bản thay ổ](
 | Nghiệm thu cần `sudo` (09:32 UTC) | Đạt: sao lưu đầu tiên trên ổ mới `2026-11-30_093205` và thử khôi phục thành công; `ufw` 3 quy tắc không đổi; `dpkg --verify` không dòng nào; 0 lỗi đĩa ([kết quả](bang-chung/2026-11-30/thay-o/nghiem-thu-sudo-0932.txt)) |
 | SMART mốc mới (09:32 UTC) | `PASSED`; 5, 187, 196, 197, 198 bằng 0; 188 thô 657140220079 và 199 bằng 7 (không đổi); 193 = 30.980; 9 = 1.309 giờ; 34 °C |
 | Thử trên web (khoảng 09:55 UTC) | Đạt theo Trương Thanh Vui ("Web chạy tốt"); API từ 09:22 không có mã 5xx ([số đếm](bang-chung/2026-11-30/thay-o/sau-chuyen-nhat-ky-web.txt)) |
+| Kiểm tra lại 10:41–10:44 UTC | SMART không có chỉ số lỗi tăng (193 = 31.061); `e2fsck` trên bản chụp `/` không báo lỗi; sao lưu `2026-11-30_104423` và khôi phục thử đạt. Tự kiểm tra dài xong không lỗi (`smartd` ghi lúc 12:22 UTC) ([chi tiết](17-ke-hoach-thay-o-cung.md) mục 6) |
+| Đọc lại 01/12 (00:52–01:20 UTC) | 5, 187, 196, 197, 198 bằng 0; 188 và 199 không đổi; 34 °C; sao lưu đêm `2026-11-30_200206` khớp 263/263 checksum; 0 đơn vị lỗi, 0 mã 5xx. **193 = 31.675, tăng khoảng 46 lần/giờ**: cần theo dõi ([số liệu](bang-chung/2026-11-30/thay-o/ktra3-smart-thuoc-tinh-0112.txt)) |
 
-**Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. Ở T+30 so SMART với mốc mới trong bảng trên; 188 và 199 khác 0 từ trước khi dùng cho máy chủ, cần theo dõi xem có tăng không.
+**Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. Ở T+30 so SMART với mốc mới trong bảng trên; 188 và 199 khác 0 từ trước khi dùng cho máy chủ, cần theo dõi xem có tăng không. Chỉ số 193 tăng nhanh, đo lại tốc độ ở T+30 ([biên bản thay ổ](17-ke-hoach-thay-o-cung.md) mục 6).
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
