@@ -40,7 +40,7 @@ Bằng chứng: ảnh chụp cửa sổ SSH ngày 09/11 (lệnh `sha256sum`, `ls
 
 | Việc | Người | Kết quả |
 |---|---|---|
-| Thử trên web thật: nộp bài bằng một sinh viên, mở lại bằng cùng tài khoản (được) và bằng tài khoản khác hoặc chưa đăng nhập (bị chặn) | Trương Thanh Vui | |
+| Thử trên web thật: nộp bài bằng một sinh viên, mở lại bằng cùng tài khoản (được) và bằng tài khoản khác hoặc chưa đăng nhập (bị chặn) | Trương Thanh Vui | Đạt, Nguyễn Thanh Tùng thử 01/12/2026: chủ bài 200, chưa đăng nhập 401, sinh viên khác 403, giáo viên môn đó 200. Chi tiết ca T1–T4 ở [rà soát D3 mục 15–16](../kiem-thu/ra-soat-d3-muc-15-16-tuan-8.md#3-ca-thử-tay-trên-web-thật) |
 | Gộp PR vào `master`; so hash `studytask_api.py` trên máy chủ với `master` | Thành viên review | |
 | Bài nộp cũ (trước khi có bảng `submission_files`) chỉ nhân viên mở được; thông báo cho giáo viên nếu cần | Trương Thanh Vui | |
 
