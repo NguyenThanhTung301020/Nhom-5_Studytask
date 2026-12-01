@@ -48,7 +48,7 @@ docs/                           Báo cáo tuần, nhật ký AI, phân tích, th
 
 ### Yêu cầu
 
-- Node.js 18 trở lên (nhóm thử với Node 24)
+- Node.js 20.19, 22.13 hoặc 24 trở lên (ESLint 10 yêu cầu; CI dùng Node 24)
 - Java 11 trở lên (Firestore Emulator cần Java; nhóm thử với JDK 21)
 - Không cần đăng nhập Firebase CLI: project `demo-...` chạy hoàn toàn trên máy
 
@@ -79,6 +79,7 @@ Chỉ muốn xem giao diện, không cần Emulator: `npm run serve` rồi mở 
 ### Kiểm thử
 
 ```bash
+npm run lint                # ESLint (cấu hình: eslint.config.js); lỗi thì CI đỏ, cảnh báo thì không
 npm run test:logic          # tính điểm, học phí, chương trình đào tạo (không cần Emulator)
 npm run test:rules          # Security Rules: tự bật Firestore Emulator, chạy, rồi tắt
 ```
@@ -89,8 +90,9 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên Git
 
 1. Cài Node.js 24 và Java 21 (Firestore Emulator cần Java).
 2. `npm ci`
-3. `npm run test:logic`
-4. `npm run test:rules` (tự bật Firestore Emulator project `demo-studytask`, không cần tài khoản Firebase hay secret)
+3. `npm run lint`
+4. `npm run test:logic`
+5. `npm run test:rules` (tự bật Firestore Emulator project `demo-studytask`, không cần tài khoản Firebase hay secret)
 
 Xem kết quả: tab **Checks** của PR, hoặc tab **Actions** của repo. Dấu tích xanh là đạt. Nếu có dấu X đỏ, bấm vào bước bị lỗi để xem log, sửa trên máy, chạy lại đúng lệnh đó rồi push. CI sẽ tự chạy lại.
 

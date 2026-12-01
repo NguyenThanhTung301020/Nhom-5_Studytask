@@ -400,7 +400,7 @@ function App() {
       // Sau khi lưu, đọc lại hồ sơ từ máy chủ để giao diện luôn hiển thị đúng dữ liệu đã được cấp.
       await withTimeout(saveUserKey(uid, 'profile', { email: clean.email || '', phone: clean.phone || '' }))
       try { await withTimeout(setUserProfile(uid, { phone: clean.phone || '' })) }
-      catch (e) { throw new Error('Đã lưu hồ sơ nhưng chưa cập nhật được số điện thoại trong danh bạ: ' + e.message) }
+      catch (e) { throw new Error('Đã lưu hồ sơ nhưng chưa cập nhật được số điện thoại trong danh bạ: ' + e.message, { cause: e }) }
       const fresh = await withTimeout(loadUserData(uid))
       const saved = { ...(fresh?.profile || clean) }
       setProfile(saved); save('st_profile', saved)
@@ -415,7 +415,7 @@ function App() {
         await withTimeout(setUserProfile(uid, { name: clean.name, phone: clean.phone || '' }))
       } catch (e) {
         setProfile(clean); save('st_profile', clean)
-        throw new Error('Đã lưu hồ sơ nhưng chưa cập nhật được tên/số điện thoại trong danh bạ: ' + e.message)
+        throw new Error('Đã lưu hồ sơ nhưng chưa cập nhật được tên/số điện thoại trong danh bạ: ' + e.message, { cause: e })
       }
       setUser(u => u ? { ...u, name: clean.name || u.name } : u)
       save('st_allUsers_cache_ts', 0)   // buộc tải lại danh sách người dùng ở lần sau

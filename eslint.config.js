@@ -1,0 +1,43 @@
+// Cấu hình ESLint ([D3] mục 9, bước 1). Chạy: npm run lint
+// Chỉ bắt lỗi logic (biến chưa khai báo, dùng sai hook, …), không ép kiểu trình bày để không phải sửa hàng loạt tệp.
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+
+export default [
+  { ignores: ['node_modules/', 'dist/', 'reset-worker/', 'du-lieu-thu/', 'docs/', '.claude/'] },
+
+  js.configs.recommended,
+
+  {
+    files: ['**/*.{js,mjs}'],
+    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+    linterOptions: { reportUnusedDisableDirectives: 'warn' },
+    rules: {
+      // Biến thừa chỉ cảnh báo: dọn dần khi sửa tới tệp đó
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
+      // catch rỗng được dùng có chủ ý (bỏ qua lỗi localStorage, âm báo, …)
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      // Biểu thức chính quy bỏ ký tự BOM đầu tệp CSV có chủ ý
+      'no-irregular-whitespace': ['error', { skipRegExps: true }],
+    },
+  },
+
+  // Mã chạy trên trình duyệt
+  {
+    files: ['app.js', 'components/**/*.js', 'pages/**/*.js', 'utils/**/*.js'],
+    // Bootstrap và Chart.js nạp bằng thẻ <script> trong index.html
+    languageOptions: { globals: { ...globals.browser, Chart: 'readonly', bootstrap: 'readonly' } },
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+    },
+  },
+
+  // Kiểm thử và script chạy bằng Node
+  {
+    files: ['tests/**/*.mjs', 'scripts/**/*.mjs', '*.config.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+]

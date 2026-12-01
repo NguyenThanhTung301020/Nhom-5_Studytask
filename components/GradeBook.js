@@ -216,7 +216,7 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
       const am  = ev.eff.attendance || {}
       const ad  = cell(student.uid, sub.id).attData || {}
       const counted = countedColumns(colDocs[String(sub.id)], subjectColumns(sub.id, quizzes, homeworks))
-      const useBadge = (key) => counted[key] != null
+      const countBadge = (key) => counted[key] != null
         ? h('span', { className: 'badge bg-primary-subtle text-primary ms-2', style: { fontSize: '0.6rem' } }, `Điểm BT${counted[key] > 1 ? ' ×' + counted[key] : ''}`)
         : h('span', { className: 'badge bg-info-subtle text-info ms-2', style: { fontSize: '0.6rem' } }, 'Chuyên cần')
       const guided = isGuidedSubject(sub)
@@ -256,7 +256,7 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
                       const eff  = effQuiz(student.uid, sub.id, q.id)
                       const overridden = cell(student.uid, sub.id).quiz?.[q.id] !== undefined
                       return h('tr', { key: q.id },
-                        h('td', null, h('span', { className: 'small fw-semibold' }, q.title), useBadge(`q:${q.id}`),
+                        h('td', null, h('span', { className: 'small fw-semibold' }, q.title), countBadge(`q:${q.id}`),
                           overridden && h('span', { className: 'badge bg-warning-subtle text-warning ms-2', style: { fontSize: '0.6rem' } }, 'Đã sửa')),
                         h('td', { className: 'text-center' }, orig == null ? h('span', { className: 'text-muted small' }, 'Chưa làm') : h('span', { className: 'fw-semibold', style: { color: scoreColor(orig) } }, orig)),
                         h('td', { className: 'text-center' }, scoreInput(eff, e => setGrade(student.uid, sub.id, 'quiz', q.id, e.target.value)))
@@ -281,7 +281,7 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
                     hws.map(hw => {
                       const subInfo = hwSubOf(student.uid, sub.id, hw.id)
                       return h('tr', { key: hw.id },
-                        h('td', null, h('span', { className: 'small fw-semibold' }, hw.title), useBadge(`hw:${hw.id}`)),
+                        h('td', null, h('span', { className: 'small fw-semibold' }, hw.title), countBadge(`hw:${hw.id}`)),
                         h('td', { className: 'text-center' },
                           subInfo
                             ? (subInfo.url
