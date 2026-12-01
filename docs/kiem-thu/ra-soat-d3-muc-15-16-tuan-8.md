@@ -94,7 +94,15 @@ Ghi chú cách thử: khung trình duyệt dùng để thử không có chế đ
 | Phần còn lại sau "Hủy nộp" (kể cả khi sửa lỗi trên) | Tệp trong `uploads/submissions/`, dòng `submission_files`, sự kiện `homework` trong `activities/<uid>` (giáo viên vẫn thấy "Tải bài" ở Quản lý lớp học; trình duyệt không được ghi `activities`). "Cập nhật bài nộp" cũng để lại tệp cũ. Không có tuyến API nào xóa bài nộp |
 | Đề xuất (PR riêng) | Thêm tuyến hủy nộp ở máy chủ, vd `DELETE /api/homework/<id>/submission`: chỉ chủ bài, xóa khóa trong `homeworkSubs`, tệp, dòng `submission_files` và ghi sự kiện hủy (hoặc bỏ sự kiện nộp) trong `activities`; giao diện gọi tuyến này thay cho `saveUserKey`. Thêm ca vào `tests/server/test_submit.sh`: nộp → hủy → tải lại vẫn "chưa nộp", liên kết cũ trả 404 |
 
-**Dọn bài nộp thử:** chưa xong. Vì lỗi trên, không dọn được từ giao diện web, phải dọn trên máy chủ: xóa tệp `82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`, dòng `submission_files`, khóa `homeworkSubs["500007"]` của `sv2610019` và sự kiện nộp tương ứng trong `activities` (sao lưu `studytask.db` trước khi sửa). T5 không tạo tệp nào nên không cần dọn.
+**Dọn bài nộp thử:** hoãn tới khi máy chủ cập nhật mã có bản sửa lỗi trên (nhánh `fix/tuan9-huy-nop-bai-xoa-that`), vì hiện không dọn được từ giao diện và nhóm chưa có quyền vào máy chủ. Còn trên web thật: tệp `82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`, dòng `submission_files`, khóa `homeworkSubs["500007"]` của `sv2610019` và sự kiện nộp tương ứng trong `activities`. T5 không tạo tệp nào nên không cần dọn.
+
+**Việc kiểm tra lại sau khi đồng bộ máy chủ:**
+
+1. Đăng nhập `sv2610019`, mở "Tiểu luận cuối học phần" (Giải tích 1), bấm "Hủy nộp". Tải lại trang: bài vẫn "chưa nộp", tiến độ bài tập 14/22.
+2. Vẫn bằng `sv2610019`, mở liên kết `/uploads/submissions/82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`: 404.
+3. Đăng nhập `gvtoan05`, "Quản lý lớp học" → Giải tích 1 → "Bài tập": không còn dòng "Bùi Anh Cường · thu-T1-viec8-tuan8.pdf".
+4. Nếu máy chủ chưa có bản sửa mà vẫn cần dọn: dọn tay trên máy chủ 4 mục ở trên (sao lưu `studytask.db` trước).
+5. Chạy lại nhanh T1–T7 trên mã mới (cùng cách thử ở trên) và ghi ngày thử lại vào bảng.
 
 [PR9]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/9
 [PR26]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/26
