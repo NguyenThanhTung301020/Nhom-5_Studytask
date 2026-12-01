@@ -146,15 +146,15 @@ export const changeOwnPassword = async (currentPassword, newPassword) => {
 export const deleteUserData = async (uid) => { if (_ready) await api('DELETE', `/admin/users/${enc(uid)}`) }
 
 // ── Đọc tất cả người dùng (Admin dùng) ─────────────────────────
-export const getAllUsers = async () => {
+// fetchAllUsers ném lỗi, để nơi gọi phân biệt "không tải được" với "không có ai" (utils/userDirectory.js)
+export const fetchAllUsers = async () => {
   if (!_ready) return []
-  try {
-    return (await api('GET', '/doc/user')).docs.map(({ id, ...d }) => ({ uid: id, ...d }))
-  } catch (e) {
-    console.warn('[Server] getAllUsers:', e.message)
-    return []
-  }
+  return (await api('GET', '/doc/user')).docs.map(({ id, ...d }) => ({ uid: id, ...d }))
 }
+export const getAllUsers = () => fetchAllUsers().catch((e) => {
+  console.warn('[Server] getAllUsers:', e.message)
+  return []
+})
 
 // Hồ sơ học vụ (mã số, khoa, lớp, học kỳ, GPA…) do Admin cấp; sinh viên/giáo viên chỉ tự sửa email và số điện thoại
 export const adminGetProfile = async (targetUid) => {

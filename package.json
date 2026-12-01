@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "serve": "vite",
     "lint": "eslint .",
-    "test:logic": "node --test tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs",
+    "test:logic": "node --test tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs tests/userdirectory.test.mjs",
     "test:rules": "firebase emulators:exec --only firestore --project demo-studytask \"node --test tests/firestore.rules.test.mjs\"",
     "test:rules:deep": "firebase emulators:exec --only firestore --project demo-studytask \"node --test tests/firestore.rules.deep.test.mjs\""
   },
