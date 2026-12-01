@@ -196,6 +196,14 @@ export const fsList = async (col) => {
 }
 export const fsDelete = (col, id) => _ready ? api('DELETE', docPath(col, id)) : Promise.resolve()
 
+// ── Bài nộp của sinh viên: máy chủ xóa thật (homeworkSubs, sự kiện homework trong activities, tệp) ──
+// Không dùng saveUserKey để hủy: ghi merge không xóa được khóa con nên tải lại trang bài nộp quay lại (lỗi thử tay 01/12).
+export const cancelHomeworkSubmission = (hwId) =>
+  _ready ? api('DELETE', `/homework/${enc(String(hwId))}/submission`) : Promise.resolve()
+// "Cập nhật bài nộp" bằng tệp mới: xóa các tệp bài nộp khác của chính mình cho bài này, giữ tệp `keepUrl`
+export const pruneHomeworkFiles = (hwId, keepUrl) =>
+  _ready ? api('POST', `/homework/${enc(String(hwId))}/submission/prune`, { keep: keepUrl }) : Promise.resolve()
+
 // ── Trắc nghiệm (V3): máy chủ chấm điểm; trình duyệt không có đáp án đúng ──
 export const submitQuiz = (quizId, answers) => api('POST', `/quiz/${enc(String(quizId))}/submit`, { answers })   // → { score, correct, total, submittedAt }
 // Thi trực tuyến: vào phòng thi bằng mã (→ { quiz, startedAt, endsAt, serverNow }), giáo viên phát mã và xem phòng thi

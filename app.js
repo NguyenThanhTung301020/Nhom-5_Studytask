@@ -12,7 +12,8 @@ import { initFirebase, isFirebaseReady, onAuth, fbLogout,
          loadSharedData, saveSharedKey,
          loadUserData, saveUserKey,
          getUserProfile, setUserProfile, getAllUsers,
-         logActivity, loadAllActivities, loadMyQuizResults, loadAllQuizResults } from './utils/firebase.js'
+         logActivity, loadAllActivities, loadMyQuizResults, loadAllQuizResults,
+         cancelHomeworkSubmission, pruneHomeworkFiles } from './utils/firebase.js'
 import { loadOfficialActivities } from './utils/quizScores.js'
 import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
 
@@ -468,12 +469,26 @@ function App() {
       },
     }))
     if (user?.role === 'student') trackActivity({ type: 'homework', subjectId: hw.subjectId, refId: hw.id, refTitle: hw.title, url: data.url || '', fileName: data.fileName || '', note: data.note || '' })
+    // "Cập nhật bài nộp" bằng tệp mới: máy chủ xóa tệp cũ của chính sinh viên cho bài này (giữ tệp vừa nộp)
+    if (user?.role === 'student' && isFirebaseReady() && String(data.url || '').startsWith('/uploads/submissions/')) {
+      pruneHomeworkFiles(hw.id, data.url).catch(e => console.warn('[Server] dọn tệp bài nộp cũ:', e.message))
+    }
   }, [user, trackActivity])
 
-  // Hủy nộp / bỏ đánh dấu hoàn thành
-  const handleHomeworkUndo = useCallback((hwId) => {
+  // Hủy nộp / bỏ đánh dấu hoàn thành. Máy chủ xóa thật homeworkSubs[id], sự kiện nộp trong nhật ký và tệp bài nộp;
+  // ghi lại userData bằng merge không xóa được khóa nên trước đây tải lại trang thì bài nộp quay lại (lỗi thử tay 01/12).
+  const handleHomeworkUndo = useCallback(async (hwId) => {
+    if (user?.role === 'student' && uid && isFirebaseReady()) {
+      try {
+        await cancelHomeworkSubmission(hwId)
+      } catch (e) {
+        console.warn('[Server] hủy nộp:', e.message)
+        setSyncError('Chưa hủy được bài nộp: ' + e.message + '. Bài nộp vẫn được giữ, hãy thử lại.')
+        return
+      }
+    }
     setHomeworkSubs(prev => { const ng = { ...prev }; delete ng[hwId]; return ng })
-  }, [])
+  }, [user?.role, uid])
 
   // ── Sync localStorage + Firestore (chỉ sau khi data load xong) ─
   // Dữ liệu CHUNG → sharedData/global (chỉ admin/teacher ghi, student chỉ đọc)
