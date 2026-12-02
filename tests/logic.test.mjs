@@ -1361,3 +1361,58 @@ describe('Tiện ích – Ghi chú nhanh', () => {
     assert.deepEqual(clampPos({ x: 100, y: 100 }, { w: 400, h: 700 }, view), { x: 8, y: 66 })
   })
 })
+
+// ── Trang Tổng quan theo vai trò (utils/dashboard.js) ──
+import { blocksFor, collectionsFor, classesOn, classesAhead, examsAhead, quizzesToDo, topNews, graduationQueue, latestTheses, curriculumGaps, financeOverview } from '../utils/dashboard.js'
+
+describe('Dashboard theo vai trò', () => {
+  test('mỗi vai trò chỉ đọc collection mình được đọc', () => {
+    assert.deepEqual(collectionsFor('teacher'), [])
+    assert.ok(!collectionsFor('student').includes('theses') && !collectionsFor('student').includes('curriculum'))
+    assert.ok(!collectionsFor('finance').includes('graduationApps') && !collectionsFor('finance').includes('curriculum'))
+    assert.ok(!collectionsFor('training').includes('tuition'))
+    assert.ok(blocksFor('finance').includes('debtors') && !blocksFor('finance').includes('exams'))
+    assert.ok(!blocksFor('student').includes('graduationQueue') && blocksFor('training').includes('graduationQueue'))
+    assert.equal(blocksFor('lạ'), blocksFor('student'))
+  })
+  test('lịch học theo thứ và khoảng học kỳ; lịch thi trong 14 ngày', () => {
+    const sch = [{ id: 1, day: 2, start: '09:00' }, { id: 2, day: 2, start: '07:00' }, { id: 3, day: 3, start: '07:00', endDate: '2026-01-01' }]
+    assert.deepEqual(classesOn(sch, '2026-12-07').map(c => c.id), [2, 1])   // 07/12/2026 là Thứ Hai
+    assert.equal(classesAhead(sch, '2026-12-07', 7).length, 1)
+    const ex = [{ id: 1, date: '2026-12-10' }, { id: 2, date: '2026-12-30' }, { id: 3, date: '2026-12-01' }]
+    assert.deepEqual(examsAhead(ex, '2026-12-07', 14).map(e => e.id), [1])
+  })
+  test('trắc nghiệm cần làm: đang mở, chưa nộp, chưa hết hạn', () => {
+    const now = new Date('2026-12-07T12:00:00+07:00')
+    const qz = [{ id: 1, dueDate: '2026-12-09' }, { id: 2, status: 'draft' }, { id: 3, status: 'closed' }, { id: 4, dueDate: '2026-12-01' }, { id: 5 }, { id: 6, dueDate: '2026-12-08' }]
+    assert.deepEqual(quizzesToDo(qz, [{ quizId: 6, userId: 'u' }], 'u', now).map(q => q.id), [1, 5])
+    assert.deepEqual(quizzesToDo(qz, [{ quizId: 6, userId: 'khác' }], 'u', now).map(q => q.id), [6, 1, 5])
+  })
+  test('tin tức, phiếu tốt nghiệp, khóa luận', () => {
+    assert.deepEqual(topNews([{ id: 1, date: '2026-01-01' }, { id: 2, date: '2026-02-01' }, { id: 3, date: '2025-01-01', pinned: true }], 2).map(n => n.id), [3, 2])
+    const g = graduationQueue([{ status: 'submitted', submittedAt: '1' }, { status: 'submitted', submittedAt: '2' }, { status: 'approved' }])
+    assert.equal(g.count.submitted, 2); assert.equal(g.pending[0].submittedAt, '2'); assert.equal(g.total, 3)
+    assert.deepEqual(latestTheses([{ id: 1, publishedAt: 'a' }, { id: 2, publishedAt: 'b' }], 1).map(t => t.id), [2])
+  })
+  test('CTĐT còn thiếu môn bắt buộc', () => {
+    const prog = { id: 'p', name: 'CNTT', totalCredits: 3, modules: [{ id: 1, kind: 'required', courses: [{ code: 'A1', credits: 3 }, { code: 'B1', credits: 3 }] }] }
+    const r = curriculumGaps([prog], [{ id: 1, code: 'a1', credits: 3 }])
+    assert.equal(r[0].ok, false); assert.equal(r[0].missingCourses, 1)
+  })
+  test('tổng hợp học phí toàn trường', () => {
+    const subs = [{ id: 1, credits: 3 }]
+    const users = [{ uid: 'a', role: 'student', subjectIds: [1] }, { uid: 'b', role: 'student', subjectIds: [1] }, { uid: 't', role: 'teacher' }]
+    const cfg = { pricePerCredit: 1000, dueDate: '2026-12-01' }
+    const f = financeOverview(users, subs, cfg, { b: { payments: [{ amount: 3000 }] } }, 5, '2026-12-07')
+    assert.equal(f.students, 2); assert.equal(f.total, 6000); assert.equal(f.paid, 3000); assert.equal(f.debt, 3000)
+    assert.equal(f.debtors, 1); assert.equal(f.overdue, 1); assert.equal(f.top[0].s.uid, 'a'); assert.ok(f.configured)
+    assert.equal(financeOverview(users, subs, {}, {}).configured, false)
+  })
+})
+import { moneyShort } from '../utils/dashboard.js'
+test('moneyShort: số tiền gọn cho ô hẹp', () => {
+  assert.equal(moneyShort(7487500000), '7,49 tỷ')
+  assert.equal(moneyShort(12500000), '12,5 triệu')
+  assert.match(moneyShort(850000), /^850\.000 đ$/)
+  assert.equal(moneyShort(0), '0 đ')
+})
