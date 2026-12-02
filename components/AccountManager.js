@@ -4,6 +4,7 @@ import UserAvatar from './UserAvatar.js'
 import { isFirebaseReady, getAllUsers, createAccountSecondary,
          adminUpdateUser, adminGetProfile, adminSetProfile, deleteUserData, sendResetEmail, adminSetPassword } from '../utils/firebase.js'
 import ConfirmModal from './ConfirmModal.jsx'
+import { filterUsers, usersToCSV, ROLE_FILTERS, STATUS_FILTERS, downloadText } from '../utils/adminFilter.js'
 
 const { useState, useEffect, createElement: h } = window.React
 
@@ -189,6 +190,10 @@ export default function AccountManager({ subjects = [] }) {
   const [confirm,  setConfirm]  = useState(null)   // { type:'one'|'expired', uid?, message }
   const [pwUser,   setPwUser]   = useState(null)   // user đang đổi mật khẩu
   const [pwWorking,setPwWorking]= useState(false)
+  const [q,        setQ]        = useState('')
+  const [roleF,    setRoleF]    = useState('all')
+  const [statusF,  setStatusF]  = useState('all')
+  const [limit,    setLimit]    = useState(50)
   const fb = isFirebaseReady()
 
   useEffect(() => {
@@ -201,6 +206,9 @@ export default function AccountManager({ subjects = [] }) {
   }, [])
 
   const expiredUsers = users.filter(isExpired)
+  const shown = filterUsers(users, { q, role: roleF, status: statusF })
+  const exportShown = () => downloadText(`tai-khoan-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects))
+  const resetFilters = () => { setQ(''); setRoleF('all'); setStatusF('all'); setLimit(50) }
 
   const handleSave = async (form) => {
     setSaving(true)
@@ -290,6 +298,20 @@ export default function AccountManager({ subjects = [] }) {
       )
     ),
 
+    // Tìm kiếm, lọc và xuất CSV kết quả đã lọc
+    h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-3' },
+      h('input', { className: 'form-control form-control-sm', style: { maxWidth: 280 }, type: 'search', 'aria-label': 'Tìm tài khoản',
+        placeholder: 'Tìm theo tên, tên đăng nhập, email, SĐT…', value: q, onChange: e => { setQ(e.target.value); setLimit(50) } }),
+      h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, 'aria-label': 'Lọc vai trò', value: roleF, onChange: e => { setRoleF(e.target.value); setLimit(50) } },
+        ROLE_FILTERS.map(([k, l]) => h('option', { key: k, value: k }, l))),
+      h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, 'aria-label': 'Lọc trạng thái', value: statusF, onChange: e => { setStatusF(e.target.value); setLimit(50) } },
+        STATUS_FILTERS.map(([k, l]) => h('option', { key: k, value: k }, l))),
+      (q || roleF !== 'all' || statusF !== 'all') && h('button', { className: 'btn btn-sm btn-link', onClick: resetFilters }, 'Xóa lọc'),
+      h('span', { className: 'small text-muted ms-auto' }, `${shown.length.toLocaleString('vi-VN')}/${users.length.toLocaleString('vi-VN')} tài khoản`),
+      h('button', { className: 'btn btn-sm btn-outline-success', disabled: !shown.length, onClick: exportShown },
+        h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV (đã lọc)')
+    ),
+
     // Danh sách
     h('div', { className: 'table-responsive' },
       h('table', { className: 'table table-hover align-middle mb-0 report-table' },
@@ -301,7 +323,8 @@ export default function AccountManager({ subjects = [] }) {
           h('th', { className: 'text-end' }, 'Thao tác')
         )),
         h('tbody', null,
-          users.map(u => {
+          shown.length === 0 && h('tr', null, h('td', { colSpan: 5, className: 'text-center text-muted py-4' }, 'Không có tài khoản phù hợp.')),
+          shown.slice(0, limit).map(u => {
             const role = ROLES[u.role] || ROLES.student
             const exp  = isExpired(u)
             return h('tr', { key: u.uid, className: exp ? 'table-danger-subtle' : '' },
@@ -334,6 +357,8 @@ export default function AccountManager({ subjects = [] }) {
         )
       )
     ),
+    shown.length > limit && h('div', { className: 'text-center mt-2' },
+      h('button', { className: 'btn btn-outline-primary btn-sm', onClick: () => setLimit(l => l + 100) }, `Hiện thêm (còn ${(shown.length - limit).toLocaleString('vi-VN')} tài khoản)`)),
 
     h('div', { className: 'alert alert-info small mt-3 mb-0 py-2' },
       h('i', { className: 'bi bi-info-circle me-1' }),

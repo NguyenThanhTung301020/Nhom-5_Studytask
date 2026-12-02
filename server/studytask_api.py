@@ -412,6 +412,38 @@ def valid_evidence(value):
     return not value or (isinstance(value, str) and re.fullmatch(r'https?://\S+', value.strip(), re.I) is not None)
 
 
+GRAD_CERT_KEYS = ('english', 'it', 'gdqp', 'gdtc')      # khớp GRAD_CERTS trong utils/constants.js
+
+
+def valid_cert_evidence(value):
+    """Minh chứng theo từng chuẩn đầu ra của phiếu xét tốt nghiệp: {khóa chuẩn: link http(s)}; giao diện đưa vào href."""
+    if value in (None, {}):
+        return True
+    return (isinstance(value, dict) and set(value) <= set(GRAD_CERT_KEYS) and len(json.dumps(value)) <= 4000
+            and all(isinstance(v, str) and len(v) <= 500 and valid_evidence(v) for v in value.values()))
+
+
+def valid_grad_history(value):
+    """Lịch sử thay đổi phiếu (chỉ Đào tạo/Admin ghi): tối đa 100 mục {at, by, changes[]}."""
+    if value is None:
+        return True
+    return (isinstance(value, list) and len(value) <= 100 and all(
+        isinstance(x, dict) and set(x) <= {'at', 'by', 'changes'} and isinstance(x.get('at'), str) and isinstance(x.get('by', ''), str)
+        and isinstance(x.get('changes'), list) and len(x['changes']) <= 50 and all(isinstance(c, str) and len(c) <= 500 for c in x['changes'])
+        for x in value))
+
+
+def valid_grad_waived(value):
+    """Môn Đào tạo công nhận / miễn khi đối chiếu chương trình khung: tối đa 200 mục {code, name?, credits?, note?}."""
+    if value is None:
+        return True
+    return (isinstance(value, list) and len(value) <= 200 and all(
+        isinstance(x, dict) and set(x) <= {'code', 'name', 'credits', 'note'} and isinstance(x.get('code'), str) and 0 < len(x['code']) <= 40
+        and all(isinstance(x.get(k, ''), str) and len(x.get(k, '')) <= 200 for k in ('name', 'note'))
+        and (x.get('credits') is None or (is_number(x['credits']) and 0 <= x['credits'] <= 50))
+        for x in value))
+
+
 def _kept(old_items, new_items):
     """Mọi mục trong old_items còn nguyên trong new_items (so theo `id` nếu có, nếu không thì so cả mục)."""
     by_id = {json.dumps(x['id']): x for x in new_items if isinstance(x, dict) and 'id' in x}
@@ -759,15 +791,21 @@ def can(op, col, id_, user, old=None, new=None):
     if col == 'graduationApps':
         if op == 'read': return owner or role in ('admin', 'training')
         mgr = role in ('admin', 'training')
-        rev = {'review', 'reviewedBy', 'reviewedAt'}
+        rev = {'review', 'reviewedBy', 'reviewedAt', 'history', 'waived'}     # chỉ Đào tạo/Admin được ghi
         if op == 'create':
-            return role == 'student' and owner and new.get('status') == 'submitted' and not (set(new) & rev) and valid_evidence(new.get('evidence'))
+            return (role == 'student' and owner and new.get('status') == 'submitted' and not (set(new) & rev)
+                    and valid_evidence(new.get('evidence')) and valid_cert_evidence(new.get('certEvidence')))
         if op == 'update':
             # R5 review PR9 lần 2: Đào tạo/Admin trước đây ghi được evidence = 'javascript:…' vì nhánh này trả True trước
             # khi kiểm tra link. Chỉ kiểm tra khi link đổi, để phiếu cũ có link sai vẫn duyệt được (duyệt không đụng tới link).
-            if mgr: return old.get('evidence') == new.get('evidence') or valid_evidence(new.get('evidence'))
+            if mgr:
+                return ((old.get('evidence') == new.get('evidence') or valid_evidence(new.get('evidence')))
+                        and (old.get('certEvidence') == new.get('certEvidence') or valid_cert_evidence(new.get('certEvidence')))
+                        and (old.get('history') == new.get('history') or valid_grad_history(new.get('history')))
+                        and (old.get('waived') == new.get('waived') or valid_grad_waived(new.get('waived'))))
             changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
-            return owner and old.get('status') in ('submitted', 'needsFix') and new.get('status') == 'submitted' and not (changed & rev) and valid_evidence(new.get('evidence'))
+            return (owner and old.get('status') in ('submitted', 'needsFix') and new.get('status') == 'submitted' and not (changed & rev)
+                    and valid_evidence(new.get('evidence')) and valid_cert_evidence(new.get('certEvidence')))
         return mgr or (owner and old and old.get('status') == 'submitted')
     if col in ('quizKeys', 'quizResults', 'quizArchive', 'quizBank', 'examKeys', 'examSessions'):
         return False   # V3: khóa đáp án và kết quả chỉ đi qua /api/quiz/*, không đọc/ghi trực tiếp qua /api/doc

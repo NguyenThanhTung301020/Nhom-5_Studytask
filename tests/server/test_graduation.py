@@ -77,6 +77,35 @@ try:
     check('Đào tạo sửa link sang https khác: được', tr.put(sv.uid, {'evidence': 'https://x.vn/khac.pdf'}) == 200)
     check('Đào tạo xóa link: được', tr.put(sv.uid, {'evidence': ''}) == 200)
     check('Đào tạo duyệt mà không đổi link: được', tr.put(sv.uid, {'status': 'approved', 'review': 'ok'}) == 200)
+
+    # ── Xét tốt nghiệp: minh chứng theo chuẩn đầu ra, lịch sử, môn công nhận; quyền đọc/ghi ──
+    ev = lambda **k: {'status': 'submitted', **k}
+    for bad in ({'english': 'javascript:alert(1)'}, {'english': 'https://x.vn/a b'}, {'khac': 'https://x.vn/a'}, {'it': 5}, 'https://x.vn', ['https://x.vn']):
+        check(f'SV nộp certEvidence {bad!r}: bị từ chối', sv2.put(sv2.uid, ev(certEvidence=bad)) == 403)
+    check('SV nộp certEvidence hợp lệ: được', sv2.put(sv2.uid, ev(certEvidence={'english': 'https://x.vn/toeic.pdf', 'it': 'http://x.vn/it.pdf'})) == 200)
+    check('SV tự ghi history: bị từ chối', sv2.put(sv2.uid, ev(history=[{'at': '2027-01-01T00:00:00Z', 'by': 'x', 'changes': ['a']}])) == 403)
+    check('SV tự ghi waived: bị từ chối', sv2.put(sv2.uid, ev(waived=[{'code': 'MATH1'}])) == 403)
+    check('SV tự ghi review: bị từ chối', sv2.put(sv2.uid, ev(review='Đạt rồi')) == 403)
+
+    hist = [{'at': '2027-01-01T00:00:00Z', 'by': 'Phòng Đào tạo', 'changes': ['Trạng thái: a → b']}]
+    check('Đào tạo ghi history + waived hợp lệ: được', tr.put(sv2.uid, {'history': hist, 'waived': [{'code': 'MATH1', 'name': 'Toán 1', 'credits': 3}], 'review': 'cập nhật'}) == 200)
+    d = tr.req('GET', f'/api/doc/graduationApps/{sv2.uid}')[1]['data']
+    check('…phiếu lưu đủ history, waived, certEvidence', d.get('history') == hist and d['waived'][0]['code'] == 'MATH1' and d['certEvidence']['english'].startswith('https://'))
+    check('SV nộp lại phiếu có history/waived do Đào tạo ghi: được (không đổi các trường đó)', sv2.put(sv2.uid, ev(certEvidence={'english': 'https://x.vn/toeic2.pdf'})) == 200)
+    for bad in ({'english': 'javascript:alert(1)'}, {'zzz': 'https://x.vn'}):
+        check(f'Đào tạo đổi certEvidence thành {bad!r}: bị từ chối', tr.put(sv2.uid, {'certEvidence': bad}) == 403)
+    for bad in ([{'at': 1, 'by': 'x', 'changes': []}], [{'at': 'x', 'by': 'x', 'changes': [1]}], [{'at': 'x', 'extra': 1, 'changes': []}], 'x', [hist[0]] * 101):
+        check(f'Đào tạo ghi history sai dạng ({str(bad)[:30]}…): bị từ chối', tr.put(sv2.uid, {'history': bad}) == 403)
+    for bad in ([{'code': ''}], [{'code': 'A', 'credits': -1}], [{'code': 'A', 'credits': 'x'}], [{'name': 'x'}], 'x'):
+        check(f'Đào tạo ghi waived sai dạng ({str(bad)[:30]}): bị từ chối', tr.put(sv2.uid, {'waived': bad}) == 403)
+
+    check('SV đọc phiếu của mình: được', sv2.req('GET', f'/api/doc/graduationApps/{sv2.uid}')[0] == 200)
+    check('SV đọc phiếu của người khác: bị từ chối', sv2.req('GET', f'/api/doc/graduationApps/{sv.uid}')[0] == 403)
+    check('SV ghi phiếu của người khác: bị từ chối', sv2.put(sv.uid, {'status': 'submitted'}) == 403)
+    lst = lambda c: [x.get('id') for x in (c.req('GET', '/api/doc/graduationApps')[1] or {}).get('docs', [])]
+    check('SV liệt kê phiếu: chỉ thấy phiếu của mình', lst(sv2) == [sv2.uid], lst(sv2))
+    check('Đào tạo liệt kê phiếu: thấy cả hai SV', set(lst(tr)) >= {sv.uid, sv2.uid}, lst(tr))
+    check('Đào tạo đọc phiếu mọi SV: được', tr.req('GET', f'/api/doc/graduationApps/{sv.uid}')[0] == 200)
 finally:
     srv.terminate()
     try:

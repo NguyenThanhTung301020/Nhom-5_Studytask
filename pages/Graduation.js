@@ -1,10 +1,12 @@
 // pages/Graduation.js – Phiếu đăng ký xét tốt nghiệp
 //   Sinh viên: điền và nộp phiếu, xem điều kiện tự kiểm tra (GPA, tín chỉ, học phí, chứng chỉ), theo dõi kết quả duyệt
-//   Phòng Đào tạo / Admin: xem danh sách phiếu, duyệt / yêu cầu bổ sung / từ chối, xuất CSV
+//   Phòng Đào tạo / Admin: xem danh sách phiếu, mở chi tiết (đối chiếu chương trình khung, minh chứng, chỉnh sửa, lịch sử), duyệt / yêu cầu bổ sung / từ chối, xuất CSV
 import { getDocument, setDocument, listDocuments, deleteDocument, errorText } from '../utils/store.js'
 import { tuitionSummary, DEFAULT_FINANCE_CONFIG } from '../utils/tuition.js'
 import { GRAD_STATUS, GRAD_CERTS } from '../utils/constants.js'
 import { isHttpUrl, toCSV } from '../utils/sanitize.js'
+import GraduationDetail from '../components/GraduationDetail.js'
+import { matchesText } from '../utils/adminFilter.js'
 
 const { useState, useEffect, createElement: h } = window.React
 const Frag = window.React.Fragment
@@ -73,12 +75,14 @@ function StudentGraduation({ user, profile, subjects }) {
   if (!(Number(form.credits) > 0)) errs.push('Số tín chỉ tích lũy')
   if (form.gpa === '' || isNaN(Number(String(form.gpa).replace(',', '.')))) errs.push('GPA tích lũy')
   if (form.evidence?.trim() && !isHttpUrl(form.evidence)) errs.push('Link minh chứng (phải bắt đầu bằng http:// hoặc https://)')
+  GRAD_CERTS.forEach(c => { const u = form.certEvidence?.[c.key]; if (u?.trim() && !isHttpUrl(u)) errs.push(`Link minh chứng ${c.label} (phải bắt đầu bằng http:// hoặc https://)`) })
   if (!form.pledge) errs.push('Cam kết')
   const list = checks(form, ctx)
 
   const submit = async () => {
     setBusy(true); setMsg(null)
-    const { review, reviewedBy, reviewedAt, id, ...rest } = form
+    const { review, reviewedBy, reviewedAt, history, waived, id, ...rest } = form       // các trường này do Phòng Đào tạo quản lý
+    rest.certEvidence = Object.fromEntries(Object.entries(rest.certEvidence || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
     const data = { ...rest, gpa: String(form.gpa).replace(',', '.'), credits: Number(form.credits), status: 'submitted',
       selfCheck: list.map(c => ({ label: c.label, ok: c.ok })), submittedAt: new Date().toISOString(), uid }
     try {
@@ -127,6 +131,10 @@ function StudentGraduation({ user, profile, subjects }) {
                 h('div', { className: 'd-flex flex-wrap gap-3' }, GRAD_CERTS.map(c => h('label', { key: c.key, className: 'form-check small mb-0' },
                   h('input', { type: 'checkbox', className: 'form-check-input', disabled: locked, checked: !!form.certs?.[c.key], onChange: e => set({ certs: { ...form.certs, [c.key]: e.target.checked } }) }),
                   h('span', { className: 'form-check-label' }, c.label))))),
+              h('div', { className: 'col-12' }, h('label', { className: 'form-label small fw-semibold' }, 'Link minh chứng từng chuẩn đầu ra (không bắt buộc)'),
+                h('div', { className: 'row g-2' }, GRAD_CERTS.map(c => h('div', { key: c.key, className: 'col-12 col-md-6' },
+                  h('input', { type: 'url', className: 'form-control form-control-sm', disabled: locked, 'aria-label': 'Link minh chứng ' + c.label, placeholder: `${c.label} – https://…`,
+                    value: form.certEvidence?.[c.key] || '', onChange: e => set({ certEvidence: { ...(form.certEvidence || {}), [c.key]: e.target.value } }) }))))),
               field('evidence', 'Link minh chứng (thư mục chứng chỉ, bảng điểm)', { col: 'col-12', input: { type: 'url', placeholder: 'https://…' } }),
               h('div', { className: 'col-12' }, h('label', { className: 'form-label small fw-semibold' }, 'Ghi chú'),
                 h('textarea', { className: 'form-control form-control-sm', rows: 2, disabled: locked, value: form.note || '', onChange: e => set({ note: e.target.value }) })),
@@ -156,50 +164,16 @@ function StudentGraduation({ user, profile, subjects }) {
 }
 
 // ═════════════ Phòng Đào tạo ═════════════
-function ReviewModal({ app, onSave, onClose }) {
-  const [status, setStatus] = useState(app.status === 'submitted' ? 'approved' : app.status)
-  const [review, setReview] = useState(app.review || '')
-  return h('div', { className: 'modal show d-block', style: { backgroundColor: 'rgba(0,0,0,0.5)' } },
-    h('div', { className: 'modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable' },
-      h('div', { className: 'modal-content' },
-        h('div', { className: 'modal-header' }, h('h5', { className: 'modal-title fw-bold' }, `Phiếu xét tốt nghiệp – ${app.name}`), h('button', { className: 'btn-close', onClick: onClose })),
-        h('div', { className: 'modal-body' },
-          h('div', { className: 'row g-2 small mb-3' }, [
-            ['MSSV', app.studentId], ['Lớp', app.className], ['Ngành', app.major], ['Khoa', app.faculty], ['Email', app.email], ['SĐT', app.phone],
-            ['Đợt xét', app.round], ['TC tích lũy', app.credits], ['GPA', app.gpa], ['Khóa luận', app.thesisTitle || '—'],
-          ].map(([k, v]) => h('div', { key: k, className: 'col-6 col-md-4' }, h('span', { className: 'text-muted' }, k + ': '), h('strong', null, v || '—')))),
-          isHttpUrl(app.evidence) && h('a', { href: app.evidence.trim(), target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-sm btn-outline-primary mb-3' }, h('i', { className: 'bi bi-box-arrow-up-right me-1' }), 'Xem minh chứng'),
-          h('div', { className: 'fw-semibold small mb-1' }, 'Sinh viên tự kiểm tra'),
-          (app.selfCheck || []).map(c => h('div', { key: c.label, className: 'small' }, checkIcon(c.ok), ' ', c.label)),
-          app.note && h('div', { className: 'small mt-2' }, h('strong', null, 'Ghi chú SV: '), app.note),
-          h('hr'),
-          h('label', { className: 'form-label fw-semibold small' }, 'Kết quả'),
-          h('select', { className: 'form-select form-select-sm mb-2', value: status, onChange: e => setStatus(e.target.value) },
-            ['approved', 'needsFix', 'rejected', 'submitted'].map(k => h('option', { key: k, value: k }, GRAD_STATUS[k].label))),
-          h('textarea', { className: 'form-control form-control-sm', rows: 3, placeholder: 'Ý kiến gửi sinh viên (bắt buộc khi yêu cầu bổ sung hoặc từ chối)', value: review, onChange: e => setReview(e.target.value) })
-        ),
-        h('div', { className: 'modal-footer' },
-          h('button', { className: 'btn btn-secondary', onClick: onClose }, 'Đóng'),
-          h('button', { className: 'btn btn-primary', disabled: ['needsFix', 'rejected'].includes(status) && !review.trim(), onClick: () => onSave(status, review.trim()) }, 'Lưu kết quả'))
-      )
-    )
-  )
-}
-
-function TrainingGraduation({ user }) {
+function TrainingGraduation({ user, subjects }) {
   const [apps, setApps]     = useState(null)
   const [filter, setFilter] = useState('all')
   const [open, setOpen]     = useState(null)
+  const [q, setQ]           = useState('')
   const [msg, setMsg]       = useState(null)
   const load = async () => { try { setApps(await listDocuments('graduationApps')) } catch (e) { setMsg({ type: 'danger', text: errorText(e) }); setApps([]) } }
   useEffect(() => { load() }, [])
 
-  const save = async (status, review) => {
-    try {
-      await setDocument('graduationApps', open.id, { status, review, reviewedBy: user.name || user.username || '', reviewedAt: new Date().toISOString() })
-      setOpen(null); setMsg({ type: 'success', text: 'Đã lưu kết quả xét.' }); load()
-    } catch (e) { setMsg({ type: 'danger', text: errorText(e) }) }
-  }
+  const saved = (text) => { setOpen(null); setMsg({ type: 'success', text }); load() }
   const exportCSV = () => {
     const rows = [['MSSV', 'Họ tên', 'Lớp', 'Ngành', 'Đợt', 'TC', 'GPA', 'Trạng thái', 'Ý kiến'],
       ...apps.map(a => [a.studentId, a.name, a.className, a.major, a.round, a.credits, a.gpa, GRAD_STATUS[a.status]?.label, a.review || ''])]
@@ -208,7 +182,7 @@ function TrainingGraduation({ user }) {
   }
 
   if (!apps) return h('div', { className: 'text-center py-5' }, h('div', { className: 'spinner-border text-primary' }))
-  const shown = apps.filter(a => filter === 'all' || a.status === filter).sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''))
+  const shown = apps.filter(a => (filter === 'all' || a.status === filter) && matchesText([a.name, a.studentId, a.className, a.major, a.round], q)).sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''))
   const count = (k) => apps.filter(a => a.status === k).length
 
   return h(Frag, null,
@@ -216,7 +190,8 @@ function TrainingGraduation({ user }) {
     h('div', { className: 'd-flex flex-wrap gap-2 mb-3' },
       h('button', { className: `btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setFilter('all') }, `Tất cả (${apps.length})`),
       Object.entries(GRAD_STATUS).map(([k, s]) => h('button', { key: k, className: `btn btn-sm ${filter === k ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setFilter(k) }, `${s.label} (${count(k)})`)),
-      h('button', { className: 'btn btn-sm btn-outline-secondary ms-auto', disabled: !apps.length, onClick: exportCSV }, h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV')),
+      h('input', { className: 'form-control form-control-sm ms-auto', style: { maxWidth: 220 }, type: 'search', 'aria-label': 'Tìm phiếu', placeholder: 'Tìm tên, MSSV, lớp…', value: q, onChange: e => setQ(e.target.value) }),
+      h('button', { className: 'btn btn-sm btn-outline-secondary', disabled: !apps.length, onClick: exportCSV }, h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV')),
     h('div', { className: 'card border-0 shadow-sm' }, h('div', { className: 'table-responsive' },
       h('table', { className: 'table table-hover align-middle mb-0 report-table' },
         h('thead', null, h('tr', null, ['Sinh viên', 'Lớp', 'Đợt', 'TC', 'GPA', 'Tự kiểm tra', 'Trạng thái', ''].map(t => h('th', { key: t }, t)))),
@@ -229,10 +204,10 @@ function TrainingGraduation({ user }) {
               h('td', null, a.className), h('td', null, a.round), h('td', null, a.credits), h('td', null, a.gpa),
               h('td', null, fails ? h('span', { className: 'text-danger small' }, `${fails} điều kiện chưa đạt`) : h('span', { className: 'text-success small' }, 'Đạt')),
               h('td', null, statusBadge(a.status)),
-              h('td', { className: 'text-end' }, h('button', { className: 'btn btn-sm btn-outline-primary', onClick: () => setOpen(a) }, 'Xem & duyệt')))
+              h('td', { className: 'text-end' }, h('button', { className: 'btn btn-sm btn-outline-primary', onClick: () => setOpen(a) }, 'Chi tiết & duyệt')))
           }))
       ))),
-    open && h(ReviewModal, { app: open, onSave: save, onClose: () => setOpen(null) })
+    open && h(GraduationDetail, { app: open, user, subjects, onSaved: saved, onClose: () => setOpen(null) })
   )
 }
 
@@ -242,6 +217,6 @@ export default function Graduation({ user, profile, subjects = [] }) {
     h('div', { className: 'mb-4' },
       h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-mortarboard me-2', style: { color: '#6f42c1' } }), staff ? 'Duyệt phiếu xét tốt nghiệp' : 'Đăng ký xét tốt nghiệp'),
       h('small', { className: 'text-muted' }, staff ? 'Phiếu sinh viên nộp, kèm kết quả tự kiểm tra điều kiện.' : 'Điền phiếu, tự kiểm tra điều kiện và theo dõi kết quả xét của Phòng Đào tạo.')),
-    staff ? h(TrainingGraduation, { user }) : h(StudentGraduation, { user, profile, subjects })
+    staff ? h(TrainingGraduation, { user, subjects }) : h(StudentGraduation, { user, profile, subjects })
   )
 }
