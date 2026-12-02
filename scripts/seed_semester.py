@@ -28,6 +28,7 @@ Ví dụ:
 Chỉ dùng thư viện chuẩn. Nên sao lưu studytask.db trước khi chạy trên máy chủ thật.
 """
 import argparse, csv, hashlib, io, json, math, os, random, secrets, sys, time
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import date, datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,6 +38,8 @@ TAG = 'semester-v1'
 META_ID = 'seed_semester_v1'
 CURRICULUM_META = 'seed_curriculum_v1'
 HW_BASE, DL_BASE, MAT_BASE = 500000, 600000, 700000
+ALUMNI_SUB_BASE = 800000                     # mã học phần của khóa đã học xong (khóa trước khóa năm cuối)
+ALUMNI_DEFAULT = 200                         # số sinh viên khóa đã học xong (--alumni)
 SHARED_LIMIT = int(4.5 * 1024 * 1024)       # máy chủ nhận ghi JSON ≤ 5 MB; chừa chỗ cho giáo viên sửa thêm
 
 LAB_CODES = set('IT102 IT103 IT201 IT202 IT204 IT304 IT305 IT306 IT307'.split())   # giống seed_curriculum.LAB_COURSES
@@ -106,13 +109,212 @@ def ev_hash(uid, e):
     return hashlib.sha1((uid + json.dumps(e, sort_keys=True, ensure_ascii=False)).encode()).hexdigest()[:12]
 
 
-def to_gpa4(avg10):
-    """Đổi điểm trung bình thang 10 sang thang 4 (gần đúng theo quy chế tín chỉ)."""
-    return clamp(0.62 * avg10 - 1.75, 0.0, 4.0)
+# Quy đổi điểm học phần → điểm chữ, hệ 4: giống utils/studyTools.js (LETTER_SCALE)
+LETTER_SCALE = [(8.5, 'A', 4.0), (8.0, 'B+', 3.5), (7.0, 'B', 3.0), (6.5, 'C+', 2.5),
+                (5.5, 'C', 2.0), (5.0, 'D+', 1.5), (4.0, 'D', 1.0), (0, 'F', 0.0)]
+PASS_SCORE = 4.0
+PAST_WEIGHTS = dict(cc=10, bt=0, gk=30, ck=60)          # học phần đã kết thúc: không giả lập từng bài tập
+
+
+def gpa4_of(v):
+    return next(g for lo, _, g in LETTER_SCALE if v >= lo)
+
+
+def js_round1(x):
+    """round1 của utils/grading.js: Math.round((x + 1e-9) * 10) / 10."""
+    return math.floor((x + 1e-9) * 10 + 0.5) / 10
+
+
+def js_fixed2(x):
+    """Number.prototype.toFixed(2): làm tròn nửa lên trên đúng giá trị nhị phân."""
+    return str(Decimal(x).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+
+# ── Quy chế tự động (utils/grading.js: PRESETS, LIMITS, autoWeights, homeworkScore) – chép đúng để điểm khớp trang web ──
+PRESET_CAT = {'L1': 'lt', 'L2': 'qt', 'L3': 'lt', 'H1': 'th', 'Q50': 'lt', 'Q70': 'qt'}
+JS_PRESETS = {'L1': dict(cc=10, bt=15, gk=20, ck=55), 'L2': dict(cc=10, bt=30, gk=15, ck=45), 'L3': dict(cc=5, bt=10, gk=25, ck=60),
+              'H1': dict(cc=10, bt=50, gk=0, ck=40), 'Q50': dict(cc=10, bt=25, gk=15, ck=50), 'Q70': dict(cc=10, bt=35, gk=25, ck=30)}
+LIMITS = {'lt': dict(cc=(0, 10), bt=(10, 35), gk=(10, 30), ck=(50, 70)),
+          'th': dict(cc=(5, 15), bt=(40, 60), gk=(0, 20), ck=(30, 50)),
+          'qt': dict(cc=(0, 15), bt=(10, 60), gk=(0, 30), ck=(30, 70))}
+CC_MAX_GLOBAL, ITEM_MAX_SHARE = 20, 10
+
+
+def js_round(x):
+    return math.floor(x + 0.5)
+
+
+def suggest_bt(n, cat):
+    if n <= 0:
+        return 0
+    if cat == 'th':
+        return 40 if n < 4 else 50 if n < 8 else 60
+    if n <= 4:
+        return {1: 10, 2: 15, 3: 20, 4: 25}[n]
+    if n <= 7:
+        return 30 if n == 5 else 35
+    return 40 if n <= 10 else 45
+
+
+def suggest_drop(n):
+    return 0 if n < 5 else 1 if n < 12 else 2
+
+
+def auto_weights(preset, n):
+    p = JS_PRESETS.get(preset) or JS_PRESETS['L1']
+    lim = LIMITS[PRESET_CAT.get(preset, 'lt')]
+    drop = suggest_drop(n)
+    eff = max(0, n - drop)
+    bt = 0 if n == 0 else clamp(suggest_bt(n, PRESET_CAT.get(preset, 'lt')), *lim['bt'])
+    if eff > 0 and bt / eff > ITEM_MAX_SHARE and eff * ITEM_MAX_SHARE >= lim['bt'][0]:
+        bt = eff * ITEM_MAX_SHARE
+    others = ['cc', 'gk', 'ck']
+    base = sum(p[k] for k in others) or 1
+    w = {'bt': bt}
+    for k in others:
+        w[k] = js_round((100 - bt) * p[k] / base)
+    for k in others:
+        w[k] = clamp(w[k], lim[k][0], min(lim[k][1], CC_MAX_GLOBAL if k == 'cc' else 100))
+    diff = 100 - sum(w[k] for k in ('cc', 'bt', 'gk', 'ck'))
+    for k in ('ck', 'gk', 'cc'):
+        if diff == 0:
+            break
+        lo, hi = lim[k]
+        nv = clamp(w[k] + diff, lo, min(hi, CC_MAX_GLOBAL) if k == 'cc' else hi)
+        diff -= nv - w[k]
+        w[k] = nv
+    return w, drop
+
+
+def final_of(pol, cell, guided=False):
+    """Điểm học phần như utils/graduationAudit.finalScoreFromGrades: cột bài tập = các bài có điểm trong cell.hw (hệ số 1),
+    quy chế tự động thì tính lại trọng số theo số cột; chuyên cần theo phương pháp của môn."""
+    if guided:
+        return cell.get('ck')
+    hw = list((cell.get('hw') or {}).values())
+    n = len(hw)
+    if pol.get('auto'):
+        w, drop = auto_weights(pol.get('preset'), n)
+    else:
+        w = pol['weights']
+        drop = suggest_drop(n) if pol.get('dropLowest') == 'auto' else int(pol.get('dropLowest') or 0)
+    bt = None
+    if hw:
+        kept = sorted(hw)[min(drop, n - 1):]
+        tot = 0
+        for v in kept:
+            tot = tot + 1 * v
+        bt = tot / len(kept)
+    att = pol.get('attendance') or {}
+    ad = cell.get('attData') or ({'score': cell['att']} if cell.get('att') is not None else {})
+    if att.get('method') == 'ratio':
+        cc = None if ad.get('present') is None else max(0, min(10, ad['present'] / (att.get('sessions') or 0) * 10)) if att.get('sessions') else None
+    else:
+        cc = None if ad.get('score') is None else ad['score']
+    scores = {'cc': cc, 'bt': bt, 'gk': cell.get('gk'), 'ck': cell.get('ck')}
+    used = [k for k in ('cc', 'bt', 'gk', 'ck') if w[k] > 0]
+    if any(scores[k] is None for k in used):
+        return None
+    lt = 0
+    for k in used:
+        lt = lt + w[k] / 100 * scores[k]
+    return js_round1(lt)
+
+
+def transcript_summary(rows):
+    """rows: [(mã môn, tín chỉ, điểm hoặc None)] → (tín chỉ tích lũy, GPA tích lũy chuỗi 2 chữ số hoặc None, mã môn chưa đạt).
+    Như utils/transcript.js: mỗi mã môn lấy điểm cao nhất; GPA tính trên các môn đã đạt, trọng số tín chỉ."""
+    best = {}
+    for code, cr, v in rows:
+        if v is not None and (code not in best or v > best[code][1]):
+            best[code] = (cr, v)
+    passed = {c: x for c, x in best.items() if x[1] >= PASS_SCORE}
+    credits = sum(cr for cr, _ in passed.values())
+    half_points = sum(int(gpa4_of(v) * 2) * cr for cr, v in passed.values())     # hệ 4 là bội của 0,5 → cộng số nguyên cho chính xác
+    gpa = js_fixed2(half_points / (2 * credits)) if credits else None
+    failed = sorted(c for c, x in best.items() if x[1] < PASS_SCORE)
+    return credits, gpa, failed
 
 
 # ── Kế hoạch ───────────────────────────────────────────────────────────────────────────────────
-def build(api, seed, as_of, ck_as_of=None):
+def past_policy(s):
+    """Quy chế cố định của học phần đã kết thúc: chuyên cần 10%, giữa kỳ 30%, cuối kỳ 60%; môn hướng dẫn: điểm tổng kết 100%."""
+    guided = s.get('kieuHoc') == 'huong-dan'
+    return {'preset': 'HD' if guided else 'L3', 'guided': guided, 'auto': False,
+            'weights': dict(cc=0, bt=0, gk=0, ck=100) if guided else dict(PAST_WEIGHTS), 'dropLowest': 0, 'ckOnline': False,
+            'attendance': {'method': 'score', 'sessions': 0 if guided else 15, 'a': 1, 'b': 0.25, 'c': 0.25, 'participation': 0},
+            'practice': {'enabled': False, 'theoryCredits': s.get('credits') or 0, 'practiceCredits': 0},
+            'updatedBy': (s.get('teachers') or ['Phòng Đào tạo'])[0], 'updatedAt': f"{(s.get('namHoc') or '2000')[:4]}-09-10T08:00:00Z",
+            'seed': TAG, 'past': True}
+
+
+def past_cell(r, a, guided):
+    """Điểm một học phần đã kết thúc (a = năng lực của sinh viên ở môn đó)."""
+    if guided:
+        return {'ck': tenth(r.gauss(a + 0.3, 0.8))}
+    return {'att': half(r.gauss(8.3 + (a - 7) * 0.4, 0.9)), 'gk': tenth(r.gauss(a - 0.2, 1.1)), 'ck': tenth(r.gauss(a, 1.1))}
+
+
+def build_alumni(api, P, n, seed):
+    """Khóa đã học xong toàn bộ chương trình (khóa liền trước khóa năm cuối, ví dụ 2022-2026): ~n sinh viên chia lớp 21–29 người,
+    học đủ các học phần của khung (lấy theo khóa năm cuối, lùi một năm), mọi học phần đã kết thúc. Đây là khóa nộp phiếu xét tốt nghiệp."""
+    final = P['final_cohort']
+    if not final or n <= 0:
+        return None
+    start = int(final[:4]) - 1
+    khoa = f'{start}-{start + 4}'
+    subjects = [x for x in P['shared'].get('subjects') or [] if isinstance(x, dict)]
+    if any(x.get('khoa') == khoa for x in subjects):
+        print(f'Khóa {khoa} đã có học phần trong CSDL: không tạo thêm khóa đã học xong.')
+        return None
+    tmpl = sorted((x for x in subjects if x.get('khoa') == final and x.get('code') and int(x.get('credits') or 0) > 0),
+                  key=lambda x: (x.get('namHoc') or '', x.get('ky') or 0, x['id']))
+    used = {str(x.get('id')) for x in subjects}
+    base = ALUMNI_SUB_BASE
+    while any(str(base + i) in used for i in range(len(tmpl))):
+        base += 10000
+    offerings = []
+    for i, x in enumerate(tmpl):
+        y = int(x['namHoc'][:4]) - 1
+        o = {k: v for k, v in x.items() if k != 'seed'}
+        o.update(id=base + i, khoa=khoa, namHoc=f'{y}-{y + 1}', trangThai='da-ket-thuc', seed=TAG)
+        offerings.append(o)
+    rng = random.Random(seed * 13 + start)
+    k = max(1, math.ceil(n / 25))
+    sizes = [n // k + (1 if i < n % k else 0) for i in range(k)]
+    for i in range(k):                                   # lớp không đều nhau, tổng vẫn đúng n
+        d = rng.randint(-3, 3)
+        sizes[i] += d
+        sizes[(i + 1) % k] -= d
+    sys.path.insert(0, HERE)
+    import seed_curriculum as sc
+    con = api.db()
+    yy = start % 100
+    students, classes = [], []
+    last = f'{start + 3}-{start + 4}'
+    for c, size in enumerate(sizes, 1):
+        cid = f'CNTT{yy:02d}-{c:02d}'
+        cl = {'id': cid, 'name': cid, 'cohort': khoa, 'namHoc': last, 'hocKy': 2, 'namThu': 4, 'size': size, 'studentUids': [],
+              'sections': [], 'daHocXong': True, 'seed': TAG}
+        for j in range(1, size + 1):
+            sid = f'{yy:02d}{c:02d}{j:03d}'
+            uname = f'sv{sid}'
+            uid = hashlib.sha256(f'{seed}|alumni|{uname}'.encode()).hexdigest()[:28]
+            u = {'name': sc.person_name(rng), 'role': 'student', 'subjectIds': [o['id'] for o in offerings], 'phone': '',
+                 'createdAt': f'{start}-08-20', 'username': uname, 'studentId': sid, 'classId': cid, 'className': cid,
+                 'cohort': khoa, 'namHoc': last, 'hocKy': 2, 'namThu': 4, 'daHocXong': True, 'seed': TAG}
+            cl['studentUids'].append(uid)
+            students.append((uid, u))
+        classes.append(cl)
+    taken = [x for (x,) in con.execute('SELECT username FROM accounts WHERE username IN (%s)' % ','.join('?' * len(students)),
+                                         [u['username'] for _, u in students])]
+    taken += [uid for uid, _ in students if con.execute('SELECT 1 FROM accounts WHERE uid=?', (uid,)).fetchone()]
+    if taken:
+        sys.exit(f'Tên đăng nhập / mã tài khoản của khóa {khoa} đã có: {taken[:5]}… Không ghi gì.')
+    return {'khoa': khoa, 'offerings': offerings, 'students': students, 'classes': classes}
+
+
+def build(api, seed, as_of, ck_as_of=None, alumni=ALUMNI_DEFAULT):
     con = api.db()
     shared = api.doc_get('sharedData', 'global') or {}
     subjects = shared.get('subjects') or []
@@ -230,7 +432,16 @@ def build(api, seed, as_of, ck_as_of=None):
         pol.update({'practice': {'enabled': False, 'theoryCredits': s.get('credits') or 0, 'practiceCredits': 0},
                     'updatedBy': (s.get('teachers') or ['Phòng Đào tạo'])[0], 'updatedAt': f'{iso(t_start + timedelta(days=5))}T08:00:00Z', 'seed': TAG})
         policies[str(sid)] = pol
-    P.update(homeworks=homeworks, deadlines=deadlines, policies=policies)
+    # Học phần đã kết thúc của từng khóa (lịch sử học tập): điểm chuyên cần, giữa kỳ, cuối kỳ; quy chế cố định
+    past_by_cohort = {}
+    for s in sorted((x for x in subjects if isinstance(x, dict) and x.get('trangThai') == 'da-ket-thuc' and x.get('khoa')
+                     and x.get('code') and int(x.get('credits') or 0) > 0), key=lambda x: (x.get('namHoc') or '', x.get('ky') or 0, x['id'])):
+        if api.doc_get('gradingPolicies', str(s['id'])):
+            print(f"Bỏ qua {s.get('code')} ({s['id']}): đã có quy chế điểm riêng, không giả lập lịch sử.")
+            continue
+        past_by_cohort.setdefault(s['khoa'], []).append(s)
+        policies[str(s['id'])] = past_policy(s)
+    P.update(homeworks=homeworks, deadlines=deadlines, policies=policies, past_by_cohort=past_by_cohort)
 
     # 2. Đề trắc nghiệm đã có của học phần đang học (do seed_curriculum tạo) → kết quả chính thức
     cm = api.doc_get('meta', CURRICULUM_META) or {}
@@ -246,6 +457,10 @@ def build(api, seed, as_of, ck_as_of=None):
     P['quizzes'] = [q for q in quizzes if str(q['id']) in keys]
     P['keys'] = keys
     P['materials'] = [m for m in shared.get('materials') or [] if isinstance(m, dict) and m.get('subjectId') in cur_ids]
+    P['alumni'] = build_alumni(api, P, alumni, seed)
+    for o in (P['alumni'] or {}).get('offerings', []):
+        policies[str(o['id'])] = past_policy(o)
+        P['by_id'][o['id']] = o
     return P
 
 
@@ -267,7 +482,7 @@ def simulate(api, P):
     for m in P['materials']:
         mat_by_sub.setdefault(m['subjectId'], []).append(m)
 
-    grades, results, subs, events, tuition, grad, gpa, finals = {}, {}, {}, {}, {}, {}, {}, {}
+    grades, results, subs, events, tuition, grad, gpa, finals, earned = {}, {}, {}, {}, {}, {}, {}, {}, {}
     topics = {}
     fin = P['fin']
     price, pprice = int(fin.get('pricePerCredit') or 0), int(fin.get('practicePricePerCredit') or 0) or int(fin.get('pricePerCredit') or 0)
@@ -336,15 +551,24 @@ def simulate(api, P):
                 ex = P['exams'].get((cls, sid)) or P['exam_by_subject'].get(sid)
                 if ex and pdate(ex) <= P['ck_as_of'] and r.random() > 0.02:       # ~2% vắng thi cuối kỳ
                     cell['ck'] = tenth(r.gauss(a - 0.1, 1.2))
-                w = pol['weights']
-                bt = sum(hw_scores) / len(hw_scores) if hw_scores else None
-                parts = {'cc': att, 'bt': bt, 'gk': cell.get('gk'), 'ck': cell.get('ck')}
-                fin_scores[sid] = (None if any(parts[k] is None for k in parts if w[k] > 0)
-                                   else round(sum(w[k] / 100 * parts[k] for k in parts if w[k] > 0), 1))
+                fin_scores[sid] = final_of(pol, cell)
             cells[str(sid)] = cell
+        # Lịch sử học tập: mọi học phần đã kết thúc của khóa sinh viên
+        hist = []
+        if not has_old:
+            for s in P['past_by_cohort'].get(u.get('cohort'), []):
+                sid = s['id']
+                r = stable_rng(seed, 'lichsu', uid, sid)
+                a = clamp(ab + r.gauss(0, 0.6), 1.5, 10)
+                guided = s.get('kieuHoc') == 'huong-dan'
+                cell = past_cell(r, a, guided)
+                cells[str(sid)] = cell
+                hist.append((s['code'], int(s.get('credits') or 0), final_of(P['policies'][str(sid)], cell, guided)))
         if not has_old and cells:
             grades[uid] = cells
         finals[uid] = fin_scores
+        cur_rows = [(P['by_id'][sid].get('code'), int(P['by_id'][sid].get('credits') or 0), v) for sid, v in fin_scores.items()]
+        earned[uid] = transcript_summary(hist + cur_rows)
 
         # Học phí học kỳ
         total = 0
@@ -355,12 +579,11 @@ def simulate(api, P):
         if price and total and due:
             tuition[uid] = tuition_doc(seed, uid, u, total, due, as_of, P['fin'].get('semester', ''))
 
-        # GPA tích lũy (thang 4): theo năng lực và kết quả học kỳ này
-        done = [v for v in fin_scores.values() if v is not None]
-        avg10 = (ab * 2 + (sum(done) / len(done) if done else ab)) / 3
-        gpa[uid] = f'{clamp(to_gpa4(avg10) + stable_rng(seed, "gpa", uid).gauss(0, 0.08), 1.2, 3.98):.2f}'
+        # GPA tích lũy (thang 4): tính từ bảng điểm (môn đã đạt); chưa có môn nào hoàn thành thì để trống
+        if earned[uid][1] is not None:
+            gpa[uid] = earned[uid][1]
 
-    # Phiếu xét tốt nghiệp + đề tài đồ án của khóa năm cuối
+    # Đề tài Đồ án chuyên ngành của khóa năm cuối (đang học)
     advisors = {}
     for uid, u in P['students']:
         if u.get('cohort') != P['final_cohort']:
@@ -369,11 +592,36 @@ def simulate(api, P):
         if guided:
             topics[uid] = topics.get(uid) or topic_pool.pop()
             advisors[uid] = P['advisor_of'].get((u.get('classId'), guided['id'])) or (guided.get('teachers') or [''])[0]
-        app = grad_doc(api, P, uid, u, gpa[uid], finals.get(uid, {}), tuition.get(uid), topics.get(uid, ''))
-        if app:
-            grad[uid] = app
-    return dict(grades=grades, results=results, subs=subs, events=events, tuition=tuition, grad=grad, gpa=gpa,
-                topics=topics, advisors=advisors, finals=finals)
+
+    # Khóa đã học xong toàn bộ chương trình: bảng điểm đủ 8 học kỳ, đề tài khóa luận, phiếu xét tốt nghiệp
+    al = P['alumni']
+    alumni_topics = {}
+    if al:
+        pool = make_topics(seed + 1, len(al['students']))
+        for uid, u in al['students']:
+            ab = student_ability(seed, uid)
+            cells, hist = {}, []
+            for o in al['offerings']:
+                r = stable_rng(seed, 'lichsu', uid, o['id'])
+                a = clamp(ab + r.gauss(0, 0.6), 1.5, 10)
+                guided = o.get('kieuHoc') == 'huong-dan'
+                cell = past_cell(r, a, guided)
+                cells[str(o['id'])] = cell
+                hist.append((o['code'], int(o.get('credits') or 0), final_of(P['policies'][str(o['id'])], cell, guided)))
+            grades[uid] = cells
+            earned[uid] = transcript_summary(hist)
+            if earned[uid][1] is not None:
+                gpa[uid] = earned[uid][1]
+            alumni_topics[uid] = pool.pop()
+            # Công nợ: chỉ sinh viên nợ môn (học phí các học phần đang học lại) và sinh viên bị từ chối vì nợ học phí kỳ trước
+            retake = retake_charges(al['offerings'], earned[uid][2], price, pprice)
+            app, old = grad_doc(api, P, uid, u, earned[uid], retake, alumni_topics[uid])
+            if app:
+                grad[uid] = app
+            if retake or old:
+                tuition[uid] = alumni_tuition_doc(P, u, retake, old, due, app)
+    return dict(alumni_topics=alumni_topics, grades=grades, results=results, subs=subs, events=events, tuition=tuition, grad=grad, gpa=gpa,
+                topics=topics, advisors=advisors, finals=finals, earned=earned)
 
 
 def clamp_date(d, lo, hi):
@@ -469,60 +717,120 @@ def tuition_doc(seed, uid, u, total, due, as_of, semester):
     return doc
 
 
-def grad_doc(api, P, uid, u, gpa, finals, tdoc, topic):
+def vnd(n):
+    return f'{int(n):,}'.replace(',', '.')
+
+
+def retake_charges(offerings, failed, price, pprice):
+    """Học phí học lại các học phần chưa đạt (đăng ký học lại ở học kỳ hiện tại), tính theo đơn giá hiện hành."""
+    out, seen = [], set()
+    for o in offerings:
+        if not price or o.get('code') not in failed or o['code'] in seen:
+            continue
+        seen.add(o['code'])
+        cr = int(o.get('credits') or 0)
+        pr = min(cr, int(o.get('practiceCredits') or 0))
+        out.append({'kind': 'hoc-lai', 'code': o['code'], 'name': o.get('name', ''), 'credits': cr, 'theory': cr - pr, 'practice': pr,
+                    'amount': (cr - pr) * price + pr * pprice, 'note': 'Đăng ký học lại học phần chưa đạt'})
+    return out
+
+
+def alumni_tuition_doc(P, u, retake, old, due, app):
+    """Học phí của sinh viên đã học xong: chưa nộp khoản nào, toàn bộ là công nợ."""
+    sem = P['fin'].get('semester', '')
+    notices = []
+    if retake and due and due - timedelta(days=14) <= P['as_of']:
+        notices.append({'at': iso(due - timedelta(days=14)),
+                        'message': f"Nhắc nộp học phí học lại {sem}: {u.get('name', '')} đăng ký học lại "
+                                   f"{', '.join(c['code'] for c in retake)}, còn nợ {vnd(sum(c['amount'] for c in retake))} đ. "
+                                   f"Hạn nộp: {due.strftime('%d/%m/%Y')}."})
+    if old:
+        notices.append({'at': ((app or {}).get('reviewedAt') or iso(P['as_of']))[:10],
+                        'message': f"Thông báo công nợ: {u.get('name', '')} còn nợ {old['name'][0].lower() + old['name'][1:]} "
+                                   f"{vnd(old['amount'])} đ, nên phiếu xét tốt nghiệp đợt này bị từ chối. "
+                                   'Nộp tại Phòng Tài chính hoặc chuyển khoản.'})
+    doc = {'payments': [], 'discount': 0, 'charges': retake + ([old] if old else []), 'studentName': u.get('name', ''),
+           'username': u.get('username', ''), 'seed': TAG}
+    if notices:
+        doc['notices'] = notices
+    return doc
+
+
+def grad_rank(g):
+    return 'Xuất sắc' if g >= 3.6 else 'Giỏi' if g >= 3.2 else 'Khá' if g >= 2.5 else 'Trung bình'
+
+
+def grad_doc(api, P, uid, u, earned, retake, topic):
+    """Phiếu xét tốt nghiệp của sinh viên đã học xong chương trình: tín chỉ tích lũy và GPA lấy đúng từ bảng điểm
+    (như trang Bảng điểm). Nợ môn, thiếu chứng chỉ, GPA < 2,00 thì chưa đủ điều kiện; một số sinh viên đủ mọi điều kiện khác
+    nhưng còn nợ học phí học kỳ cuối nên bị từ chối. Trả về (phiếu, khoản nợ kỳ trước hoặc None)."""
     seed, as_of = P['seed'], P['as_of']
     r = stable_rng(seed, 'totnghiep', uid)
-    if r.random() > 0.86:
-        return None                                          # ~14% chưa nộp phiếu
-    past = [s for s in P['by_id'].values() if s.get('khoa') == u.get('cohort') and s.get('trangThai') == 'da-ket-thuc']
-    credits = sum(int(s.get('credits') or 0) for s in past)
+    if r.random() > 0.92:
+        return None, None                                    # ~8% chưa nộp phiếu
+    credits, gpa, failed = earned
+    if gpa is None:
+        return None, None
     g = float(gpa)
-    if g < 2.6:
-        credits -= 3 * r.choice([0, 1, 1, 2] if g < 2.2 else [0, 0, 1])     # môn chưa đạt phải học lại
-    credits += sum(int(P['by_id'][sid].get('credits') or 0) for sid, v in finals.items() if v is not None and v >= 4.0)
     certs = {'english': r.random() < 0.72, 'it': r.random() < 0.88, 'gdqp': r.random() < 0.98, 'gdtc': r.random() < 0.98}
     certs = {k: v for k, v in certs.items() if v}
-    debt = None
-    if tdoc is not None:
-        total = 0
-        for s in (P['by_id'][i] for i in (u.get('subjectIds') or []) if i in P['cur_ids']):
-            total += int(s.get('credits') or 0) * int(P['fin'].get('pricePerCredit') or 0)
-        debt = max(0, total - tdoc.get('discount', 0) - sum(p['amount'] for p in tdoc['payments']))
+    price = int(P['fin'].get('pricePerCredit') or 0)
+    retake_amt = sum(c['amount'] for c in retake)
+    old = None
+    rd = stable_rng(seed, 'nocu', uid)                       # dãy ngẫu nhiên riêng: không làm đổi các phiếu đã có
+    if price and rd.random() < 0.12:                         # ~12% còn nợ học phí học kỳ cuối (chỉ giữ khi đủ mọi điều kiện khác)
+        offs = P['alumni']['offerings']
+        last = max(((o.get('namHoc') or ''), int(o.get('ky') or 0)) for o in offs)
+        cr = sum(int(o.get('credits') or 0) for o in offs if ((o.get('namHoc') or ''), int(o.get('ky') or 0)) == last)
+        amt = round(cr * price * rd.choice([0.3, 0.5, 0.6, 1.0]) / 100000) * 100000
+        if amt:
+            old = {'kind': 'no-cu', 'name': f'Học phí học kỳ {last[1]} năm học {last[0]}', 'amount': amt,
+                   'note': f'Chuyển từ học kỳ {last[1]} năm học {last[0]}'}
     req = P['required']
     self_check = [{'label': 'GPA tích lũy ≥ 2.00', 'ok': g >= 2.0},
                   {'label': f'Tích lũy đủ {req} tín chỉ theo CTĐT', 'ok': credits >= req if req else None},
-                  {'label': 'Không còn nợ học phí', 'ok': None if debt is None else debt == 0},
+                  {'label': 'Không còn nợ học phí', 'ok': None},
                   {'label': 'Chuẩn đầu ra ngoại ngữ', 'ok': 'english' in certs},
                   {'label': 'Chuẩn đầu ra tin học', 'ok': 'it' in certs},
                   {'label': 'Chứng chỉ Giáo dục quốc phòng – an ninh', 'ok': 'gdqp' in certs},
                   {'label': 'Chứng chỉ Giáo dục thể chất', 'ok': 'gdtc' in certs}]
-    sub_day = date(as_of.year, 12, 1) + timedelta(days=r.randint(0, 18))
-    if sub_day > as_of:
-        sub_day = as_of
+    sub_day = min(as_of, date(as_of.year, 11, 2) + timedelta(days=r.randint(0, 20)))
     sub_at = f'{iso(sub_day)}T{r.randint(1, 10):02d}:{r.randint(0, 59):02d}:00.000Z'
     status, review = 'submitted', ''
     missing = [lbl for k, lbl in (('english', 'chuẩn đầu ra ngoại ngữ'), ('it', 'chuẩn đầu ra tin học'),
                                    ('gdqp', 'chứng chỉ GDQP–AN'), ('gdtc', 'chứng chỉ GDTC')) if k not in certs]
-    reviewed = r.random() < 0.7
+    reviewed = r.random() < 0.75
+    sem = P['fin'].get('semester') or 'học kỳ này'
+    relearn = (f"Đang học lại {', '.join(c['code'] for c in retake)} ở {sem} (học phí học lại {vnd(retake_amt)} đ)"
+               if retake else 'Đăng ký học lại các học phần này')
+    if not (reviewed and g >= 2.0 and not failed and not missing):
+        old = None                                           # nợ học phí kỳ trước chỉ có ở phiếu bị từ chối vì học phí
     if reviewed:
         if g < 2.0:
-            status, review = 'rejected', f'GPA tích lũy {gpa} dưới 2.00 nên chưa đủ điều kiện xét đợt này. Đăng ký học cải thiện ở học kỳ 2.'
+            status, review = 'rejected', (f'GPA tích lũy {gpa} dưới 2.00 nên chưa đủ điều kiện tốt nghiệp. '
+                                          + (f'{relearn}; đăng ký học cải thiện thêm ở học kỳ 2.' if failed else 'Đăng ký học cải thiện ở học kỳ 2.'))
+        elif failed:
+            status, review = 'needsFix', (f"Còn nợ học phần {', '.join(failed)} (điểm dưới 4,0), tích lũy {credits}/{req} tín chỉ. "
+                                          f'{relearn}; nộp lại phiếu khi có điểm đạt.')
         elif missing:
-            status, review = 'needsFix', 'Bổ sung ' + ', '.join(missing) + ' trước ngày 15/5/2027 để được xét trong đợt.'
-        elif debt:
-            status, review = 'needsFix', f'Hoàn thành học phí học kỳ 1 (còn nợ {debt:,} đ) trước khi xét.'.replace(',', '.')
+            status, review = 'needsFix', 'Bổ sung ' + ', '.join(missing) + ' trước ngày 15/12/2026 để được xét trong đợt.'
+        elif old:
+            status, review = 'rejected', (f"Còn nợ {old['name'][0].lower() + old['name'][1:]}: {vnd(old['amount'])} đ nên chưa được xét "
+                                          'tốt nghiệp đợt này. Hoàn thành học phí tại Phòng Tài chính rồi nộp phiếu ở đợt xét sau.')
         else:
-            status, review = 'approved', ('Đủ điều kiện dự xét. Kết quả chính thức sau khi có điểm học kỳ 2 '
-                                          f'(thực tập và khóa luận, còn {max(0, req - credits)} tín chỉ).')
+            status, review = 'approved', (f'Đủ điều kiện công nhận tốt nghiệp: tích lũy {credits}/{req} tín chỉ, GPA {gpa}, '
+                                          f'xếp loại {grad_rank(g)}. Dự kiến trao bằng cuối tháng 12/2026.')
     doc = {'name': u.get('name', ''), 'studentId': u.get('studentId', ''), 'className': u.get('className') or u.get('classId', ''),
            'major': 'Công nghệ thông tin', 'faculty': 'Công nghệ thông tin', 'email': '', 'phone': u.get('phone', ''),
-           'gpa': gpa, 'credits': credits, 'round': 'Đợt 1 năm 2027 (tháng 7/2027)', 'thesisTitle': topic,
+           'gpa': gpa, 'credits': credits, 'round': f'Đợt 2 năm {as_of.year} (tháng 12/{as_of.year})', 'thesisTitle': topic,
            'certs': certs, 'evidence': '', 'note': '', 'pledge': True, 'status': status, 'selfCheck': self_check,
            'submittedAt': sub_at, 'uid': uid, 'seed': TAG}
     if reviewed:
         rv = min(as_of, sub_day + timedelta(days=r.randint(2, 9)))
         doc.update({'review': review, 'reviewedBy': 'Phòng Đào tạo', 'reviewedAt': f'{iso(rv)}T09:{r.randint(0, 59):02d}:00.000Z'})
-    return doc
+    if price:
+        next(x for x in self_check if x['label'] == 'Không còn nợ học phí')['ok'] = not (retake_amt or old)
+    return doc, old
 
 
 def topics_csv(P, S):
@@ -569,6 +877,9 @@ def write_all(api, P, S, data_dir):
     shared['homeworks'] = list(shared.get('homeworks') or []) + P['homeworks']
     shared['deadlines'] = list(shared.get('deadlines') or []) + P['deadlines']
     shared['materials'] = list(shared.get('materials') or []) + mats
+    al = P['alumni']
+    if al:
+        shared['subjects'] = list(shared.get('subjects') or []) + al['offerings']
     grades = dict(shared.get('grades') or {})
     for uid, cells in S['grades'].items():
         grades[uid] = cells
@@ -578,9 +889,31 @@ def write_all(api, P, S, data_dir):
     if size > SHARED_LIMIT:
         sys.exit(f'sharedData/global sẽ thành {size / 1e6:.2f} MB, vượt ngưỡng an toàn {SHARED_LIMIT / 1e6:.1f} MB. Không ghi gì.')
 
+    acc_rows = []
+    if al:                                               # tài khoản khóa đã học xong: mật khẩu mặc định như seed_curriculum (student123)
+        import seed_curriculum as sc
+        from concurrent.futures import ProcessPoolExecutor
+        salts = [secrets.token_hex(16) for _ in al['students']]
+        with ProcessPoolExecutor(min(os.cpu_count() or 2, 8)) as ex:
+            hashes = list(ex.map(sc._pbkdf2, [('student123', x) for x in salts], chunksize=16))
+        assert api.hash_pw('student123', salts[0]) == hashes[0], 'thuật toán băm của máy chủ đã đổi'
+        acc_rows = [(uid, u['username'], salt, hsh, u['createdAt']) for (uid, u), salt, hsh in zip(al['students'], salts, hashes)]
+        meta['alumni'] = {'khoa': al['khoa'], 'uids': [uid for uid, _ in al['students']],
+                          'subjects': [o['id'] for o in al['offerings']], 'classes': [c['id'] for c in al['classes']]}
+
     con.execute('BEGIN')
     try:
         api.doc_put('sharedData', 'global', shared)
+        if al:
+            con.executemany('INSERT INTO accounts VALUES (?,?,?,?,?)', acc_rows)
+            for uid, u in al['students']:
+                api.doc_put('user', uid, u)
+                prof = {'name': u['name'], 'email': '', 'phone': '', 'studentId': u['studentId'], 'faculty': 'Công nghệ thông tin',
+                        'major': 'Công nghệ thông tin', 'className': u['className'], 'cohort': u['cohort'],
+                        'semester': f"Đã học xong chương trình (khóa {u['cohort']})", 'gpa': S['gpa'].get(uid, '')}
+                api.doc_put('userData', uid, {'profile': prof, 'seed': TAG})
+            for c in al['classes']:
+                api.doc_put('classes', c['id'], c)
         for sid, pol in P['policies'].items():
             if not api.doc_get('gradingPolicies', sid):
                 api.doc_put('gradingPolicies', sid, pol)
@@ -652,7 +985,7 @@ def purge(api):
         return
     con.execute('BEGIN')
     shared = api.doc_get('sharedData', 'global') or {}
-    for k in ('homeworks', 'deadlines', 'materials'):
+    for k in ('homeworks', 'deadlines', 'materials', 'subjects'):
         if isinstance(shared.get(k), list):
             shared[k] = [x for x in shared[k] if not (isinstance(x, dict) and x.get('seed') == TAG)]
             if not shared[k] and k in meta.get('sharedKeysNew', []):
@@ -697,6 +1030,19 @@ def purge(api):
             api.doc_put('activities', uid, act)
         else:
             con.execute("DELETE FROM docs WHERE col='activities' AND id=?", (uid,))
+    al = meta.get('alumni') or {}
+    uids = al.get('uids', [])
+    if uids:                                             # khóa đã học xong: tài khoản và mọi thứ gắn với tài khoản
+        q = [(u,) for u in uids]
+        for table in ('accounts', 'sessions', 'contact_email', 'codes', 'submission_files'):
+            con.executemany(f'DELETE FROM {table} WHERE uid=?', q)
+        con.executemany('DELETE FROM docs WHERE id=?', q)
+        con.executemany("DELETE FROM docs WHERE col='quizResults' AND id LIKE ?", [(f'%{u}',) for u in uids])
+        con.executemany("DELETE FROM chat WHERE thread=?", q)
+    for cid in al.get('classes', []):
+        d = api.doc_get('classes', cid)
+        if d and d.get('seed') == TAG:
+            con.execute("DELETE FROM docs WHERE col='classes' AND id=?", (cid,))
     con.execute("DELETE FROM docs WHERE col='meta' AND id=?", (META_ID,))
     con.execute('COMMIT')
     for name in meta.get('files', []):
@@ -721,12 +1067,26 @@ def summarize(P, S, size=None):
     if allf:
         bands = Counter('A (≥8,5)' if v >= 8.5 else 'B (7–8,4)' if v >= 7 else 'C (5,5–6,9)' if v >= 5.5 else 'D (4–5,4)' if v >= 4 else 'F (<4)' for v in allf)
         print(f"Điểm tổng kết môn: {len(allf)} kết quả, trung bình {sum(allf) / len(allf):.2f}; " + ', '.join(f'{k}: {bands[k]}' for k in sorted(bands)))
+    past_n = sum(len(v) for v in P['past_by_cohort'].values())
+    ea = [e for e in S['earned'].values() if e[1] is not None]
+    if ea:
+        print(f"Lịch sử học tập: {past_n} học phần đã kết thúc; {len(ea)} sinh viên có GPA tích lũy, "
+              f"tín chỉ tích lũy {min(e[0] for e in ea)}–{max(e[0] for e in ea)}, {sum(1 for e in ea if e[2])} sinh viên còn nợ môn")
     st = Counter()
     for uid, d in S['tuition'].items():
+        if d.get('charges'):
+            st['học lại (chưa nộp)' if any(c['kind'] == 'hoc-lai' for c in d['charges']) else 'nợ kỳ trước'] += 1
+            continue
         paid = sum(p['amount'] for p in d['payments'])
         st['nộp đủ' if not d.get('notices') else 'nộp một phần' if paid else 'chưa nộp'] += 1
     print('Học phí: ' + ', '.join(f'{k} {v}' for k, v in st.items() if v) + f"; miễn giảm {sum(1 for d in S['tuition'].values() if d['discount'])}")
     gs = Counter(d['status'] for d in S['grad'].values())
+    if P['alumni']:
+        al = P['alumni']
+        ae = [S['earned'][u] for u, _ in al['students']]
+        print(f"Khóa đã học xong {al['khoa']}: {len(al['students'])} sinh viên, {len(al['classes'])} lớp "
+              f"({', '.join(str(c['size']) for c in al['classes'])}), {len(al['offerings'])} học phần; "
+              f"đủ {P['required']} TC: {sum(1 for e in ae if e[0] >= P['required'])}, còn nợ môn: {sum(1 for e in ae if e[2])}")
     print(f"Phiếu xét tốt nghiệp: {len(S['grad'])} – " + ', '.join(f'{k} {v}' for k, v in gs.items()))
     print(f"Đề tài đồ án: {len(S['topics'])}")
     if size:
@@ -743,6 +1103,8 @@ def main(argv=None):
     p.add_argument('--as-of', help='ngày chốt số liệu YYYY-MM-DD (mặc định 31/12 của năm học hiện tại)')
     p.add_argument('--ck-as-of', help='điểm thi cuối kỳ / bảo vệ đồ án chỉ có cho buổi thi đến ngày này '
                    '(mặc định hôm nay: chưa thi thì chưa có điểm, dù điểm quá trình tính đến --as-of)')
+    p.add_argument('--alumni', type=int, default=ALUMNI_DEFAULT,
+                   help=f'số sinh viên khóa đã học xong toàn bộ chương trình, nộp phiếu xét tốt nghiệp (mặc định {ALUMNI_DEFAULT}; 0 = không tạo)')
     p.add_argument('--seed', type=int, default=20261126, help='hạt giống ngẫu nhiên (cùng hạt giống → cùng số liệu)')
     p.add_argument('--dry-run', action='store_true', help='chỉ in thống kê, không ghi gì')
     p.add_argument('--purge', action='store_true', help='gỡ đúng dữ liệu script đã thêm rồi thoát')
@@ -764,7 +1126,7 @@ def main(argv=None):
     today = date.today()
     as_of = pdate(a.as_of) if a.as_of else date(today.year if today.month >= 8 else today.year - 1, 12, 31)
     ck_as_of = pdate(a.ck_as_of) if a.ck_as_of else min(as_of, today)
-    P = build(api, a.seed, as_of, ck_as_of)
+    P = build(api, a.seed, as_of, ck_as_of, a.alumni)
     S = simulate(api, P)
     if a.dry_run:
         summarize(P, S)

@@ -9,6 +9,7 @@ import { uploadGraduationFile } from '../utils/firebase.js'
 import { studentTodo, isEvidenceUrl, isGradFile } from '../utils/graduationAudit.js'
 import GraduationDetail from '../components/GraduationDetail.js'
 import { matchesText } from '../utils/adminFilter.js'
+import { useTranscript } from './Transcript.js'
 
 const { useState, useEffect, createElement: h } = window.React
 const Frag = window.React.Fragment
@@ -78,6 +79,17 @@ function SupportBlock({ onNavigate }) {
     h('div', { className: 'd-flex flex-wrap gap-2' }, go('contact', 'chat-dots', 'Nhắn Phòng Đào tạo / Admin'), go('forms', 'file-earmark-ruled', 'Biểu mẫu'), go('tuition', 'cash-coin', 'Học phí'), go('news', 'newspaper', 'Tin tức'))))
 }
 
+// Dòng nhắc dưới ô tín chỉ/GPA: số liệu theo Bảng điểm, đỏ khi số khai trong phiếu lệch
+function TranscriptHint({ transcript: t, form, onNavigate }) {
+  const off = Number(form.credits) !== t.earnedCredits || (t.gpa != null && String(form.gpa).replace(',', '.') !== t.gpa)
+  return h('div', { className: 'col-12 small ' + (off ? 'text-danger' : 'text-muted') },
+    h('i', { className: 'bi bi-card-checklist me-1' }),
+    `Theo Bảng điểm: ${t.earnedCredits} TC tích lũy, GPA ${t.gpa ?? '—'}`,
+    t.failed.length ? ` · chưa đạt: ${t.failed.join(', ')}` : '',
+    off ? ' – số khai trong phiếu đang lệch bảng điểm.' : '.',
+    onNavigate && h('button', { type: 'button', className: 'btn btn-link btn-sm p-0 ms-2 align-baseline', onClick: () => onNavigate('transcript') }, 'Xem bảng điểm'))
+}
+
 function StudentGraduation({ user, profile, subjects, onNavigate }) {
   const uid = user.uid || user.id
   const [app, setApp]   = useState(undefined)
@@ -85,6 +97,13 @@ function StudentGraduation({ user, profile, subjects, onNavigate }) {
   const [ctx, setCtx]   = useState({})
   const [msg, setMsg]   = useState(null)
   const [busy, setBusy] = useState(false)
+  // Số liệu từ bảng điểm: điền sẵn vào phiếu mới và nhắc khi số khai lệch bảng điểm
+  const { transcript } = useTranscript(user, subjects, user.subjectIds || [])
+  useEffect(() => {
+    if (!transcript || app !== null) return
+    setForm(f => f && ({ ...f, credits: f.credits === '' ? transcript.earnedCredits : f.credits,
+      gpa: (f.gpa === '' || f.gpa === (profile?.gpa || '')) && transcript.gpa ? transcript.gpa : f.gpa }))
+  }, [transcript, app])   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     (async () => {
@@ -200,6 +219,7 @@ function StudentGraduation({ user, profile, subjects, onNavigate }) {
               field('round', 'Đăng ký xét đợt *', { col: 'col-12 col-md-4', input: { placeholder: 'VD: Đợt 1 năm 2027' } }),
               field('credits', 'Số TC tích lũy *', { col: 'col-6 col-md-4', input: { type: 'number', min: 0 } }),
               field('gpa', 'GPA tích lũy (thang 4) *', { col: 'col-6 col-md-4', input: { placeholder: 'VD: 3.20' } }),
+              transcript && h(TranscriptHint, { transcript, form, onNavigate }),
               field('thesisTitle', 'Tên khóa luận / đồ án tốt nghiệp (nếu có)', { col: 'col-12' }),
               h('div', { className: 'col-12' }, h('label', { className: 'form-label small fw-semibold' }, 'Chứng chỉ / chuẩn đầu ra đã có'),
                 h('div', { className: 'd-flex flex-wrap gap-3' }, GRAD_CERTS.map(c => h('label', { key: c.key, className: 'form-check small mb-0' },

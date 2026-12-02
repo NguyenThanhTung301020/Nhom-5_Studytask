@@ -46,6 +46,7 @@ import Tuition       from './pages/Tuition.js'
 import GradingPolicy from './pages/GradingPolicy.js'
 import Curriculum    from './pages/Curriculum.js'
 import Graduation    from './pages/Graduation.js'
+import Transcript    from './pages/Transcript.js'
 import Theses        from './pages/Theses.js'
 
 const { useState, useEffect, useRef, useCallback, useMemo, createElement: h } = window.React
@@ -663,6 +664,7 @@ function App() {
         page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
         page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects, onNavigate: navigate }),
         page === 'theses'     && h(Theses, { user }),
+        page === 'transcript' && user.role === 'student' && h(Transcript, { user, profile, subjects, mySubjects }),
         page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
         page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),
         page === 'admin'      && user.role === 'admin' && h(Admin, { subjects, deadlines, homeworks: homeworksView, onUpdateUserSubjects: handleUpdateUserSubjects, allUsers, quizzes, fetchActivities, schedule, exams, materials, displayYears, onDisplayYears: setDisplayYears }),

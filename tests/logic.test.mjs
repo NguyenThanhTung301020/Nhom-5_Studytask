@@ -11,6 +11,7 @@ import {
   subjectColumns, countedColumns, evaluateStudentSubject, isGuidedSubject,
 } from '../utils/grading.js'
 import { tuitionSummary, tuitionReminder, tuitionLines } from '../utils/tuition.js'
+import { buildTranscript, summarize as transcriptSummary } from '../utils/transcript.js'
 import { checkCurriculum, missingCourses, subjectUsage, subjectUsageDetail, addCourseToModule } from '../utils/curriculum.js'
 import { isHttpUrl, csvCell, toCSV } from '../utils/sanitize.js'
 import { summarizeSystem } from '../utils/systemStats.js'
@@ -1683,5 +1684,72 @@ describe('minh chứng xét tốt nghiệp: link hoặc file đã tải lên', (
     assert.ok(NOTICE_TEMPLATES.length >= 3)
     assert.equal(new Set(NOTICE_TEMPLATES.map(t => t.key)).size, NOTICE_TEMPLATES.length)
     assert.ok(NOTICE_TEMPLATES.every(t => t.text.length > 20 && t.text.length <= 600))
+  })
+})
+
+describe('Bảng điểm toàn khóa (utils/transcript.js)', () => {
+  const pol = { auto: false, preset: 'L3', weights: { cc: 10, bt: 0, gk: 30, ck: 60 }, dropLowest: 0,
+    attendance: { method: 'score', sessions: 15, participation: 0 }, practice: { enabled: false } }
+  const subjects = [
+    { id: 1, code: 'IT101', name: 'Nhập môn', credits: 3, namHoc: '2024-2025', ky: 1, trangThai: 'da-ket-thuc' },
+    { id: 2, code: 'IT102', name: 'Lập trình', credits: 4, namHoc: '2024-2025', ky: 1, trangThai: 'da-ket-thuc' },
+    { id: 3, code: 'IT102', name: 'Lập trình (học lại)', credits: 4, namHoc: '2024-2025', ky: 2, trangThai: 'da-ket-thuc' },
+    { id: 4, code: 'MTH101', name: 'Giải tích', credits: 3, namHoc: '2024-2025', ky: 2, trangThai: 'da-ket-thuc' },
+    { id: 5, code: 'IT401', name: 'Đang học', credits: 3, namHoc: '2026-2027', ky: 1, trangThai: 'dang-hoc' },
+  ]
+  const policies = { 1: pol, 2: pol, 3: pol, 4: pol, 5: pol }
+  const cells = {
+    1: { att: 10, gk: 9, ck: 9 },      // 9,1 → A (4,0)
+    2: { att: 5, gk: 2, ck: 3 },       // 2,9 → F
+    3: { att: 8, gk: 7, ck: 7 },       // 7,1 → B (3,0): học lại đạt
+    4: { att: 8, gk: 3, ck: 3 },       // 3,5 → F
+    5: { att: 9, gk: 8 },              // chưa thi cuối kỳ
+  }
+  const t = buildTranscript({ subjects, cells, enrolledIds: [5], policies })
+
+  test('điểm học phần theo quy chế, điểm chữ', () => {
+    const r = Object.fromEntries(t.rows.map(x => [x.id, x]))
+    assert.equal(r[1].final, 9.1); assert.equal(r[1].letter, 'A')
+    assert.equal(r[2].final, 2.9); assert.equal(r[2].status, 'chua-dat')
+    assert.equal(r[3].final, 7.1); assert.equal(r[3].letter, 'B')
+    assert.equal(r[5].final, null); assert.equal(r[5].status, 'dang-hoc')
+  })
+  test('tín chỉ tích lũy chỉ tính môn đạt, môn học lại lấy lần cao nhất', () => {
+    assert.equal(t.earnedCredits, 3 + 4)
+    assert.deepEqual(t.failed, ['MTH101'])
+    assert.equal(t.inProgressCredits, 3)
+  })
+  test('GPA hệ 4 trọng số tín chỉ trên môn đã đạt, 2 chữ số', () => {
+    assert.equal(t.gpa, ((4 * 3 + 3 * 4) / 7).toFixed(2))      // 3.43
+  })
+  test('nhóm theo học kỳ, chưa có môn hoàn thành thì GPA rỗng', () => {
+    assert.deepEqual(t.terms.map(x => x.key), ['2024-2025|1', '2024-2025|2', '2026-2027|1'])
+    assert.equal(t.terms[2].gpa, null)
+    assert.deepEqual(transcriptSummary([]), { earnedCredits: 0, gpa: null, inProgressCredits: 0, failed: [] })
+  })
+  test('môn trong bảng điểm nhưng không còn trong danh sách học phần thì bỏ qua', () => {
+    const x = buildTranscript({ subjects, cells: { 99: { ck: 9 } }, policies })
+    assert.equal(x.rows.length, 0)
+  })
+})
+
+describe('Học phí chỉ tính học phần đang học', () => {
+  test('sinh viên đã học xong (subjectIds là học phần đã kết thúc) không phát sinh học phí', () => {
+    const subjects = [{ id: 1, credits: 3, trangThai: 'da-ket-thuc' }, { id: 2, credits: 4, trangThai: 'dang-hoc' }, { id: 3, credits: 2 }]
+    const cfg = { pricePerCredit: 100 }
+    assert.deepEqual(tuitionLines({ subjectIds: [1, 2, 3] }, subjects, cfg).map(l => l.subjectId), [2, 3])
+    assert.equal(tuitionLines({ subjectIds: [1] }, subjects, cfg).length, 0)
+  })
+  test('khoản học lại và nợ kỳ trước (charges) cộng vào học phí phải nộp, không có thì không nợ', () => {
+    const subjects = [{ id: 1, credits: 3, trangThai: 'da-ket-thuc' }]
+    const cfg = { pricePerCredit: 100, dueDate: '2026-12-30' }
+    const st = { subjectIds: [1] }
+    assert.equal(tuitionSummary(st, subjects, cfg, {}, '2026-12-02').status, 'none')
+    const acc = { charges: [{ kind: 'hoc-lai', code: 'IT104', name: 'CTDL', credits: 3, theory: 3, practice: 0, amount: 300 },
+                            { kind: 'no-cu', name: 'Học phí HK2', amount: 500 }, { kind: 'no-cu', amount: 0 }], payments: [{ amount: 200 }] }
+    const s = tuitionSummary(st, subjects, cfg, acc, '2026-12-02')
+    assert.deepEqual(s.lines.map(l => [l.kind, l.code, l.amount]), [['hoc-lai', 'IT104', 300], ['no-cu', '', 500]])
+    assert.equal(s.credits, 3); assert.equal(s.total, 800); assert.equal(s.debt, 600); assert.equal(s.status, 'partial')
+    assert.equal(tuitionSummary(st, subjects, {}, acc, '2026-12-02').status, 'partial')   // chưa đặt đơn giá vẫn hiện khoản nợ đã ghi
   })
 })
