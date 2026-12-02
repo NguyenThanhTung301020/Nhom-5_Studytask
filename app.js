@@ -53,7 +53,7 @@ const { useState, useEffect, useRef, useCallback, useMemo, createElement: h } = 
 const FIREBASE_OK = initFirebase()
 dropOldUserCache(localStorage)   // bản trước lưu danh sách tài khoản trong trình duyệt
 // Các trang cần danh sách tài khoản (nhân viên): báo khi đang tải hoặc tải lỗi, thay vì để trang trông như không có dữ liệu
-const USER_LIST_PAGES = ['directory', 'reports', 'admin', 'tuition', 'curriculum']
+const USER_LIST_PAGES = ['dashboard', 'directory', 'reports', 'admin', 'tuition', 'curriculum']
 
 // V6: khi có Firebase (production hoặc Emulator) KHÔNG dùng dữ liệu mẫu làm giá trị mặc định và không ghi nó lên Firestore.
 // Dữ liệu mẫu chỉ còn ở chế độ cục bộ (?offline=1) và được nạp vào Emulator bằng `npm run seed`.
@@ -621,14 +621,14 @@ function App() {
     h('div', { className: 'app-layout' },
       h(Sidebar, { user, currentPage: page, onNavigate: navigate, open: sidebarOpen, onClose: () => setSidebarOpen(false), badges: { contact: chatUnread } }),
       h('main', { className: 'app-main' },
-        user.role !== 'student' && USER_LIST_PAGES.includes(page) && (usersStatus === 'loading' || usersStatus === 'error') &&
+        user.role !== 'student' && USER_LIST_PAGES.includes(page) && (page !== 'dashboard' || ['finance', 'admin'].includes(user.role)) && (usersStatus === 'loading' || usersStatus === 'error') &&
           h('div', { className: `alert alert-${usersStatus === 'error' ? 'danger' : 'info'} small d-flex align-items-center gap-2 mx-3 mt-3 mb-0`, role: 'status' },
             usersStatus === 'loading'
               ? h(window.React.Fragment, null, h('span', { className: 'spinner-border spinner-border-sm' }), 'Đang tải danh sách tài khoản…')
               : h(window.React.Fragment, null, h('i', { className: 'bi bi-exclamation-triangle-fill' }),
                   h('span', { className: 'flex-grow-1' }, 'Chưa tải được danh sách tài khoản nên số liệu trên trang có thể thiếu.'),
                   h('button', { className: 'btn btn-sm btn-outline-danger', onClick: () => userList.current.load() }, 'Tải lại'))),
-        page === 'dashboard'  && h(Dashboard,  { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks, onNavigate: navigate }),
+        page === 'dashboard'  && h(Dashboard,  { user, subjects: mySubjects, allSubjects: subjects, deadlines: myDeadlines, homeworks: myHomeworks, schedule: mySchedule, exams: myExams, quizzes: myQuizzes, submissions, news, allUsers, chatUnread, onNavigate: navigate }),
         page === 'subjects'   && h(Subjects,   { subjects: mySubjects, setSubjects, deadlines: myDeadlines, homeworks: myHomeworks, setHomeworks, materials: myMaterials, setMaterials, role: user.role, subjectTeacherMap, user, quizzes: myQuizzes, submissions, setSubmissions, onNavigate: navigate, onActivity: trackActivity, onSubmitHomework: handleHomeworkSubmit, onUndoHomework: handleHomeworkUndo, usageData: { schedule, exams, deadlines, homeworks, materials, quizzes, users: allUsers }, displayYears }),
         page === 'deadlines'  && h(Deadlines,  { subjects: mySubjects, deadlines: myDeadlines, setDeadlines, filterPreset: dlFilter, role: user.role, displayYears }),
         page === 'statistics' && h(Statistics, { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks }),
