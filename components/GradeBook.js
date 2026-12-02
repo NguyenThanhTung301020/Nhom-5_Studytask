@@ -6,7 +6,9 @@ import { load, save } from '../utils/helpers.js'
 import { listDocuments } from '../utils/store.js'
 import { COMPONENT_LABEL, defaultPolicy, subjectColumns, countedColumns, evaluateStudentSubject, round1, isGuidedSubject } from '../utils/grading.js'
 import { toCSV } from '../utils/sanitize.js'
-import { studentInScope } from '../utils/scope.js'
+import { studentInScope, defaultOfferingId, offeringTitle } from '../utils/scope.js'
+import GradeGrid from './GradeGrid.js'
+import { gridColumns } from '../utils/gradeGrid.js'
 import { quizScoresErrorText } from '../utils/quizScores.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
@@ -32,6 +34,8 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
   const [policies,   setPolicies]   = useState({})   // { sid: policy }   – gradingPolicies
   const [colDocs,    setColDocs]    = useState({})   // { sid: {counted} } – gradingColumns
   const [loadError,  setLoadError]  = useState(null) // không tải được điểm chính thức (quizResults)
+  const [mode,       setMode]       = useState('class')   // 'class' = nhập cả lớp (bảng), 'student' = từng sinh viên
+  const [gridSubId,  setGridSubId]  = useState(null)
   const fb = isFirebaseReady()
 
   // Sinh viên có đăng ký ít nhất 1 môn trong phạm vi đang xem
@@ -162,6 +166,28 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
 
   const overall = student ? avgOf(studentSubjects(student).map(sub => subjectAvg(student.uid, sub)).filter(v => v != null)) : null
 
+  // ── Nhập theo lớp: sinh viên của học phần đang chọn, cột theo quy chế của môn ──
+  const gridSub = subjects.find(x => x.id === gridSubId) || subjects.find(x => x.id === defaultOfferingId(subjects)) || subjects[0] || null
+  let classGrid = null
+  if (gridSub) {
+    const rows = students.filter(s => !Array.isArray(s.subjectIds) || s.subjectIds.length === 0 || s.subjectIds.includes(gridSub.id))
+    const sQuizzes = quizzes.filter(q => q.subjectId === gridSub.id), sHws = homeworks.filter(x => x.subjectId === gridSub.id)
+    const eff = (rows[0] ? evalOf(rows[0].uid, gridSub) : { eff: { ...policyOf(gridSub), weights: policyOf(gridSub).weights } }).eff
+    const cols = gridColumns({ guided: isGuidedSubject(gridSub), quizzes: sQuizzes, homeworks: sHws, eff })
+    const getValue = (uid, c) => {
+      const ce = cell(uid, gridSub.id)
+      if (c.kind === 'quiz') return effQuiz(uid, gridSub.id, c.key)
+      if (c.kind === 'hw') return hwGrade(uid, gridSub.id, c.key)
+      if (c.kind === 'attData') return c.key === 'score' ? (ce.attData?.score ?? ce.att) : ce.attData?.[c.key]
+      return ce[c.kind]
+    }
+    const setValue = (uid, c, v) => setGrade(uid, gridSub.id, c.kind, c.key, v)
+    classGrid = rows.length === 0
+      ? h('div', { className: 'text-center text-muted py-4 small' }, 'Học phần này chưa có sinh viên trong phạm vi quản lý.')
+      : h(GradeGrid, { students: rows, columns: cols, getValue, setValue,
+          subjectAvg: (uid) => { const r = evalOf(uid, gridSub).result; return { score: r.final ?? r.provisional, final: r.final != null } } })
+  }
+
   // ── Ô nhập điểm tái dùng ──
   const scoreInput = (value, onChange, placeholder = '—') =>
     h('input', { type: 'number', className: 'form-control form-control-sm text-center mx-auto', style: { width: 84 },
@@ -169,18 +195,22 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
 
   return h('div', null,
     h('div', { className: 'd-flex justify-content-between align-items-center flex-wrap gap-2 mb-3' },
-      h('div', { className: 'd-flex align-items-center gap-2' },
-        h('span', { className: 'fw-semibold small text-muted' }, 'Sinh viên:'),
-        h('select', { className: 'form-select form-select-sm', style: { width: 'auto', minWidth: 220 }, value: studentUid ?? '', onChange: e => setStudentUid(e.target.value) },
-          students.map(s => h('option', { key: s.uid, value: s.uid }, `${s.name || s.username}`))
-        )
+      h('div', { className: 'd-flex align-items-center gap-2 flex-wrap' },
+        h('div', { className: 'btn-group btn-group-sm' },
+          [['class', 'people', 'Nhập theo lớp'], ['student', 'person', 'Từng sinh viên']].map(([k, ic, l]) =>
+            h('button', { key: k, className: `btn ${mode === k ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setMode(k) }, h('i', { className: `bi bi-${ic} me-1` }), l))),
+        mode === 'class'
+          ? h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%', minWidth: 200 }, 'aria-label': 'Học phần', value: gridSub?.id ?? '', onChange: e => setGridSubId(Number(e.target.value)) },
+              subjects.map(s => h('option', { key: s.id, value: s.id }, offeringTitle(s))))
+          : h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%', minWidth: 200 }, 'aria-label': 'Sinh viên', value: studentUid ?? '', onChange: e => setStudentUid(e.target.value) },
+              students.map(s => h('option', { key: s.uid, value: s.uid }, `${s.name || s.username}`)))
       ),
       h('div', { className: 'd-flex gap-2' },
         dirty && h('button', { className: 'btn btn-sm btn-success', disabled: saving, onClick: persist },
           saving ? h(window.React.Fragment, null, h('span', { className: 'spinner-border spinner-border-sm me-1' }), 'Đang lưu…')
                  : h(window.React.Fragment, null, h('i', { className: 'bi bi-cloud-upload me-1' }), 'Lưu điểm')
         ),
-        student && h('button', { className: 'btn btn-sm btn-outline-primary', onClick: () => exportStudent(student) },
+        mode === 'student' && student && h('button', { className: 'btn btn-sm btn-outline-primary', onClick: () => exportStudent(student) },
           h('i', { className: 'bi bi-download me-1' }), 'Xuất bảng điểm SV này'
         ),
         h('button', { className: 'btn btn-sm btn-outline-secondary', onClick: exportAll },
@@ -193,7 +223,11 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
       h('i', { className: 'bi bi-exclamation-triangle me-1' }), 'Chế độ demo: điểm chỉnh sửa lưu tạm trên trình duyệt này. Kết nối máy chủ để đồng bộ thật.'
     ),
 
-    student && h('div', { className: 'card border-0 shadow-sm mb-3' },
+    mode === 'class' && gridSub && h('div', { className: 'card border-0 shadow-sm mb-3' },
+      h('div', { className: 'card-body p-2 p-md-3' }, classGrid)),
+    mode === 'class' && !gridSub && h('div', { className: 'text-muted small' }, 'Chưa có học phần nào.'),
+
+    mode === 'student' && student && h('div', { className: 'card border-0 shadow-sm mb-3' },
       h('div', { className: 'card-body d-flex align-items-center justify-content-between flex-wrap gap-2' },
         h('div', null,
           h('div', { className: 'fw-bold fs-5' }, student.name || student.username),
@@ -207,7 +241,7 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
     ),
 
     // ── Bảng điểm theo từng môn ──
-    studentSubjects(student).map(sub => {
+    mode === 'student' && studentSubjects(student).map(sub => {
       const qs  = quizzes.filter(q => q.subjectId === sub.id)
       const hws = homeworks.filter(hw => hw.subjectId === sub.id)
       const ev  = evalOf(student.uid, sub)

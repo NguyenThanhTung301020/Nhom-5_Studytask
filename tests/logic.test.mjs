@@ -1416,3 +1416,168 @@ test('moneyShort: số tiền gọn cho ô hẹp', () => {
   assert.match(moneyShort(850000), /^850\.000 đ$/)
   assert.equal(moneyShort(0), '0 đ')
 })
+
+// ═════════ Việc ngoài kế hoạch tuần 9: nhập điểm cả lớp, đối chiếu xét tốt nghiệp, lọc trang quản trị ═════════
+import { gridColumns, parseCell, parsePaste, pastePlan, nextCell } from '../utils/gradeGrid.js'
+import { finalScoreFromGrades, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, HISTORY_MAX } from '../utils/graduationAudit.js'
+import { matchesText, filterUsers, usersToCSV, filterSubjects, subjectsToCSV, isExpiredUser } from '../utils/adminFilter.js'
+
+describe('bảng nhập điểm cả lớp (gradeGrid)', () => {
+  const eff = (am, extra = {}) => ({ weights: { cc: 10, bt: 20, gk: 0, ck: 70 }, attendance: am, ...extra })
+  test('cột theo quy chế của môn: trắc nghiệm, bài tập, chuyên cần, cuối kỳ', () => {
+    const cols = gridColumns({ quizzes: [{ id: 1, title: 'Q1' }], homeworks: [{ id: 5, title: 'BT1' }], eff: eff({ method: 'score' }) })
+    assert.deepEqual(cols.map(c => [c.kind, c.key]), [['quiz', 1], ['hw', 5], ['attData', 'score'], ['ck', null]])
+  })
+  test('giữa kỳ chỉ hiện khi có tỉ trọng; thực hành chỉ khi bật', () => {
+    const cols = gridColumns({ eff: { ...eff({ method: 'score' }), weights: { cc: 10, bt: 10, gk: 20, ck: 60 }, practice: { enabled: true, practiceCredits: 1 } } })
+    assert.deepEqual(cols.map(c => c.id), ['att.score', 'gk', 'ck', 'th'])
+  })
+  test('chuyên cần theo số buổi / theo số lần vắng', () => {
+    assert.deepEqual(gridColumns({ eff: eff({ method: 'ratio', sessions: 15 }) }).map(c => c.id), ['att.present', 'ck'])
+    assert.equal(gridColumns({ eff: eff({ method: 'ratio', sessions: 15 }) })[0].max, 15)
+    assert.deepEqual(gridColumns({ eff: eff({ method: 'penalty' }) }).map(c => c.id), ['att.unexcused', 'att.excused', 'att.late', 'ck'])
+  })
+  test('môn hướng dẫn chỉ có một cột điểm tổng kết', () => {
+    assert.deepEqual(gridColumns({ guided: true, quizzes: [{ id: 1, title: 'Q' }] }).map(c => c.id), ['ck'])
+  })
+  test('parseCell: dấu phẩy, ô trống, sai kiểu, ngoài khoảng', () => {
+    assert.deepEqual(parseCell('8,5'), { ok: true, empty: false, value: 8.5 })
+    assert.deepEqual(parseCell('  '), { ok: true, empty: true, value: '' })
+    assert.equal(parseCell('abc').ok, false)
+    assert.equal(parseCell('-1').ok, false)
+    assert.equal(parseCell('10.5').ok, false)
+    assert.equal(parseCell('10').ok, true)
+    assert.equal(parseCell('3.5', { max: 15, integer: true }).ok, false)
+    assert.equal(parseCell('16', { max: 15, integer: true }).ok, false)
+  })
+  test('parsePaste: tab/xuống dòng, bỏ dòng trống cuối do Excel', () => {
+    assert.deepEqual(parsePaste('8\t9\r\n7\t6\r\n'), [['8', '9'], ['7', '6']])
+    assert.deepEqual(parsePaste('5'), [['5']])
+  })
+  test('pastePlan: ghi từ ô đang chọn, bỏ ô sai, cắt phần vượt bảng', () => {
+    const cols = [{ max: 10 }, { max: 10 }, { max: 10 }]
+    const r = pastePlan([['8', 'x'], ['7', '6'], ['5', '4']], 0, 1, cols, 2)
+    assert.deepEqual(r.edits, [{ row: 0, col: 1, value: 8 }, { row: 1, col: 1, value: 7 }, { row: 1, col: 2, value: 6 }])
+    assert.deepEqual(r.rejected.map(x => [x.row, x.col]), [[0, 2]])
+    assert.equal(r.clipped, true)
+  })
+  test('nextCell: Enter xuống, Shift+Enter lên, mũi tên, không vượt biên', () => {
+    assert.deepEqual(nextCell({ row: 0, col: 2 }, 'Enter', false, 3, 4), { row: 1, col: 2 })
+    assert.deepEqual(nextCell({ row: 1, col: 2 }, 'Enter', true, 3, 4), { row: 0, col: 2 })
+    assert.equal(nextCell({ row: 2, col: 0 }, 'Enter', false, 3, 4), null)
+    assert.equal(nextCell({ row: 0, col: 0 }, 'ArrowUp', false, 3, 4), null)
+    assert.equal(nextCell({ row: 0, col: 0 }, 'Tab', false, 3, 4), null)
+  })
+})
+
+describe('đối chiếu chương trình khung khi xét tốt nghiệp', () => {
+  const curriculum = { name: 'CNTT', major: 'CNTT', totalCredits: 10, modules: [
+    { id: 1, name: 'Bắt buộc', kind: 'required', courses: [{ code: 'MATH1', name: 'Toán 1', credits: 3 }, { code: 'PROG1', name: 'Lập trình 1', credits: 3 }, { code: 'DB1', name: 'CSDL', credits: 2 }] },
+    { id: 2, name: 'Tự chọn', kind: 'elective', minCredits: 2, courses: [{ code: 'AI1', name: 'AI', credits: 2 }, { code: 'WEB1', name: 'Web', credits: 2 }] },
+  ] }
+  const subs = [{ id: 1, code: 'MATH1', credits: 3 }, { id: 2, code: 'PROG1', credits: 3 }, { id: 3, code: 'DB1', credits: 2 }, { id: 4, code: 'AI1', credits: 2 }]
+  test('chỉ tính môn đạt từ 4,0; thiếu môn bắt buộc và tín chỉ', () => {
+    const passed = passedSubjects(subs, { 1: 8, 2: 3.9, 3: null, 4: 7 })
+    assert.deepEqual(passed.map(s => s.code), ['MATH1', 'AI1'])
+    const a = auditAgainstCurriculum(curriculum, passed)
+    assert.deepEqual(a.missing.map(c => c.code), ['PROG1', 'DB1'])
+    assert.equal(a.earnedCredits, 5)
+    assert.equal(a.shortageCredits, 5)
+    assert.equal(a.ok, false)
+  })
+  test('môn được công nhận/miễn lấy tín chỉ từ chương trình khung và không trùng môn đã đạt', () => {
+    const passed = passedSubjects(subs, { 1: 8, 2: 9, 3: 5, 4: 6 }, [{ code: 'math1' }, { code: 'WEB1' }], curriculum)
+    assert.deepEqual(passed.filter(s => s.waived).map(s => s.code), ['WEB1'])
+    const a = auditAgainstCurriculum(curriculum, passed)
+    assert.equal(a.missing.length, 0)
+    assert.equal(a.ok, true)
+  })
+  test('công nhận môn bắt buộc làm hết thiếu môn đó', () => {
+    const a = auditAgainstCurriculum(curriculum, passedSubjects(subs, { 1: 8, 4: 7 }, [{ code: 'PROG1' }, { code: 'DB1' }], curriculum))
+    assert.deepEqual(a.missing, [])
+    assert.equal(a.earnedCredits, 10)
+  })
+  test('không có chương trình thì không đối chiếu; chọn chương trình theo ngành', () => {
+    assert.equal(auditAgainstCurriculum(null, []), null)
+    const progs = [{ id: 'a', major: 'Kế toán' }, { id: 'b', major: ' cntt ' }]
+    assert.equal(pickProgram(progs, 'CNTT').id, 'b')
+    assert.equal(pickProgram(progs, 'Luật').id, 'a')
+    assert.equal(pickProgram([], 'x'), null)
+  })
+  test('điểm môn từ bảng điểm giáo viên nhập (cc, bt, ck…) và môn hướng dẫn', () => {
+    const sub = { id: 9, code: 'X1', credits: 3 }
+    const policy = { auto: false, weights: { cc: 10, bt: 20, gk: 0, ck: 70 }, dropLowest: 0, attendance: { method: 'score' }, practice: { enabled: false } }
+    const hws = [{ id: 1, subjectId: 9, title: 'a' }]
+    assert.equal(round1(finalScoreFromGrades({ subject: sub, cell: { attData: { score: 10 }, ck: 8, hw: { 1: 9 } }, policy, homeworks: hws })), 8.4)
+    assert.equal(finalScoreFromGrades({ subject: sub, cell: { ck: 8 }, policy, homeworks: hws }), null)   // chưa đủ điểm
+    const guided = { id: 8, code: 'KL', credits: 5 }
+    if (isGuidedSubject(guided)) assert.equal(finalScoreFromGrades({ subject: guided, cell: { ck: 7 } }), 7)
+  })
+})
+
+describe('lịch sử thay đổi phiếu xét tốt nghiệp', () => {
+  const labels = { status: { approved: 'Đủ điều kiện', submitted: 'Đã nộp' }, certs: { english: 'Ngoại ngữ' } }
+  test('liệt kê đúng những gì đổi', () => {
+    const before = { status: 'submitted', credits: 120, gpa: '3.0', certs: { english: false }, review: '' }
+    const after = { ...before, status: 'approved', credits: 125, certs: { english: true }, waived: [{ code: 'A1' }] }
+    assert.deepEqual(diffApp(before, after, labels), ['Trạng thái: Đã nộp → Đủ điều kiện', 'Số TC tích lũy: 120 → 125', 'Chuẩn đầu ra Ngoại ngữ: đã có', 'Môn công nhận/miễn: (không) → A1'])
+  })
+  test('không đổi thì rỗng; giá trị số và chuỗi giống nhau coi là không đổi', () => {
+    assert.deepEqual(diffApp({ credits: 120 }, { credits: '120' }), [])
+  })
+  test('appendHistory: thêm mục, bỏ qua khi không có thay đổi, giới hạn độ dài', () => {
+    const now = new Date('2027-01-02T03:04:05Z')
+    assert.deepEqual(appendHistory([], { by: 'ĐT', changes: ['a'] }, now), [{ at: '2027-01-02T03:04:05.000Z', by: 'ĐT', changes: ['a'] }])
+    assert.deepEqual(appendHistory([{ at: 'x', by: 'y', changes: ['z'] }], { by: 'ĐT', changes: [] }, now), [{ at: 'x', by: 'y', changes: ['z'] }])
+    const long = Array.from({ length: HISTORY_MAX }, (_, i) => ({ at: String(i), by: '', changes: ['c'] }))
+    const out = appendHistory(long, { by: 'ĐT', changes: ['mới'] }, now)
+    assert.equal(out.length, HISTORY_MAX)
+    assert.equal(out.at(-1).changes[0], 'mới')
+    assert.equal(out[0].at, '1')
+  })
+})
+
+describe('tìm kiếm, lọc và xuất CSV trang quản trị (adminFilter)', () => {
+  const users = [
+    { uid: 'a', username: 'sv2601001', name: 'Nguyễn Văn Đạt', role: 'student', subjectIds: [1, 2], phone: '0901' },
+    { uid: 'b', username: 'gvllct01', name: 'Trần Thị Bình', role: 'teacher', subjectIds: [], expiresAt: '2020-01-01' },
+    { uid: 'c', username: 'daotao01', name: 'Phòng Đào Tạo', role: 'training' },
+    { uid: 'd', username: 'admin01', name: 'Admin', role: 'admin', email: 'ad@x.vn' },
+  ]
+  const subs = [{ id: 1, code: 'MATH1', name: 'Toán 1', credits: 3, khoa: 'CNTT', namHoc: '2026-2027', ky: '1' }, { id: 2, code: 'LAW1', name: 'Pháp luật', credits: 2, khoa: 'Luật', namHoc: '2025-2026', ky: '2' }]
+  test('matchesText không phân biệt hoa thường và dấu, đủ mọi từ khóa', () => {
+    assert.equal(matchesText(['Nguyễn Văn Đạt'], 'dat nguyen'), true)
+    assert.equal(matchesText(['Nguyễn Văn Đạt'], 'ĐẠT'), true)
+    assert.equal(matchesText(['Nguyễn Văn Đạt'], 'dat tran'), false)
+    assert.equal(matchesText([null, 'x'], ''), true)
+  })
+  test('lọc người dùng theo từ khóa, vai trò, trạng thái', () => {
+    assert.deepEqual(filterUsers(users, { q: 'dat' }).map(u => u.uid), ['a'])
+    assert.deepEqual(filterUsers(users, { q: 'ad@x' }).map(u => u.uid), ['d'])
+    assert.deepEqual(filterUsers(users, { q: '0901' }).map(u => u.uid), ['a'])
+    assert.deepEqual(filterUsers(users, { role: 'staff' }).map(u => u.uid), ['c'])
+    assert.deepEqual(filterUsers(users, { status: 'expired' }, '2026-12-02').map(u => u.uid), ['b'])
+    assert.deepEqual(filterUsers(users, { status: 'active' }, '2026-12-02').map(u => u.uid), ['a', 'c', 'd'])
+    assert.deepEqual(filterUsers(users, { status: 'unassigned' }).map(u => u.uid), ['b', 'c', 'd'])
+    assert.deepEqual(filterUsers(users, { role: 'student', q: 'tran' }), [])
+  })
+  test('isExpiredUser', () => { assert.equal(isExpiredUser({ expiresAt: '2020-01-01' }, '2026-01-01'), true); assert.equal(isExpiredUser({}, '2026-01-01'), false) })
+  test('CSV người dùng đã lọc: tiêu đề, học phần, không có mật khẩu, chống công thức', () => {
+    const csv = usersToCSV(filterUsers(users, { role: 'student' }), subs, '2026-12-02')
+    const lines = csv.split('\r\n')
+    assert.equal(lines.length, 2)
+    assert.match(lines[0], /^"Họ tên","Tên đăng nhập","Vai trò"/)
+    assert.match(lines[1], /sv2601001/)
+    assert.match(lines[1], /Toán 1; Pháp luật/)
+    assert.doesNotMatch(csv, /password|mật khẩu/i)
+    assert.doesNotMatch(usersToCSV([{ name: '=HYPERLINK("x")', username: 'u', role: 'student' }], [], '2026-12-02').split('\r\n')[1], /^=/)
+  })
+  test('lọc học phần theo khoa, học kỳ, từ khóa; xuất CSV', () => {
+    assert.deepEqual(filterSubjects(subs, { khoa: 'Luật' }).map(s => s.id), [2])
+    assert.deepEqual(filterSubjects(subs, { term: '2026-2027|1' }).map(s => s.id), [1])
+    assert.deepEqual(filterSubjects(subs, { q: 'phap luat' }).map(s => s.id), [2])
+    const csv = subjectsToCSV(subs, { 1: 2 }).split('\r\n')
+    assert.equal(csv.length, 3)
+    assert.match(csv[1], /^"MATH1","Toán 1","3","CNTT","2026-2027","1","","2"$/)
+  })
+})
