@@ -22,8 +22,10 @@ export const todayISO = () => {
 }
 
 // Các môn sinh viên đăng ký (subjectIds trên hồ sơ do Admin/Đào tạo gán)
+// Chỉ học phần đang học mới tính học phí (học phần đã kết thúc/kế hoạch có trong subjectIds của sinh viên đã học xong thì bỏ qua);
+// dữ liệu cũ chưa có trạng thái vẫn tính như trước.
 export const studentSubjects = (student, subjects) =>
-  Array.isArray(student?.subjectIds) ? subjects.filter(s => student.subjectIds.includes(s.id)) : []
+  Array.isArray(student?.subjectIds) ? subjects.filter(s => student.subjectIds.includes(s.id) && (!s.trangThai || s.trangThai === 'dang-hoc')) : []
 
 // Chi tiết học phí từng môn. Môn có practiceCredits (tín chỉ thực hành) tính theo đơn giá thực hành.
 export function tuitionLines(student, subjects, cfg) {

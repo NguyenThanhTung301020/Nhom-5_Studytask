@@ -30,7 +30,8 @@ Script mới `scripts/seed_semester.py` sinh số liệu cho **mọi sinh viên 
 | Học phí (`tuition`) | Tính theo tín chỉ × đơn giá trong `financeConfig`. Phân bố: khoảng 74% nộp đủ (một hoặc hai lần), 14% nộp một phần, 12% chưa nộp kèm thông báo nhắc nợ hoặc quá hạn, khoảng 6% được miễn giảm 25/50/100%. |
 | Lịch sử học tập (`sharedData.grades`, `gradingPolicies`) | *Thêm 02/12/2026.* Mỗi sinh viên có điểm chuyên cần, giữa kỳ, cuối kỳ ở **mọi học phần đã kết thúc của khóa mình**: khóa 2023 có 30 học phần (6 học kỳ), khóa 2024 có 20, khóa 2025 có 10, khóa 2026 chưa có. Mỗi học phần đã kết thúc có quy chế điểm cố định: chuyên cần 10%, giữa kỳ 30%, cuối kỳ 60%. Khoảng 1–2% lượt học dưới 4,0 (chưa đạt). |
 | GPA (`userData.profile.gpa`) | Tính từ bảng điểm, giống trang Bảng điểm: GPA hệ 4 của các môn đã đạt, trọng số tín chỉ. Sinh viên chưa hoàn thành môn nào thì để trống. Chỉ ghi cho sinh viên chưa có GPA. |
-| Xét tốt nghiệp (`graduationApps`) | Áp dụng cho khóa năm cuối 2023-2027; khoảng 86% nộp phiếu. Phiếu có GPA, tín chỉ tích lũy, chứng chỉ, đề tài và kết quả tự kiểm tra. Tín chỉ tích lũy và GPA lấy đúng từ bảng điểm. Phiếu của sinh viên còn nợ môn bị yêu cầu học lại. Phòng Đào tạo đã duyệt khoảng 70% phiếu, chia thành: đủ điều kiện dự xét, cần bổ sung chứng chỉ hoặc học phí, và không đủ (GPA < 2,00). |
+| Khóa đã học xong (`--alumni`, mặc định 200) | *Thêm 02/12/2026.* Khóa liền trước khóa năm cuối (2022-2026), khoảng 200 sinh viên chia 8 lớp 22–28 người, tên đăng nhập `sv22LLSSS`, mật khẩu mặc định như các khóa khác. Khóa này học đủ 37 học phần của khung (116 TC), lùi một năm so với khóa 2023, nên mọi học phần đều đã kết thúc. Khoảng 10% sinh viên nợ một vài môn (điểm dưới 4,0). Hồ sơ ghi "Đã học xong chương trình". |
+| Xét tốt nghiệp (`graduationApps`) | Chỉ khóa đã học xong toàn bộ chương trình nộp phiếu (khoảng 92%), đợt 2 năm 2026 (tháng 12). Khóa 2023-2027 đang học năm 4 nên chưa có phiếu. Tín chỉ tích lũy, GPA lấy đúng từ bảng điểm. Phòng Đào tạo đã duyệt khoảng 75% phiếu, chia thành: đủ điều kiện công nhận tốt nghiệp (116/116 TC, kèm xếp loại); cần bổ sung (nợ môn phải học lại, hoặc thiếu chứng chỉ); không đủ (GPA < 2,00). |
 | Đồ án chuyên ngành | Mỗi sinh viên khóa 2023-2027 có một đề tài riêng, không trùng nhau. Giáo viên hướng dẫn là giáo viên được phân công lớp đó. Có 4 mốc nộp (đăng ký đề tài, tiến độ 1, tiến độ 2, báo cáo cuối) và ngày bảo vệ 22–25/12. Bài nộp "Đăng ký đề tài" ghi tên đề tài. Danh sách đề tài được xuất ra tệp CSV, gắn vào tài liệu của học phần IT405. |
 
 ## 3. An toàn dữ liệu
@@ -75,6 +76,14 @@ Script mới `scripts/seed_semester.py` sinh số liệu cho **mọi sinh viên 
   - **Hồ sơ**: hiện "TC tích lũy" và "TC đang học" thay cho ô "Tín chỉ" cũ; GPA lấy từ bảng điểm;
   - **Xét tốt nghiệp**: phiếu mới tự điền tín chỉ, GPA theo bảng điểm. Có dòng nhắc, chuyển đỏ khi số khai lệch bảng điểm.
 - **Kiểm thử.** `test_seed_semester.py` gọi Node chạy `utils/transcript.js` trên số liệu vừa giả lập. Tín chỉ, GPA của mọi phiếu tốt nghiệp và hồ sơ phải trùng từng số với trang Bảng điểm.
+
+## 5c. Sửa ngày 02/12/2026: xét tốt nghiệp cho khóa đã học xong
+
+Sinh viên xét tốt nghiệp phải là sinh viên đã học xong toàn bộ khóa học, không phải sinh viên đang ở học kỳ cuối. Vì vậy script tạo thêm khóa 2022-2026 đã học xong chương trình và chỉ khóa này có phiếu xét tốt nghiệp. Khóa 2023-2027 chỉ còn đề tài Đồ án chuyên ngành của học kỳ đang học.
+
+Sinh viên đã học xong có `subjectIds` là các học phần đã học (để giáo viên, Phòng Đào tạo thấy trong bảng điểm của từng học phần). Vì vậy `utils/tuition.js` nay **chỉ tính học phí cho học phần đang học**. Học phần đã kết thúc và học phần kế hoạch không phát sinh học phí. Dữ liệu cũ chưa có trạng thái vẫn tính như trước.
+
+`--purge` gỡ cả tài khoản, hồ sơ, lớp và học phần của khóa đã học xong. Kiểm thử đã xác nhận CSDL trở về đúng như trước, kể cả bảng `accounts`.
 
 ## 6. Cách dùng
 

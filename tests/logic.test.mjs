@@ -1732,3 +1732,12 @@ describe('Bảng điểm toàn khóa (utils/transcript.js)', () => {
     assert.equal(x.rows.length, 0)
   })
 })
+
+describe('Học phí chỉ tính học phần đang học', () => {
+  test('sinh viên đã học xong (subjectIds là học phần đã kết thúc) không phát sinh học phí', () => {
+    const subjects = [{ id: 1, credits: 3, trangThai: 'da-ket-thuc' }, { id: 2, credits: 4, trangThai: 'dang-hoc' }, { id: 3, credits: 2 }]
+    const cfg = { pricePerCredit: 100 }
+    assert.deepEqual(tuitionLines({ subjectIds: [1, 2, 3] }, subjects, cfg).map(l => l.subjectId), [2, 3])
+    assert.equal(tuitionLines({ subjectIds: [1] }, subjects, cfg).length, 0)
+  })
+})
