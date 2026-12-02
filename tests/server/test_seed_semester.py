@@ -83,7 +83,7 @@ chk('không có trắc nghiệm nộp sau hạn', all(x['submittedAt'][:10] <= q
 
 tu = {i: x for (c, i), x in after.items() if c == 'tuition'}
 chk('không ghi đè học phí đã có', tu[keep_uid] == {'payments': [{'amount': 1, 'date': '2026-11-12'}], 'discount': 0})
-seeded_tu = [x for x in tu.values() if x.get('seed') == 'semester-v1']
+seeded_tu = [x for u, x in tu.items() if x.get('seed') == 'semester-v1' and u in students]   # khóa đã học xong kiểm riêng ở dưới
 chk('học phí cho các sinh viên còn lại', len(seeded_tu) == len(students) - 1)
 paid_none = sum(1 for x in seeded_tu if not x['payments'])
 chk('có cả người nộp đủ, nộp thiếu và chưa nộp', 0 < paid_none < len(seeded_tu) * 0.3 and any(x.get('notices') and x['payments'] for x in seeded_tu))
@@ -133,7 +133,8 @@ chk('sharedData dưới giới hạn ghi 5 MB', len(json.dumps(sh, ensure_ascii=
 # Đối chiếu với trang web: utils/transcript.js tính tín chỉ tích lũy, GPA từ bảng điểm phải trùng phiếu tốt nghiệp và hồ sơ
 pol = {i: x for (c, i), x in after.items() if c == 'gradingPolicies'}
 payload = {'subjects': sh['subjects'], 'grades': {u: x for u, x in g.items() if u != keep_uid}, 'policies': pol,
-           'quizzes': sh['quizzes'], 'homeworks': sh['homeworks'], 'enrolled': {u: st.get('subjectIds', []) for u, st in {**students, **alum}.items()}}
+           'quizzes': sh['quizzes'], 'homeworks': sh['homeworks'], 'enrolled': {u: st.get('subjectIds', []) for u, st in {**students, **alum}.items()},
+           'cfg': after[('financeConfig', 'current')], 'tuition': {i: x for (c, i), x in after.items() if c == 'tuition'}}
 nd = subprocess.run(['node', os.path.join(HERE, 'transcript_check.mjs')], input=json.dumps(payload, ensure_ascii=False),
                     capture_output=True, text=True, encoding='utf-8')
 web = json.loads(nd.stdout) if nd.returncode == 0 else {}
@@ -148,6 +149,17 @@ chk('khóa đã học xong: đủ điểm mọi học phần; tín chỉ tích l
 nfail = sum(1 for u in alum if web[u]['failed'])
 chk(f'có sinh viên nợ môn ({nfail}/{len(alum)}) nhưng đa số học đủ', 0 < nfail < len(alum) * 0.3)
 chk('phiếu của sinh viên còn nợ môn không được duyệt', all(x['status'] != 'approved' for x in ga if web[x['uid']]['failed']))
+# Công nợ khóa đã học xong (trang Học phí): chỉ phiếu bị từ chối vì nợ học phí, và sinh viên nợ môn (học phí học lại đúng các môn chưa đạt)
+app_of = {x['uid']: x for x in ga}
+debt_rej = {u for u, x in app_of.items() if x['status'] == 'rejected' and 'nợ học phí' in x.get('review', '')}
+tu = {i: x for (c, i), x in after.items() if c == 'tuition'}
+chk(f'có phiếu bị từ chối vì nợ học phí ({len(debt_rej)}), sinh viên đó còn nợ trên trang Học phí', debt_rej and all(web[u]['debt'] > 0 for u in debt_rej))
+chk('khóa đã học xong: còn nợ học phí khi và chỉ khi bị từ chối vì nợ học phí hoặc đang học lại môn chưa đạt',
+    all((web[u]['debt'] > 0) == (u in debt_rej or bool(web[u]['failed'])) for u in alum))
+chk('học phí học lại đúng các môn chưa đạt theo trang Bảng điểm',
+    all(sorted(c['code'] for c in tu.get(u, {}).get('charges', []) if c['kind'] == 'hoc-lai') == sorted(web[u]['failed']) for u in alum))
+chk('phiếu cần bổ sung (không nợ môn) hoặc bị từ chối vì GPA (không nợ môn) không có công nợ',
+    all(web[u]['debt'] == 0 for u, x in app_of.items() if not web[u]['failed'] and u not in debt_rej and x['status'] in ('needsFix', 'rejected')))
 
 r = run(SEM, '--data-dir', d)
 chk('chạy lần hai bị từ chối (đã có dữ liệu)', r.returncode != 0)

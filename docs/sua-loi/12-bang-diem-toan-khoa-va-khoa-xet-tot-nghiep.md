@@ -1,6 +1,6 @@
 # 12 – Bảng điểm toàn khóa nhất quán với xét tốt nghiệp, trang Bảng điểm, khóa đã học xong
 
-Việc ngoài kế hoạch tuần 9 (27/11 – 02/12/2026). Đây là sửa lỗi dữ liệu giả lập học kỳ 1 (`scripts/seed_semester.py`, tài liệu [10-gia-lap-so-lieu-hoc-ky-1](../ngoai-ke-hoach/du-lieu-lop-hoc/10-gia-lap-so-lieu-hoc-ky-1.md)) cùng các lỗi tính toán trên trang web mà dữ liệu đó làm lộ ra. Có ba lỗi, sửa theo thứ tự người dùng phát hiện.
+Việc ngoài kế hoạch tuần 9 (27/11 – 02/12/2026). Đây là sửa lỗi dữ liệu giả lập học kỳ 1 (`scripts/seed_semester.py`, tài liệu [10-gia-lap-so-lieu-hoc-ky-1](../ngoai-ke-hoach/du-lieu-lop-hoc/10-gia-lap-so-lieu-hoc-ky-1.md)) cùng các lỗi tính toán trên trang web mà dữ liệu đó làm lộ ra. Có bốn lỗi, sửa theo thứ tự người dùng phát hiện.
 
 ## 1. Có điểm cuối kỳ trước ngày thi (27/11)
 
@@ -44,6 +44,23 @@ Phiếu xét tốt nghiệp được tạo cho khóa 2023-2027, khóa đang ở 
 - **Gỡ dữ liệu.** `--purge` gỡ cả tài khoản, hồ sơ, lớp và học phần của khóa này.
 - Commit `c7bf508`.
 
+## 4. Công nợ của khóa xét tốt nghiệp không khớp lý do xét (02/12)
+
+### Vấn đề
+Khóa 2022-2026 không có hồ sơ học phí. Kết quả là không sinh viên nào nợ học phí. Phiếu bị từ chối hay cần bổ sung không có liên hệ gì với trang Học phí. Sinh viên nợ môn cũng không có khoản học lại.
+
+### Cách sửa
+- **Quy tắc công nợ của khóa đã học xong:**
+  - Chỉ sinh viên **bị từ chối vì nợ học phí** mới còn nợ học phí kỳ trước. Hiện có 7/200 sinh viên, mỗi người nợ một phần học phí học kỳ 2 năm 2025-2026.
+  - Sinh viên **nợ môn** có công nợ đúng bằng học phí học lại các môn chưa đạt ở học kỳ hiện tại, tính theo đơn giá hiện hành, chưa nộp. Quy tắc này áp dụng cả khi phiếu bị từ chối vì GPA.
+  - Sinh viên **cần bổ sung chứng chỉ** hoặc **bị từ chối vì lý do khác** (không nợ môn) không có công nợ. Sinh viên được duyệt hay chưa được xét cũng vậy.
+- **Lời duyệt phiếu:**
+  - Phiếu nợ môn ghi "Đang học lại … (học phí học lại … đ)".
+  - Phiếu nợ học phí ghi số tiền còn nợ.
+  - Mục tự kiểm "Không còn nợ học phí" khớp với trang Học phí.
+- **`utils/tuition.js`:** hồ sơ `tuition/{uid}` có thêm danh sách `charges`, gồm khoản học lại học phần (`hoc-lai`) và nợ kỳ trước (`no-cu`), được cộng vào học phí phải nộp. Trang Học phí hiện mỗi khoản một dòng, kèm nhãn "Học lại" / "Nợ kỳ trước". Trang Tài chính, Tổng quan và Xét tốt nghiệp dùng chung hàm này nên cùng một số. Ghi nhận thanh toán vẫn gộp vào hồ sơ, nên các khoản này không mất.
+- Sinh viên không có khoản nào: bảng học phí ghi "Học kỳ này bạn không có khoản học phí nào".
+
 ## Kiểm thử
 - `npm run test:logic`: 259 đạt. Thêm kiểm thử cho `utils/transcript.js` (lấy lần học cao nhất, GPA, môn chưa đạt, nhóm học kỳ) và cho học phí chỉ tính môn đang học.
 - `tests/server/test_seed_semester.py` đạt hết. Các ca mới:
@@ -53,6 +70,11 @@ Phiếu xét tốt nghiệp được tạo cho khóa 2023-2027, khóa đang ở 
   - chỉ khóa đã học xong có phiếu, phiếu được duyệt phải đủ tín chỉ;
   - **gọi Node chạy `utils/transcript.js`**: tín chỉ và GPA của mọi phiếu và hồ sơ phải trùng từng số với trang Bảng điểm;
   - `--purge` trả CSDL về đúng như trước, kể cả bảng `accounts`.
+- Công nợ (mục 4), đối chiếu bằng `utils/tuition.js` của trang web:
+  - còn nợ khi và chỉ khi bị từ chối vì nợ học phí hoặc đang học lại;
+  - khoản học lại trùng đúng các môn chưa đạt trên trang Bảng điểm;
+  - phiếu cần bổ sung hoặc bị từ chối vì lý do khác (không nợ môn) không có công nợ.
+- `npm run test:logic`: thêm ca kiểm thử cho khoản `charges`.
 - CI: job `server-tests` cài thêm Node để chạy bước đối chiếu trên.
 - `npm run lint` 0 lỗi; `npm run build` thành công.
 - Giao diện cục bộ:
@@ -68,6 +90,7 @@ Phiếu xét tốt nghiệp được tạo cho khóa 2023-2027, khóa đang ở 
 - **Giao diện:** cần gộp PR rồi chạy `deploy.sh`. Trước khi cài bản web mới, trang Học phí còn tính học phí cả học phần đã học của khóa 2022-2026.
 
 ## Giới hạn
-- Môn chưa đạt ở học kỳ trước chưa có lần học lại trong số liệu giả lập.
+- Môn chưa đạt mới có khoản học phí học lại. Sinh viên chưa được xếp vào lớp học phần đang mở, nên chưa có điểm học lại, và trang Bảng điểm chưa tính các môn này vào "TC đang học".
+- Nợ học phí kỳ trước được tính theo đơn giá hiện hành.
 - Học phần đã kết thúc chỉ có ba điểm thành phần (chuyên cần, giữa kỳ, cuối kỳ), không có từng bài tập.
 - Tài khoản demo `student` không có khóa, không có môn, nên không có bảng điểm.

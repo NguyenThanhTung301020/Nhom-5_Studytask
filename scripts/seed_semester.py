@@ -613,9 +613,13 @@ def simulate(api, P):
             if earned[uid][1] is not None:
                 gpa[uid] = earned[uid][1]
             alumni_topics[uid] = pool.pop()
-            app = grad_doc(api, P, uid, u, earned[uid], None, alumni_topics[uid])
+            # Công nợ: chỉ sinh viên nợ môn (học phí các học phần đang học lại) và sinh viên bị từ chối vì nợ học phí kỳ trước
+            retake = retake_charges(al['offerings'], earned[uid][2], price, pprice)
+            app, old = grad_doc(api, P, uid, u, earned[uid], retake, alumni_topics[uid])
             if app:
                 grad[uid] = app
+            if retake or old:
+                tuition[uid] = alumni_tuition_doc(P, u, retake, old, due, app)
     return dict(alumni_topics=alumni_topics, grades=grades, results=results, subs=subs, events=events, tuition=tuition, grad=grad, gpa=gpa,
                 topics=topics, advisors=advisors, finals=finals, earned=earned)
 
@@ -713,33 +717,79 @@ def tuition_doc(seed, uid, u, total, due, as_of, semester):
     return doc
 
 
+def vnd(n):
+    return f'{int(n):,}'.replace(',', '.')
+
+
+def retake_charges(offerings, failed, price, pprice):
+    """Học phí học lại các học phần chưa đạt (đăng ký học lại ở học kỳ hiện tại), tính theo đơn giá hiện hành."""
+    out, seen = [], set()
+    for o in offerings:
+        if not price or o.get('code') not in failed or o['code'] in seen:
+            continue
+        seen.add(o['code'])
+        cr = int(o.get('credits') or 0)
+        pr = min(cr, int(o.get('practiceCredits') or 0))
+        out.append({'kind': 'hoc-lai', 'code': o['code'], 'name': o.get('name', ''), 'credits': cr, 'theory': cr - pr, 'practice': pr,
+                    'amount': (cr - pr) * price + pr * pprice, 'note': 'Đăng ký học lại học phần chưa đạt'})
+    return out
+
+
+def alumni_tuition_doc(P, u, retake, old, due, app):
+    """Học phí của sinh viên đã học xong: chưa nộp khoản nào, toàn bộ là công nợ."""
+    sem = P['fin'].get('semester', '')
+    notices = []
+    if retake and due and due - timedelta(days=14) <= P['as_of']:
+        notices.append({'at': iso(due - timedelta(days=14)),
+                        'message': f"Nhắc nộp học phí học lại {sem}: {u.get('name', '')} đăng ký học lại "
+                                   f"{', '.join(c['code'] for c in retake)}, còn nợ {vnd(sum(c['amount'] for c in retake))} đ. "
+                                   f"Hạn nộp: {due.strftime('%d/%m/%Y')}."})
+    if old:
+        notices.append({'at': ((app or {}).get('reviewedAt') or iso(P['as_of']))[:10],
+                        'message': f"Thông báo công nợ: {u.get('name', '')} còn nợ {old['name'][0].lower() + old['name'][1:]} "
+                                   f"{vnd(old['amount'])} đ, nên phiếu xét tốt nghiệp đợt này bị từ chối. "
+                                   'Nộp tại Phòng Tài chính hoặc chuyển khoản.'})
+    doc = {'payments': [], 'discount': 0, 'charges': retake + ([old] if old else []), 'studentName': u.get('name', ''),
+           'username': u.get('username', ''), 'seed': TAG}
+    if notices:
+        doc['notices'] = notices
+    return doc
+
+
 def grad_rank(g):
     return 'Xuất sắc' if g >= 3.6 else 'Giỏi' if g >= 3.2 else 'Khá' if g >= 2.5 else 'Trung bình'
 
 
-def grad_doc(api, P, uid, u, earned, tdoc, topic):
+def grad_doc(api, P, uid, u, earned, retake, topic):
     """Phiếu xét tốt nghiệp của sinh viên đã học xong chương trình: tín chỉ tích lũy và GPA lấy đúng từ bảng điểm
-    (như trang Bảng điểm). Nợ môn, thiếu chứng chỉ, GPA < 2,00 thì chưa đủ điều kiện."""
+    (như trang Bảng điểm). Nợ môn, thiếu chứng chỉ, GPA < 2,00 thì chưa đủ điều kiện; một số sinh viên đủ mọi điều kiện khác
+    nhưng còn nợ học phí học kỳ cuối nên bị từ chối. Trả về (phiếu, khoản nợ kỳ trước hoặc None)."""
     seed, as_of = P['seed'], P['as_of']
     r = stable_rng(seed, 'totnghiep', uid)
     if r.random() > 0.92:
-        return None                                          # ~8% chưa nộp phiếu
+        return None, None                                    # ~8% chưa nộp phiếu
     credits, gpa, failed = earned
     if gpa is None:
-        return None
+        return None, None
     g = float(gpa)
     certs = {'english': r.random() < 0.72, 'it': r.random() < 0.88, 'gdqp': r.random() < 0.98, 'gdtc': r.random() < 0.98}
     certs = {k: v for k, v in certs.items() if v}
-    debt = None
-    if tdoc is not None:
-        total = 0
-        for s in (P['by_id'][i] for i in (u.get('subjectIds') or []) if i in P['cur_ids']):
-            total += int(s.get('credits') or 0) * int(P['fin'].get('pricePerCredit') or 0)
-        debt = max(0, total - tdoc.get('discount', 0) - sum(p['amount'] for p in tdoc['payments']))
+    price = int(P['fin'].get('pricePerCredit') or 0)
+    retake_amt = sum(c['amount'] for c in retake)
+    old = None
+    rd = stable_rng(seed, 'nocu', uid)                       # dãy ngẫu nhiên riêng: không làm đổi các phiếu đã có
+    if price and rd.random() < 0.12:                         # ~12% còn nợ học phí học kỳ cuối (chỉ giữ khi đủ mọi điều kiện khác)
+        offs = P['alumni']['offerings']
+        last = max(((o.get('namHoc') or ''), int(o.get('ky') or 0)) for o in offs)
+        cr = sum(int(o.get('credits') or 0) for o in offs if ((o.get('namHoc') or ''), int(o.get('ky') or 0)) == last)
+        amt = round(cr * price * rd.choice([0.3, 0.5, 0.6, 1.0]) / 100000) * 100000
+        if amt:
+            old = {'kind': 'no-cu', 'name': f'Học phí học kỳ {last[1]} năm học {last[0]}', 'amount': amt,
+                   'note': f'Chuyển từ học kỳ {last[1]} năm học {last[0]}'}
     req = P['required']
     self_check = [{'label': 'GPA tích lũy ≥ 2.00', 'ok': g >= 2.0},
                   {'label': f'Tích lũy đủ {req} tín chỉ theo CTĐT', 'ok': credits >= req if req else None},
-                  {'label': 'Không còn nợ học phí', 'ok': None if debt is None else debt == 0},
+                  {'label': 'Không còn nợ học phí', 'ok': None},
                   {'label': 'Chuẩn đầu ra ngoại ngữ', 'ok': 'english' in certs},
                   {'label': 'Chuẩn đầu ra tin học', 'ok': 'it' in certs},
                   {'label': 'Chứng chỉ Giáo dục quốc phòng – an ninh', 'ok': 'gdqp' in certs},
@@ -750,16 +800,23 @@ def grad_doc(api, P, uid, u, earned, tdoc, topic):
     missing = [lbl for k, lbl in (('english', 'chuẩn đầu ra ngoại ngữ'), ('it', 'chuẩn đầu ra tin học'),
                                    ('gdqp', 'chứng chỉ GDQP–AN'), ('gdtc', 'chứng chỉ GDTC')) if k not in certs]
     reviewed = r.random() < 0.75
+    sem = P['fin'].get('semester') or 'học kỳ này'
+    relearn = (f"Đang học lại {', '.join(c['code'] for c in retake)} ở {sem} (học phí học lại {vnd(retake_amt)} đ)"
+               if retake else 'Đăng ký học lại các học phần này')
+    if not (reviewed and g >= 2.0 and not failed and not missing):
+        old = None                                           # nợ học phí kỳ trước chỉ có ở phiếu bị từ chối vì học phí
     if reviewed:
         if g < 2.0:
-            status, review = 'rejected', f'GPA tích lũy {gpa} dưới 2.00 nên chưa đủ điều kiện tốt nghiệp. Đăng ký học cải thiện ở học kỳ 2.'
+            status, review = 'rejected', (f'GPA tích lũy {gpa} dưới 2.00 nên chưa đủ điều kiện tốt nghiệp. '
+                                          + (f'{relearn}; đăng ký học cải thiện thêm ở học kỳ 2.' if failed else 'Đăng ký học cải thiện ở học kỳ 2.'))
         elif failed:
             status, review = 'needsFix', (f"Còn nợ học phần {', '.join(failed)} (điểm dưới 4,0), tích lũy {credits}/{req} tín chỉ. "
-                                          'Đăng ký học lại ở học kỳ 2 năm học này và nộp lại phiếu khi có điểm đạt.')
+                                          f'{relearn}; nộp lại phiếu khi có điểm đạt.')
         elif missing:
             status, review = 'needsFix', 'Bổ sung ' + ', '.join(missing) + ' trước ngày 15/12/2026 để được xét trong đợt.'
-        elif debt:
-            status, review = 'needsFix', f'Hoàn thành học phí (còn nợ {debt:,} đ) trước khi xét.'.replace(',', '.')
+        elif old:
+            status, review = 'rejected', (f"Còn nợ {old['name'][0].lower() + old['name'][1:]}: {vnd(old['amount'])} đ nên chưa được xét "
+                                          'tốt nghiệp đợt này. Hoàn thành học phí tại Phòng Tài chính rồi nộp phiếu ở đợt xét sau.')
         else:
             status, review = 'approved', (f'Đủ điều kiện công nhận tốt nghiệp: tích lũy {credits}/{req} tín chỉ, GPA {gpa}, '
                                           f'xếp loại {grad_rank(g)}. Dự kiến trao bằng cuối tháng 12/2026.')
@@ -771,7 +828,9 @@ def grad_doc(api, P, uid, u, earned, tdoc, topic):
     if reviewed:
         rv = min(as_of, sub_day + timedelta(days=r.randint(2, 9)))
         doc.update({'review': review, 'reviewedBy': 'Phòng Đào tạo', 'reviewedAt': f'{iso(rv)}T09:{r.randint(0, 59):02d}:00.000Z'})
-    return doc
+    if price:
+        next(x for x in self_check if x['label'] == 'Không còn nợ học phí')['ok'] = not (retake_amt or old)
+    return doc, old
 
 
 def topics_csv(P, S):
@@ -1015,6 +1074,9 @@ def summarize(P, S, size=None):
               f"tín chỉ tích lũy {min(e[0] for e in ea)}–{max(e[0] for e in ea)}, {sum(1 for e in ea if e[2])} sinh viên còn nợ môn")
     st = Counter()
     for uid, d in S['tuition'].items():
+        if d.get('charges'):
+            st['học lại (chưa nộp)' if any(c['kind'] == 'hoc-lai' for c in d['charges']) else 'nợ kỳ trước'] += 1
+            continue
         paid = sum(p['amount'] for p in d['payments'])
         st['nộp đủ' if not d.get('notices') else 'nộp một phần' if paid else 'chưa nộp'] += 1
     print('Học phí: ' + ', '.join(f'{k} {v}' for k, v in st.items() if v) + f"; miễn giảm {sum(1 for d in S['tuition'].values() if d['discount'])}")

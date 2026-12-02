@@ -1740,4 +1740,16 @@ describe('Học phí chỉ tính học phần đang học', () => {
     assert.deepEqual(tuitionLines({ subjectIds: [1, 2, 3] }, subjects, cfg).map(l => l.subjectId), [2, 3])
     assert.equal(tuitionLines({ subjectIds: [1] }, subjects, cfg).length, 0)
   })
+  test('khoản học lại và nợ kỳ trước (charges) cộng vào học phí phải nộp, không có thì không nợ', () => {
+    const subjects = [{ id: 1, credits: 3, trangThai: 'da-ket-thuc' }]
+    const cfg = { pricePerCredit: 100, dueDate: '2026-12-30' }
+    const st = { subjectIds: [1] }
+    assert.equal(tuitionSummary(st, subjects, cfg, {}, '2026-12-02').status, 'none')
+    const acc = { charges: [{ kind: 'hoc-lai', code: 'IT104', name: 'CTDL', credits: 3, theory: 3, practice: 0, amount: 300 },
+                            { kind: 'no-cu', name: 'Học phí HK2', amount: 500 }, { kind: 'no-cu', amount: 0 }], payments: [{ amount: 200 }] }
+    const s = tuitionSummary(st, subjects, cfg, acc, '2026-12-02')
+    assert.deepEqual(s.lines.map(l => [l.kind, l.code, l.amount]), [['hoc-lai', 'IT104', 300], ['no-cu', '', 500]])
+    assert.equal(s.credits, 3); assert.equal(s.total, 800); assert.equal(s.debt, 600); assert.equal(s.status, 'partial')
+    assert.equal(tuitionSummary(st, subjects, {}, acc, '2026-12-02').status, 'partial')   // chưa đặt đơn giá vẫn hiện khoản nợ đã ghi
+  })
 })

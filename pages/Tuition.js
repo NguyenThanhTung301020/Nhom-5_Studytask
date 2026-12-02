@@ -2,7 +2,7 @@
 //   Sinh viên: xem học phí tự tính theo tín chỉ, lịch sử nộp, thông báo, nhắc đến hạn
 //   Phòng Tài chính / Admin: cấu hình đơn giá tín chỉ + hạn nộp, ghi nhận thanh toán, miễn giảm, gửi thông báo công nợ
 import { getDocument, setDocument, listDocuments, errorText } from '../utils/store.js'
-import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder, formatVND, STATUS_INFO, todayISO } from '../utils/tuition.js'
+import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder, formatVND, STATUS_INFO, todayISO, CHARGE_LABEL } from '../utils/tuition.js'
 import { toCSV } from '../utils/sanitize.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
@@ -75,9 +75,12 @@ function StudentTuition({ user, subjects }) {
             h('table', { className: 'table table-sm align-middle mb-0' },
               h('thead', null, h('tr', null, ['Mã', 'Môn học', 'TC LT', 'TC TH', 'Thành tiền'].map((t, i) => h('th', { key: t, className: `small text-muted${i >= 2 ? ' text-end' : ''}` }, t)))),
               h('tbody', null,
-                sum.lines.length === 0 && h('tr', null, h('td', { colSpan: 5, className: 'text-muted small text-center py-3' }, 'Bạn chưa được gán môn học nào.')),
-                sum.lines.map(l => h('tr', { key: l.subjectId },
-                  h('td', { className: 'small' }, l.code), h('td', { className: 'small' }, l.name),
+                sum.lines.length === 0 && h('tr', null, h('td', { colSpan: 5, className: 'text-muted small text-center py-3' }, (user.subjectIds || []).length ? 'Học kỳ này bạn không có khoản học phí nào.' : 'Bạn chưa được gán môn học nào.')),
+                sum.lines.map(l => h('tr', { key: l.subjectId ?? l.key },
+                  h('td', { className: 'small' }, l.code),
+                  h('td', { className: 'small' }, l.name,
+                    l.kind && h('span', { className: `badge ms-1 ${l.kind === 'no-cu' ? 'bg-danger' : 'bg-warning text-dark'}` }, CHARGE_LABEL[l.kind] || 'Khoản khác'),
+                    l.note && h('div', { className: 'text-muted' }, l.note)),
                   h('td', { className: 'small text-end' }, l.theory), h('td', { className: 'small text-end' }, l.practice),
                   h('td', { className: 'small text-end fw-semibold' }, formatVND(l.amount))))
               ),
@@ -89,7 +92,8 @@ function StudentTuition({ user, subjects }) {
           h('div', { className: 'card-body small text-muted pt-2' },
             `Đơn giá: ${formatVND(cfg.pricePerCredit)}/tín chỉ lý thuyết`,
             Number(cfg.practicePricePerCredit) > 0 && ` · ${formatVND(cfg.practicePricePerCredit)}/tín chỉ thực hành`,
-            '. Học phí tự tính từ các môn bạn đăng ký.')
+            '. Học phí tự tính từ các môn bạn đăng ký',
+            sum.lines.some(l => l.kind) ? ', cộng các khoản học lại / nợ kỳ trước do Phòng Tài chính ghi.' : '.')
         )
       ),
       h('div', { className: 'col-12 col-lg-5 d-flex flex-column gap-3' },

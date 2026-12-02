@@ -39,9 +39,20 @@ export function tuitionLines(student, subjects, cfg) {
   })
 }
 
-// account: tuition/{uid} = { payments:[{amount,date,note}], discount, notices:[{at,message}] }
+// Khoản thu ngoài các môn đang học, Phòng Tài chính ghi sẵn số tiền vào tuition/{uid}.charges:
+//   { kind: 'hoc-lai', code, name, credits, theory, practice, amount }  – học lại học phần chưa đạt
+//   { kind: 'no-cu', name, amount, note }                               – học phí kỳ trước còn nợ
+export const CHARGE_LABEL = { 'hoc-lai': 'Học lại', 'no-cu': 'Nợ kỳ trước' }
+export const chargeLines = (account) => (Array.isArray(account?.charges) ? account.charges : [])
+  .filter(c => c && Number(c.amount) > 0)
+  .map((c, i) => ({ subjectId: null, key: `charge-${i}`, kind: c.kind || 'khac', code: c.code || '', name: c.name || 'Khoản thu khác',
+                    credits: Number(c.credits) || 0, theory: Number(c.theory) || 0, practice: Number(c.practice) || 0,
+                    amount: Number(c.amount) || 0, note: c.note || '' }))
+
+// account: tuition/{uid} = { payments:[{amount,date,note}], discount, notices:[{at,message}], charges:[…] }
 export function tuitionSummary(student, subjects, cfg, account = {}, today = todayISO()) {
-  const lines    = tuitionLines(student, subjects, cfg)
+  const extra    = chargeLines(account)
+  const lines    = [...tuitionLines(student, subjects, cfg), ...extra]
   const credits  = lines.reduce((s, l) => s + l.credits, 0)
   const gross    = lines.reduce((s, l) => s + l.amount, 0)
   const discount = Math.max(0, Number(account.discount) || 0)
@@ -49,7 +60,7 @@ export function tuitionSummary(student, subjects, cfg, account = {}, today = tod
   const paid     = (account.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0)
   const debt     = Math.max(0, total - paid)
   const daysLeft = cfg?.dueDate ? daysBetween(today, cfg.dueDate) : null
-  const status   = !cfg?.pricePerCredit ? 'unset'
+  const status   = !cfg?.pricePerCredit && !extra.length ? 'unset'
                  : total === 0           ? 'none'
                  : debt === 0            ? 'paid'
                  : daysLeft != null && daysLeft < 0 ? 'overdue'
