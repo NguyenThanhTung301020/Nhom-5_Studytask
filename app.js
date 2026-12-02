@@ -311,6 +311,17 @@ function App() {
     return () => { alive = false }
   }, [user?.uid, user?.role])
 
+  // ── Phiếu xét tốt nghiệp của sinh viên (để nhắc việc Phòng Đào tạo yêu cầu bổ sung trên chuông thông báo) ──
+  const [gradApp, setGradApp] = useState(null)
+  useEffect(() => {
+    if (!user || user.role !== 'student') { setGradApp(null); return }
+    let alive = true
+    getDocument('graduationApps', user.uid || user.id)
+      .then(a => { if (alive) setGradApp(a || null) })
+      .catch(e => console.warn('[Xét tốt nghiệp]', e.message))
+    return () => { alive = false }
+  }, [user?.uid, user?.role, page])
+
   // ── Thông báo: deadline sắp tới/quá hạn, lịch thi, thông báo giáo viên, học phí ──
   const notifications = useMemo(() => {
     if (!user) return []
@@ -352,8 +363,14 @@ function App() {
       ;(tuitionInfo.acc.notices || []).slice(-3).forEach((n, i) => list.push({ id: `fee-notice-${n.at}-${i}-${(n.message || '').length}`, page: 'tuition',
         icon: 'envelope-paper-fill', color: '#e67e22', title: 'Phòng Tài chính thông báo', desc: n.message, sort: -1.5 }))
     }
+    if (gradApp && user.role === 'student') {
+      if (gradApp.status === 'needsFix') list.push({ id: `grad-fix-${gradApp.reviewedAt || ''}`, page: 'graduation', icon: 'mortarboard-fill', color: '#f6c23e',
+        title: 'Phiếu xét tốt nghiệp cần bổ sung', desc: gradApp.review || 'Phòng Đào tạo yêu cầu bổ sung thông tin.', sort: -2.5 })
+      ;(gradApp.notices || []).slice(-3).forEach((n, i) => list.push({ id: `grad-notice-${n.at}-${i}-${(n.message || '').length}`, page: 'graduation',
+        icon: 'envelope-paper-fill', color: '#6f42c1', title: 'Phòng Đào tạo nhắc: xét tốt nghiệp', desc: n.message, sort: -2.4 }))
+    }
     return list.sort((a, b) => a.sort - b.sort)
-  }, [user, myDeadlines, myExams, mySubjects, subjects, tuitionInfo])
+  }, [user, myDeadlines, myExams, mySubjects, subjects, tuitionInfo, gradApp])
 
   const unreadNotif = notifications.filter(n => !notifSeen.includes(n.id)).length
   const markNotifSeen = useCallback(() => {
@@ -644,7 +661,7 @@ function App() {
         page === 'tuition'    && ['student', 'finance', 'admin'].includes(user.role) && h(Tuition, { user, allUsers, subjects }),
         page === 'grading'    && h(GradingPolicy, { user, subjects: mySubjects, quizzes: myQuizzes, homeworks }),
         page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
-        page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects }),
+        page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects, onNavigate: navigate }),
         page === 'theses'     && h(Theses, { user }),
         page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
         page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),

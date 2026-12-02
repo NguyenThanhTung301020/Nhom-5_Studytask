@@ -220,6 +220,15 @@ export const oldDataPreview = (before) => api('GET', '/admin/old-data?before=' +
 export const oldDataExport  = (before) => api('GET', '/admin/old-data?export=1&before=' + enc(before))
 export const oldDataPurge   = (before, expect) => api('POST', '/admin/old-data/purge', { before, expect })
 
+// ── Sinh viên tải file minh chứng xét tốt nghiệp (PDF/ảnh, tối đa 3 MB) → { url, name, size } ──
+export const uploadGraduationFile = async (file) => {
+  const res = await fetch('/api/upload?purpose=graduation&filename=' + enc(file.name), { method: 'POST', credentials: 'same-origin', body: file })
+  let data = null
+  try { data = await res.json() } catch { /* không phải JSON */ }
+  if (!res.ok) throw new Error(data?.error?.message || (res.status === 413 ? 'File quá nặng (tối đa 3 MB). Hãy gửi đường link.' : `Tải file lỗi (${res.status})`))
+  return data
+}
+
 // ── Tải file lên server (giáo viên / admin) → { url, name, size } ──
 export const uploadFile = async (file, hwId) => {
   const res = await fetch('/api/upload?filename=' + enc(file.name) + (hwId != null ? '&hw=' + enc(String(hwId)) : ''), {

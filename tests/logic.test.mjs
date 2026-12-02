@@ -1520,7 +1520,7 @@ describe('lịch sử thay đổi phiếu xét tốt nghiệp', () => {
   test('liệt kê đúng những gì đổi', () => {
     const before = { status: 'submitted', credits: 120, gpa: '3.0', certs: { english: false }, review: '' }
     const after = { ...before, status: 'approved', credits: 125, certs: { english: true }, waived: [{ code: 'A1' }] }
-    assert.deepEqual(diffApp(before, after, labels), ['Trạng thái: Đã nộp → Đủ điều kiện', 'Số TC tích lũy: 120 → 125', 'Chuẩn đầu ra Ngoại ngữ: đã có', 'Môn công nhận/miễn: (không) → A1'])
+    assert.deepEqual(diffApp(before, after, labels), ['Trạng thái: Đã nộp → Đủ điều kiện', 'Số TC tích lũy: 120 → 125', 'Chuẩn đầu ra Ngoại ngữ: đã có', 'Môn công nhận / điểm đối chiếu: (không) → A1'])
   })
   test('không đổi thì rỗng; giá trị số và chuỗi giống nhau coi là không đổi', () => {
     assert.deepEqual(diffApp({ credits: 120 }, { credits: '120' }), [])
@@ -1579,5 +1579,109 @@ describe('tìm kiếm, lọc và xuất CSV trang quản trị (adminFilter)', (
     const csv = subjectsToCSV(subs, { 1: 2 }).split('\r\n')
     assert.equal(csv.length, 3)
     assert.match(csv[1], /^"MATH1","Toán 1","3","CNTT","2026-2027","1","","2"$/)
+  })
+})
+
+import { courseRows, setCourseOverride, studentTodo, isEvidenceUrl, isGradFile, NOTICE_TEMPLATES } from '../utils/graduationAudit.js'
+import { GRAD_CERTS } from '../utils/constants.js'
+
+// ═════════ Bản 2: điểm đối chiếu, việc cần bổ sung của sinh viên, minh chứng là file ═════════
+
+describe('đối chiếu điểm từng môn khi xét tốt nghiệp (bản 2)', () => {
+  const curriculum = { totalCredits: 8, modules: [
+    { id: 1, name: 'Bắt buộc', kind: 'required', courses: [{ code: 'MATH1', name: 'Toán 1', credits: 3 }, { code: 'PROG1', name: 'Lập trình 1', credits: 3 }, { code: 'DB1', name: 'CSDL', credits: 2 }] },
+  ] }
+  const subs = [{ id: 1, code: 'MATH1', credits: 3 }, { id: 2, code: 'PROG1', credits: 3 }]
+  test('điểm đối chiếu thay cho điểm bảng điểm: cao thì đạt, thấp thì chưa đạt', () => {
+    const lowInGrades = passedSubjects(subs, { 1: 3, 2: 8 }, [{ code: 'MATH1', score: 6.5 }], curriculum)
+    assert.deepEqual(lowInGrades.map(s => s.code).sort(), ['MATH1', 'PROG1'])
+    const downgraded = passedSubjects(subs, { 1: 9, 2: 8 }, [{ code: 'MATH1', score: 3 }], curriculum)
+    assert.deepEqual(downgraded.map(s => s.code), ['PROG1'])
+  })
+  test('điểm đối chiếu làm hết thiếu môn bắt buộc', () => {
+    const a = auditAgainstCurriculum(curriculum, passedSubjects(subs, { 1: 8 }, [{ code: 'PROG1', score: 5 }, { code: 'DB1', score: 7 }], curriculum))
+    assert.deepEqual(a.missing, [])
+    assert.equal(a.earnedCredits, 8)
+    assert.equal(a.ok, true)
+  })
+  test('courseRows: nguồn điểm, đạt hay chưa, lấy điểm cao nhất khi một mã mở nhiều lần', () => {
+    const rows = courseRows(curriculum, [...subs, { id: 3, code: 'MATH1' }], { 1: 3.5, 2: 4, 3: 7 }, [{ code: 'DB1' }])
+    const by = Object.fromEntries(rows.map(r => [r.code, r]))
+    assert.equal(by.MATH1.grade, 7)
+    assert.equal(by.MATH1.passed, true)
+    assert.equal(by.MATH1.source, 'bangdiem')
+    assert.equal(by.PROG1.passed, true)
+    assert.equal(by.DB1.source, 'mien')
+    assert.equal(by.DB1.passed, true)
+    const none = courseRows(curriculum, subs, {}, [{ code: 'PROG1', score: 2 }]).find(r => r.code === 'PROG1')
+    assert.equal(none.passed, false)
+    assert.equal(none.source, 'doichieu')
+  })
+  test('setCourseOverride: nhập điểm, miễn, bỏ, điểm sai thì giữ nguyên', () => {
+    const c = { code: 'MATH1', name: 'Toán 1', credits: 3 }
+    let w = setCourseOverride([], c, { score: '7,5' })
+    assert.deepEqual(w, [{ code: 'MATH1', name: 'Toán 1', credits: 3, score: 7.5 }])
+    w = setCourseOverride(w, c, { score: '9' })
+    assert.equal(w.length, 1)
+    assert.equal(w[0].score, 9)
+    assert.deepEqual(setCourseOverride(w, c, { score: 'abc' }), w)
+    assert.deepEqual(setCourseOverride(w, c, { score: '11' }), w)
+    assert.deepEqual(setCourseOverride(w, c, { waive: true }), [{ code: 'MATH1', name: 'Toán 1', credits: 3 }])
+    assert.deepEqual(setCourseOverride(w, c, { score: '' }), [])
+    assert.deepEqual(setCourseOverride(w, c, { clear: true }), [])
+  })
+  test('diffApp ghi cả điểm đối chiếu', () => {
+    const d = diffApp({ waived: [] }, { waived: [{ code: 'math1', score: 7.5 }] })
+    assert.deepEqual(d, ['Môn công nhận / điểm đối chiếu: (không) → MATH1=7.5'])
+  })
+})
+
+describe('khối việc cần bổ sung của sinh viên (studentTodo)', () => {
+  const full = { name: 'A', studentId: '1', className: 'L1', round: 'Đợt 1', credits: 120, gpa: '3.0', certs: { english: true, it: true, gdqp: true, gdtc: true },
+    certEvidence: { english: 'https://x.vn/a', it: 'https://x.vn/b', gdqp: '/uploads/graduation/0123456789abcdef_gdqp.pdf', gdtc: 'https://x.vn/d' } }
+  const keys = (t) => t.map(x => x.key)
+  test('phiếu đủ thì không còn việc nào', () => {
+    assert.deepEqual(studentTodo(full, null, { requiredCredits: 120, debt: 0 }, GRAD_CERTS), [])
+  })
+  test('thiếu thông tin, GPA thấp, thiếu tín chỉ, nợ học phí', () => {
+    const t = studentTodo({ ...full, className: '', gpa: '1.5', credits: 100 }, null, { requiredCredits: 120, debt: 500000 }, GRAD_CERTS)
+    assert.deepEqual(keys(t).sort(), ['credits-short', 'debt', 'fields', 'gpa-low'])
+    assert.equal(t.find(x => x.key === 'credits-short').title.includes('20 tín chỉ'), true)
+    assert.equal(t.find(x => x.key === 'debt').fix.page, 'tuition')
+    assert.equal(t.find(x => x.key === 'gpa-low').fix.kind, 'contact')
+  })
+  test('chuẩn đầu ra: chưa có thì cảnh báo, có mà chưa minh chứng thì nhắc đính kèm', () => {
+    const t = studentTodo({ ...full, certs: { english: false, it: true, gdqp: true, gdtc: true }, certEvidence: { ...full.certEvidence, it: '', english: '' } }, null, {}, GRAD_CERTS)
+    assert.deepEqual(keys(t).sort(), ['cert-english', 'ev-it'])
+    assert.equal(t.find(x => x.key === 'cert-english').fix.certKey, 'english')
+  })
+  test('phiếu bị yêu cầu bổ sung hiện ý kiến của Phòng Đào tạo', () => {
+    const t = studentTodo(full, { status: 'needsFix', review: 'Thiếu chứng chỉ ngoại ngữ' }, {}, GRAD_CERTS)
+    assert.equal(t[0].key, 'review')
+    assert.equal(t[0].detail, 'Thiếu chứng chỉ ngoại ngữ')
+    assert.deepEqual(studentTodo(full, { status: 'approved', review: 'ok' }, {}, GRAD_CERTS), [])
+  })
+  test('chưa khai số tín chỉ hoặc GPA', () => {
+    assert.deepEqual(keys(studentTodo({ ...full, credits: '', gpa: '' }, null, {}, GRAD_CERTS)).sort(), ['credits-empty', 'gpa-empty'])
+  })
+})
+
+describe('minh chứng xét tốt nghiệp: link hoặc file đã tải lên', () => {
+  test('isGradFile chỉ nhận đúng đường dẫn thư mục graduation', () => {
+    assert.equal(isGradFile('/uploads/graduation/0123456789abcdef_toeic.pdf'), true)
+    assert.equal(isGradFile('/uploads/submissions/0123456789abcdef_toeic.pdf'), false)
+    assert.equal(isGradFile('/uploads/graduation/../x.pdf'), false)
+    assert.equal(isGradFile('javascript:alert(1)'), false)
+    assert.equal(isGradFile(''), false)
+  })
+  test('isEvidenceUrl nhận http(s) và file đã tải lên, từ chối còn lại', () => {
+    assert.equal(isEvidenceUrl('https://x.vn/a'), true)
+    assert.equal(isEvidenceUrl('/uploads/graduation/0123456789abcdef_a.png'), true)
+    for (const bad of ['javascript:alert(1)', 'data:text/html,x', '//x.vn/a', 'x.vn', 'ftp://x.vn', null]) assert.equal(isEvidenceUrl(bad), false, String(bad))
+  })
+  test('mẫu nhắc sinh viên có nội dung và không trùng khóa', () => {
+    assert.ok(NOTICE_TEMPLATES.length >= 3)
+    assert.equal(new Set(NOTICE_TEMPLATES.map(t => t.key)).size, NOTICE_TEMPLATES.length)
+    assert.ok(NOTICE_TEMPLATES.every(t => t.text.length > 20 && t.text.length <= 600))
   })
 })

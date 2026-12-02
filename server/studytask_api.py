@@ -33,6 +33,9 @@ STAFF = ('admin', 'teacher', 'training')
 MAX_SUBMIT = 15 * 1024 * 1024
 SUBMIT_DEFAULT = ['pdf', 'doc', 'docx', 'txt', 'zip', 'jpg', 'jpeg', 'png']          # khi giáo viên chưa chọn định dạng
 SUBMIT_EXTS = UPLOAD_EXTS - {'mp4', 'mp3'}
+GRAD_EXTS = {'pdf', 'jpg', 'jpeg', 'png'}       # minh chứng xét tốt nghiệp sinh viên tải lên: file nhẹ, đúng định dạng
+MAX_GRAD_FILE = 3 * 1024 * 1024
+GRAD_FILES_MAX = 10                              # số file minh chứng tối đa mỗi sinh viên
 MAGIC = {'pdf': (b'%PDF',), 'docx': (b'PK',), 'xlsx': (b'PK',), 'pptx': (b'PK',), 'zip': (b'PK',), 'rar': (b'Rar!',), '7z': (b'7z\xbc\xaf',),
          'png': (b'\x89PNG',), 'jpg': (b'\xff\xd8',), 'jpeg': (b'\xff\xd8',), 'gif': (b'GIF8',), 'webp': (b'RIFF',),
          'doc': (b'\xd0\xcf\x11\xe0',), 'xls': (b'\xd0\xcf\x11\xe0',), 'ppt': (b'\xd0\xcf\x11\xe0',)}
@@ -415,12 +418,35 @@ def valid_evidence(value):
 GRAD_CERT_KEYS = ('english', 'it', 'gdqp', 'gdtc')      # khớp GRAD_CERTS trong utils/constants.js
 
 
-def valid_cert_evidence(value):
-    """Minh chứng theo từng chuẩn đầu ra của phiếu xét tốt nghiệp: {khóa chuẩn: link http(s)}; giao diện đưa vào href."""
+GRAD_FILE_URL = re.compile(r'/uploads/graduation/([0-9a-f]{16}_[A-Za-z0-9._-]{1,70}\.[a-z0-9]{1,5})')
+
+
+def _grad_file_ok(url, owner_uid):
+    """Đường dẫn file minh chứng do chính sinh viên này tải lên qua /api/upload?purpose=graduation (không dùng file của người khác)."""
+    m = GRAD_FILE_URL.fullmatch(url)
+    if not m:
+        return False
+    r = db().execute("SELECT uid FROM submission_files WHERE stored=? AND hw='graduation'", (m.group(1),)).fetchone()
+    return bool(r) and (owner_uid is None or r[0] == owner_uid)
+
+
+def valid_cert_evidence(value, owner_uid=None):
+    """Minh chứng theo từng chuẩn đầu ra của phiếu xét tốt nghiệp: {khóa chuẩn: link http(s) | file đã tải lên của sinh viên}; giao diện đưa vào href."""
     if value in (None, {}):
         return True
     return (isinstance(value, dict) and set(value) <= set(GRAD_CERT_KEYS) and len(json.dumps(value)) <= 4000
-            and all(isinstance(v, str) and len(v) <= 500 and valid_evidence(v) for v in value.values()))
+            and all(isinstance(v, str) and len(v) <= 500 and (valid_evidence(v) or _grad_file_ok(v.strip(), owner_uid)) for v in value.values()))
+
+
+def valid_grad_notices(value):
+    """Nhắc sinh viên do Đào tạo/Admin gửi: tối đa 50 mục {at, by, message, link?}; link là http(s)."""
+    if value is None:
+        return True
+    return (isinstance(value, list) and len(value) <= 50 and all(
+        isinstance(x, dict) and set(x) <= {'at', 'by', 'message', 'link'} and isinstance(x.get('at'), str) and isinstance(x.get('by', ''), str)
+        and isinstance(x.get('message'), str) and 0 < len(x['message'].strip()) <= 600
+        and (not x.get('link') or (isinstance(x['link'], str) and len(x['link']) <= 500 and valid_evidence(x['link'])))
+        for x in value))
 
 
 def valid_grad_history(value):
@@ -434,13 +460,14 @@ def valid_grad_history(value):
 
 
 def valid_grad_waived(value):
-    """Môn Đào tạo công nhận / miễn khi đối chiếu chương trình khung: tối đa 200 mục {code, name?, credits?, note?}."""
+    """Môn Đào tạo công nhận / nhập điểm đối chiếu khi xét tốt nghiệp: tối đa 200 mục {code, name?, credits?, note?, score?}."""
     if value is None:
         return True
     return (isinstance(value, list) and len(value) <= 200 and all(
-        isinstance(x, dict) and set(x) <= {'code', 'name', 'credits', 'note'} and isinstance(x.get('code'), str) and 0 < len(x['code']) <= 40
+        isinstance(x, dict) and set(x) <= {'code', 'name', 'credits', 'note', 'score'} and isinstance(x.get('code'), str) and 0 < len(x['code']) <= 40
         and all(isinstance(x.get(k, ''), str) and len(x.get(k, '')) <= 200 for k in ('name', 'note'))
         and (x.get('credits') is None or (is_number(x['credits']) and 0 <= x['credits'] <= 50))
+        and (x.get('score') is None or (is_number(x['score']) and 0 <= x['score'] <= 10))
         for x in value))
 
 
@@ -791,21 +818,22 @@ def can(op, col, id_, user, old=None, new=None):
     if col == 'graduationApps':
         if op == 'read': return owner or role in ('admin', 'training')
         mgr = role in ('admin', 'training')
-        rev = {'review', 'reviewedBy', 'reviewedAt', 'history', 'waived'}     # chỉ Đào tạo/Admin được ghi
+        rev = {'review', 'reviewedBy', 'reviewedAt', 'history', 'waived', 'notices'}     # chỉ Đào tạo/Admin được ghi
         if op == 'create':
             return (role == 'student' and owner and new.get('status') == 'submitted' and not (set(new) & rev)
-                    and valid_evidence(new.get('evidence')) and valid_cert_evidence(new.get('certEvidence')))
+                    and valid_evidence(new.get('evidence')) and valid_cert_evidence(new.get('certEvidence'), id_))
         if op == 'update':
             # R5 review PR9 lần 2: Đào tạo/Admin trước đây ghi được evidence = 'javascript:…' vì nhánh này trả True trước
             # khi kiểm tra link. Chỉ kiểm tra khi link đổi, để phiếu cũ có link sai vẫn duyệt được (duyệt không đụng tới link).
             if mgr:
                 return ((old.get('evidence') == new.get('evidence') or valid_evidence(new.get('evidence')))
-                        and (old.get('certEvidence') == new.get('certEvidence') or valid_cert_evidence(new.get('certEvidence')))
+                        and (old.get('certEvidence') == new.get('certEvidence') or valid_cert_evidence(new.get('certEvidence'), id_))
+                        and (old.get('notices') == new.get('notices') or valid_grad_notices(new.get('notices')))
                         and (old.get('history') == new.get('history') or valid_grad_history(new.get('history')))
                         and (old.get('waived') == new.get('waived') or valid_grad_waived(new.get('waived'))))
             changed = {k for k in set(old) | set(new) if old.get(k) != new.get(k)}
             return (owner and old.get('status') in ('submitted', 'needsFix') and new.get('status') == 'submitted' and not (changed & rev)
-                    and valid_evidence(new.get('evidence')) and valid_cert_evidence(new.get('certEvidence')))
+                    and valid_evidence(new.get('evidence')) and valid_cert_evidence(new.get('certEvidence'), id_))
         return mgr or (owner and old and old.get('status') == 'submitted')
     if col in ('quizKeys', 'quizResults', 'quizArchive', 'quizBank', 'examKeys', 'examSessions'):
         return False   # V3: khóa đáp án và kết quả chỉ đi qua /api/quiz/*, không đọc/ghi trực tiếp qua /api/doc
@@ -2401,16 +2429,17 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
-        # ── tải bài nộp về: chỉ người nộp và nhân viên (nginx chuyển /uploads/submissions/* về đây) ──
-        if len(p) == 3 and p[:2] == ['files', 'submissions'] and method == 'GET':
+        # ── tải bài nộp về: chỉ người nộp và nhân viên (nginx chuyển /uploads/submissions/* về đây); minh chứng xét tốt nghiệp: chỉ người nộp, Đào tạo, Admin ──
+        if len(p) == 3 and p[:1] == ['files'] and p[1] in ('submissions', 'graduation') and method == 'GET':
             u = self.need_user()
             stored = p[2]
             if not SUBMISSION_NAME.fullmatch(stored):
                 raise ApiError(404, 'not-found', 'Không tìm thấy.')
             owner = db().execute('SELECT uid FROM submission_files WHERE stored=?', (stored,)).fetchone()
-            if role_of(u) not in STAFF and not (owner and owner[0] == u['uid']):
+            who = ('admin', 'training') if p[1] == 'graduation' else STAFF
+            if role_of(u) not in who and not (owner and owner[0] == u['uid']):
                 raise ApiError(403, 'permission-denied', 'Bạn không có quyền xem bài nộp này.')
-            path = os.path.join(UPLOAD_DIR, 'submissions', stored)
+            path = os.path.join(UPLOAD_DIR, p[1], stored)
             if not os.path.isfile(path):
                 raise ApiError(404, 'not-found', 'Không tìm thấy.')
             with open(path, 'rb') as f:
@@ -2435,7 +2464,16 @@ class Handler(BaseHTTPRequestHandler):
             ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
             hw_id = (q.get('hw') or [''])[0]
             sub_dir, limit = '', MAX_UPLOAD
-            if hw_id:      # sinh viên nộp bài: chỉ nhận đúng định dạng giáo viên đã chọn
+            grad = (q.get('purpose') or [''])[0] == 'graduation'
+            if grad:       # minh chứng xét tốt nghiệp: chỉ sinh viên, file nhẹ, đúng định dạng
+                if role != 'student':
+                    raise ApiError(403, 'permission-denied', 'Chỉ sinh viên tải minh chứng xét tốt nghiệp.')
+                if ext not in GRAD_EXTS:
+                    raise ApiError(400, 'bad-file-type', 'Minh chứng chỉ nhận file: ' + ', '.join('.' + x for x in sorted(GRAD_EXTS)) + '. Với file nặng hơn, hãy gửi đường link.')
+                if db().execute("SELECT COUNT(*) FROM submission_files WHERE uid=? AND hw='graduation'", (u['uid'],)).fetchone()[0] >= GRAD_FILES_MAX:
+                    raise ApiError(400, 'too-many', f'Mỗi sinh viên tải tối đa {GRAD_FILES_MAX} file minh chứng.')
+                sub_dir, limit, hw_id = 'graduation', MAX_GRAD_FILE, 'graduation'
+            elif hw_id:      # sinh viên nộp bài: chỉ nhận đúng định dạng giáo viên đã chọn
                 if role != 'student':
                     raise ApiError(403, 'permission-denied', 'Chỉ sinh viên nộp bài bằng cách này.')
                 hw = next((h for h in (doc_get('sharedData', 'global') or {}).get('homeworks', []) if str(h.get('id')) == hw_id), None)
@@ -2457,7 +2495,7 @@ class Handler(BaseHTTPRequestHandler):
             if not data:
                 raise ApiError(400, 'empty', 'File rỗng.')
             sig = MAGIC.get(ext)
-            if hw_id and sig and not data.startswith(sig):
+            if (hw_id or grad) and sig and not data.startswith(sig):
                 raise ApiError(400, 'bad-file-content', f'Nội dung file không đúng định dạng .{ext}.')
             stem = re.sub(r'[^A-Za-z0-9._-]+', '_', name.rsplit('.', 1)[0])[:60] or 'file'
             stored = f'{secrets.token_hex(8)}_{stem}.{ext}'
