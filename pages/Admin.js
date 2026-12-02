@@ -8,6 +8,7 @@ import { todayISO } from '../utils/tuition.js'
 import { classCatalog, semesterLabel, termChoices, defaultTermSel, groupOfferings, groupTitle, inTerm } from '../utils/scope.js'
 import UserAvatar from '../components/UserAvatar.js'
 import OldDataPanel from '../components/OldDataPanel.js'
+import ClassImportModal from '../components/ClassImportModal.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -238,6 +239,7 @@ function UserList({ subjects, onUpdateSubjects }) {
 export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubjects, allUsers = [], quizzes = [], fetchActivities,
                                 schedule = [], exams = [], materials = [], displayYears, onDisplayYears }) {
   const [activeTab, setActiveTab] = useState('accounts')
+  const [importing, setImporting] = useState(false)   // [D3] mục 14: nhập danh sách lớp (trước đây nằm ở trang Hồ sơ SV-GV, Admin không còn trang đó)
 
   // Thống kê hệ thống: tải lại danh sách người dùng và nhật ký hoạt động từ máy chủ mỗi lần mở tab (không dùng bản nhớ tạm 5 phút của app)
   const [live, setLive] = useState({ users: null, activities: null, at: null, loading: false })
@@ -331,8 +333,13 @@ export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubj
           h('i', { className: 'bi bi-person-badge me-2', style: { color: 'var(--primary)' } }),
           'Quản lý tài khoản người dùng'
         ),
-        h('small', { className: 'text-muted' }, 'Thêm, sửa, đặt lại mật khẩu, xóa tài khoản & tài khoản quá hạn')
+        h('small', { className: 'text-muted' }, 'Thêm, sửa, đặt lại mật khẩu, xóa tài khoản & tài khoản quá hạn'),
+        h('div', { className: 'mt-2' },
+          h('button', { className: 'btn btn-sm btn-outline-secondary', onClick: () => setImporting(true) },
+            h('i', { className: 'bi bi-file-earmark-arrow-up me-1' }), 'Nhập danh sách lớp')
+        )
       ),
+      importing && h(ClassImportModal, { onClose: () => setImporting(false) }),
       h('div', { className: 'card-body px-4 pb-4 pt-2' },
         h(AccountManager, { subjects })
       )

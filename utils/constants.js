@@ -266,7 +266,7 @@ export const NAV_ITEMS = [
   { key: 'tuition',    icon: 'cash-coin',           label: 'Học phí',     roles: ['admin','student','finance'] },
   { key: 'grading',    icon: 'percent',             label: 'Quy chế điểm', roles: ['admin','teacher','student','training'] },
   { key: 'curriculum', icon: 'diagram-3',           label: 'Chương trình ĐT', roles: ['admin','training'] },
-  { key: 'directory',  icon: 'person-vcard',        label: 'Hồ sơ SV-GV', roles: ['admin','teacher','training','finance'] },
+  { key: 'directory',  icon: 'person-vcard',        label: 'Hồ sơ sinh viên', roles: ['teacher','training','finance'] },
   { key: 'reports',    icon: 'clipboard-data',      label: 'Quản lý lớp học', roles: ['admin','teacher'] },
   { key: 'contact',    icon: 'envelope',            label: 'Liên hệ',     roles: ['admin','teacher','student','training','finance'] },
   { key: 'admin',      icon: 'gear-wide-connected', label: 'Quản trị',    roles: ['admin'] },
