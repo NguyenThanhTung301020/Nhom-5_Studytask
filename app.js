@@ -646,7 +646,7 @@ function App() {
         page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
         page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects }),
         page === 'theses'     && h(Theses, { user }),
-        page === 'directory'  && ['admin', 'teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
+        page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
         page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),
         page === 'admin'      && user.role === 'admin' && h(Admin, { subjects, deadlines, homeworks: homeworksView, onUpdateUserSubjects: handleUpdateUserSubjects, allUsers, quizzes, fetchActivities, schedule, exams, materials, displayYears, onDisplayYears: setDisplayYears }),
       )

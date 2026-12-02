@@ -23,7 +23,7 @@ Tài khoản Phòng Đào tạo và Phòng Tài chính do Admin tạo ở **Qu�
 | Học phí (`tuition`) | xem, nhận nhắc nợ | – | – | **đơn giá, thu, thông báo** | có |
 | Xét tốt nghiệp (`graduation`) | **nộp phiếu** | – | **duyệt** | – | duyệt |
 | Công bố khóa luận (`theses`) | xem | xem | **đăng, sửa, gỡ** | xem | có |
-| Hồ sơ SV-GV (`directory`) | – | SV môn mình | tất cả | tất cả | tất cả |
+| Hồ sơ sinh viên (`directory`) | – | SV lớp học phần mình dạy (kèm email, SĐT) | tất cả | tất cả | – (đã có Bảng quản trị; nhập danh sách lớp nằm ở tab Quản lý tài khoản) |
 
 ## 3. Dữ liệu và Security Rules
 

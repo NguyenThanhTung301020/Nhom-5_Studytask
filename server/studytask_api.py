@@ -1820,6 +1820,31 @@ class Handler(BaseHTTPRequestHandler):
                 doc_put('user', u['uid'], prof)
                 return self.send(200, {'ok': True})
 
+        # ── Hồ sơ SV-GV: thông tin liên hệ của sinh viên (email, số điện thoại, mã số…) ──
+        # userData và contact_email chỉ chủ tài khoản và Admin đọc được qua /api/doc, nên giáo viên không thấy email của sinh viên.
+        # Điểm cuối này trả đúng các trường liên hệ cho đúng phạm vi: giáo viên chỉ nhận sinh viên thuộc lớp học phần mình dạy
+        # (teaches_student), Admin/Đào tạo/Tài chính nhận mọi sinh viên. Không trả mật khẩu, ghi chú, GPA hay dữ liệu học tập.
+        if p == ['directory'] and method == 'GET':
+            u = self.need_user()
+            role = role_of(u)
+            if role not in ('admin', 'teacher', 'training', 'finance'):
+                raise ApiError(403, 'permission-denied', 'Bạn không có quyền xem hồ sơ sinh viên.')
+            verified = dict(db().execute('SELECT uid, email FROM contact_email').fetchall())
+            contacts = {}
+            for uid, raw in db().execute("SELECT id, data FROM docs WHERE col='user'").fetchall():
+                acct = json.loads(raw)
+                if acct.get('role') != 'student':
+                    continue
+                if role == 'teacher' and not teaches_student(u['uid'], uid):
+                    continue
+                prof = (doc_get('userData', uid) or {}).get('profile') or {}
+                row = {'email': prof.get('email') or verified.get(uid) or '',
+                       'phone': prof.get('phone') or acct.get('phone') or '',
+                       'studentId': prof.get('studentId') or '', 'faculty': prof.get('faculty') or '',
+                       'major': prof.get('major') or ''}
+                contacts[uid] = {k: str(v) for k, v in row.items() if v}
+            return self.send(200, {'contacts': contacts})
+
         # ── hỗ trợ trực tuyến (chat) ──
         if p[:1] == ['chat']:
             u = self.need_user()

@@ -156,6 +156,13 @@ export const getAllUsers = () => fetchAllUsers().catch((e) => {
   return []
 })
 
+// Thông tin liên hệ của sinh viên (email, số điện thoại, mã số, khoa, ngành) cho trang Hồ sơ SV-GV.
+// Máy chủ tự giới hạn theo vai trò: giáo viên chỉ nhận sinh viên lớp mình dạy. Trả { [uid]: { email, phone, … } }.
+export const fetchStudentContacts = async () => {
+  if (!_ready) return {}
+  return (await api('GET', '/directory')).contacts || {}
+}
+
 // Hồ sơ học vụ (mã số, khoa, lớp, học kỳ, GPA…) do Admin cấp; sinh viên/giáo viên chỉ tự sửa email và số điện thoại
 export const adminGetProfile = async (targetUid) => {
   if (!_ready) return {}
