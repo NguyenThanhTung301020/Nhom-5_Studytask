@@ -51,6 +51,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # test_seed_semester đối chiếu số liệu giả lập với utils/transcript.js (trang Bảng điểm) bằng Node
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Chuyển tài khoản email → tên đăng nhập
         run: python3 tests/server/test_migrate.py
       - name: Tài khoản, email cá nhân, quên mật khẩu, ảnh đại diện, chat realtime

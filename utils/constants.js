@@ -258,6 +258,7 @@ export const NAV_ITEMS = [
   { key: 'statistics', icon: 'bar-chart',           label: 'Thống kê',  roles: ['admin','teacher','student'] },
   { key: 'library',    icon: 'journal-bookmark',    label: 'Thư viện',  roles: ['admin','teacher','student'] },
   { key: 'quiz',        icon: 'patch-question',      label: 'Trắc nghiệm', roles: ['admin','teacher','student'] },
+  { key: 'transcript', icon: 'card-checklist',      label: 'Bảng điểm',   roles: ['student'] },
   { key: 'tools',      icon: 'tools',               label: 'Tiện ích',    roles: ['admin','teacher','student'] },
   { key: 'news',       icon: 'newspaper',           label: 'Tin tức',     roles: ['admin','teacher','student','training','finance'] },
   { key: 'forms',      icon: 'file-earmark-ruled',  label: 'Biểu mẫu',    roles: ['admin','teacher','student','training','finance'] },
@@ -274,7 +275,7 @@ export const NAV_ITEMS = [
 
 // Nhóm điều hướng cho sidebar dọc – mỗi nhóm có thể mở/thu độc lập
 export const NAV_GROUPS = [
-  { id: 'hoctap',    title: 'Học tập',           icon: 'mortarboard-fill', keys: ['dashboard', 'subjects', 'schedule', 'calendar', 'deadlines', 'quiz'] },
+  { id: 'hoctap',    title: 'Học tập',           icon: 'mortarboard-fill', keys: ['dashboard', 'subjects', 'schedule', 'calendar', 'deadlines', 'quiz', 'transcript'] },
   { id: 'tainguyen', title: 'Theo dõi & Tài nguyên', icon: 'collection-fill', keys: ['statistics', 'library', 'tools'] },
   { id: 'daotao',    title: 'Đào tạo & Tài chính', icon: 'building',       keys: ['grading', 'curriculum', 'tuition', 'graduation', 'theses'] },
   { id: 'nhatruong', title: 'Nhà trường',        icon: 'bank',             keys: ['news', 'forms'] },

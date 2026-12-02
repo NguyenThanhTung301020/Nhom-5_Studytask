@@ -61,7 +61,7 @@ g = sh['grades']
 chk('không ghi đè điểm đã có', g[keep_uid] == {'1': {'gk': 9}})
 missing = [(u, s) for u, x in students.items() if u != keep_uid for s in x.get('subjectIds', []) if s in cur and str(s) not in g.get(u, {})]
 chk('mọi sinh viên có cột điểm ở mọi môn đang học', not missing)
-nonguided = [(u, s) for u in g if u != keep_uid for s, c in g[u].items() if cur[int(s)].get('kieuHoc') != 'huong-dan']
+nonguided = [(u, s) for u in g if u != keep_uid for s, c in g[u].items() if int(s) in cur and cur[int(s)].get('kieuHoc') != 'huong-dan']
 chk('môn thường có chuyên cần, giữa kỳ, bài tập', all(('att' in g[u][s] or 'attData' in g[u][s]) and 'gk' in g[u][s] and g[u][s].get('hw') for u, s in nonguided))
 chk('đa số có điểm cuối kỳ (thi 21–29/12)', sum('ck' in g[u][s] for u, s in nonguided) / len(nonguided) > 0.95)
 chk('mọi điểm trong thang 0–10', all(0 <= v <= 10 for u in g for c in g[u].values() for k, v in c.items() if k in ('att', 'gk', 'ck'))
@@ -98,10 +98,37 @@ mat = [m for m in sh['materials'] if m.get('seed') == 'semester-v1']
 chk('danh sách đề tài gắn vào tài liệu môn đồ án', mat and all(m['subjectId'] in {s['id'] for s in guided} for m in mat))
 
 ud = {i: x for (c, i), x in after.items() if c == 'userData'}
-chk('GPA ghi vào hồ sơ sinh viên', all(ud[u]['profile'].get('gpa') for u in students if ('userData', u) in after))
+past = {}
+for x in sh['subjects']:
+    if x.get('trangThai') == 'da-ket-thuc' and x.get('khoa'):
+        past.setdefault(x['khoa'], []).append(x)
+chk('mọi sinh viên có điểm mọi học phần đã kết thúc của khóa mình',
+    all(str(x['id']) in g[u] and 'ck' in g[u][str(x['id'])] for u, st in students.items() if u != keep_uid for x in past.get(st.get('cohort'), [])))
+chk('không ghi điểm học phần của khóa khác',
+    all(not (cur.get(int(k)) is None and int(k) not in {x['id'] for x in past.get(students[u].get('cohort'), [])}) for u in g if u != keep_uid for k in g[u]))
+chk('GPA ghi vào hồ sơ mọi sinh viên đã có học phần kết thúc',
+    all(ud.get(u, {}).get('profile', {}).get('gpa') for u, st in students.items() if u != keep_uid and past.get(st.get('cohort'))))
 act = {i: x for (c, i), x in after.items() if c == 'activities'}
 chk('nhật ký nộp bài/xem tài liệu hợp lệ với máy chủ', act and all(api.valid_activity_event(e) and e['type'] != 'quiz' for x in act.values() for e in x['events']))
 chk('sharedData dưới giới hạn ghi 5 MB', len(json.dumps(sh, ensure_ascii=False).encode()) < 5 * 1024 * 1024)
+
+# Đối chiếu với trang web: utils/transcript.js tính tín chỉ tích lũy, GPA từ bảng điểm phải trùng phiếu tốt nghiệp và hồ sơ
+pol = {i: x for (c, i), x in after.items() if c == 'gradingPolicies'}
+payload = {'subjects': sh['subjects'], 'grades': {u: x for u, x in g.items() if u != keep_uid}, 'policies': pol,
+           'quizzes': sh['quizzes'], 'homeworks': sh['homeworks'], 'enrolled': {u: st.get('subjectIds', []) for u, st in students.items()}}
+nd = subprocess.run(['node', os.path.join(HERE, 'transcript_check.mjs')], input=json.dumps(payload, ensure_ascii=False),
+                    capture_output=True, text=True, encoding='utf-8')
+web = json.loads(nd.stdout) if nd.returncode == 0 else {}
+if nd.returncode:
+    print(nd.stderr[-1500:])
+chk(f'phiếu tốt nghiệp ({len(ga)}): tín chỉ, GPA trùng trang Bảng điểm',
+    web and all(web[x['uid']]['earned'] == x['credits'] and web[x['uid']]['gpa'] == x['gpa'] for x in ga))
+chk('GPA trong hồ sơ trùng trang Bảng điểm',
+    web and all(ud[u]['profile'].get('gpa') == web[u]['gpa'] for u in web if ('userData', u) in after and web[u]['gpa']))
+chk('khóa năm cuối: mọi học phần đã kết thúc đều có điểm; tín chỉ tích lũy = tín chỉ có điểm trừ môn chưa đạt',
+    all(web[x['uid']]['graded'] >= sum(int(y.get('credits') or 0) for y in past[final])
+        and web[x['uid']]['earned'] + web[x['uid']]['failedCredits'] == web[x['uid']]['graded'] for x in ga))
+chk('phiếu của sinh viên còn nợ môn không được duyệt', all(x['status'] != 'approved' for x in ga if web[x['uid']]['failed']))
 
 r = run(SEM, '--data-dir', d)
 chk('chạy lần hai bị từ chối (đã có dữ liệu)', r.returncode != 0)
@@ -113,7 +140,7 @@ chk('--replace ra đúng số liệu cũ (cùng hạt giống)', r.returncode ==
 
 r = run(SEM, '--data-dir', d, '--replace', '--as-of', '2026-12-31', '--ck-as-of', '2026-12-22')
 pa = snapshot(d)[('sharedData', 'global')]
-cells = [(cur[int(s)], c) for u, x in pa['grades'].items() if u != keep_uid for s, c in x.items()]
+cells = [(cur[int(s)], c) for u, x in pa['grades'].items() if u != keep_uid for s, c in x.items() if int(s) in cur]
 exam = {}
 for e in pa['exams']:
     if e.get('subjectId') in cur:
@@ -129,7 +156,7 @@ r = run(SEM, '--data-dir', d, '--as-of', '2026-11-26', '--replace')
 mid = snapshot(d)[('sharedData', 'global')]
 mg = [c for u, x in mid['grades'].items() if u != keep_uid for c in x.values() if 'hw' in c]
 chk('--as-of 26/11: chưa có điểm cuối kỳ, deadline tháng 12 còn mở',
-    r.returncode == 0 and not any('ck' in c for u, x in mid['grades'].items() if u != keep_uid for c in x.values())
+    r.returncode == 0 and not any('ck' in c for u, x in mid['grades'].items() if u != keep_uid for s, c in x.items() if int(s) in cur)
     and all(x['status'] == 'pending' for x in mid['deadlines'] if x.get('seed') == 'semester-v1' and x['dueDate'] > '2026-11-26'))
 
 r = run(SEM, '--data-dir', d, '--purge')

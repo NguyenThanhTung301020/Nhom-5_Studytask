@@ -1,0 +1,103 @@
+// pages/Transcript.js – Bảng điểm toàn khóa của sinh viên: mỗi học phần một dòng (học phần | điểm), nhóm theo học kỳ.
+// Chỉ hiện điểm tổng kết học phần (thang 10 và điểm chữ); điểm thành phần xem ở trang Môn học.
+// useTranscript dùng chung cho trang Hồ sơ và Xét tốt nghiệp để số tín chỉ tích lũy, GPA ở mọi nơi trùng nhau.
+import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
+import { listDocuments } from '../utils/store.js'
+import { load } from '../utils/helpers.js'
+import { buildTranscript } from '../utils/transcript.js'
+import { pickProgram } from '../utils/graduationAudit.js'
+
+const { useState, useEffect, useMemo, createElement: h } = window.React
+
+// Tải điểm của chính sinh viên (máy chủ chỉ trả phần grades của người đang đăng nhập) và quy chế điểm → bảng điểm
+export function useTranscript(user, subjects = [], enrolledIds = []) {
+  const [data, setData] = useState(null)       // { cells, policies, columns, quizzes, homeworks, subjects }
+  const [error, setError] = useState(null)
+  const uid = user?.uid || user?.id
+  useEffect(() => {
+    if (!uid) return
+    let alive = true
+    ;(async () => {
+      try {
+        const fb = isFirebaseReady()
+        const shared = fb ? ((await loadSharedData()) || {}) : { grades: load('st_grades', {}) }
+        const [ps, cs] = await Promise.all([listDocuments('gradingPolicies').catch(() => []), listDocuments('gradingColumns').catch(() => [])])
+        if (alive) setData({ cells: shared.grades?.[uid] || {}, quizzes: shared.quizzes || [], homeworks: shared.homeworks || [],
+          subjects: shared.subjects?.length ? shared.subjects : null,
+          policies: Object.fromEntries(ps.map(p => [String(p.id), p])), columns: Object.fromEntries(cs.map(c => [String(c.id), c])) })
+      } catch (e) { if (alive) setError(e?.message || String(e)) }
+    })()
+    return () => { alive = false }
+  }, [uid])
+  const key = enrolledIds.join(',')
+  const transcript = useMemo(() => data && buildTranscript({ ...data, subjects: data.subjects || subjects, enrolledIds }),
+    [data, subjects, key])     // eslint-disable-line react-hooks/exhaustive-deps
+  return { transcript, error, loading: !data && !error }
+}
+
+const STATUS = {
+  'dat':          { text: 'Đạt',          cls: 'text-success' },
+  'chua-dat':     { text: 'Chưa đạt',     cls: 'text-danger' },
+  'dang-hoc':     { text: 'Đang học',     cls: 'text-primary' },
+  'chua-co-diem': { text: 'Chưa có điểm', cls: 'text-muted' },
+}
+const fmt = (v) => v == null ? '' : v.toFixed(1).replace('.', ',')
+
+function Stat({ icon, color, label, value, note }) {
+  return h('div', { className: 'col-6 col-md-3' },
+    h('div', { className: 'card border-0 shadow-sm h-100' },
+      h('div', { className: 'card-body py-3' },
+        h('div', { className: 'small text-muted' }, h('i', { className: `bi bi-${icon} me-1 text-${color}` }), label),
+        h('div', { className: `fs-4 fw-bold text-${color}` }, value),
+        note && h('div', { className: 'small text-muted' }, note))))
+}
+
+export default function Transcript({ user, profile, subjects = [], mySubjects = [] }) {
+  const enrolled = useMemo(() => mySubjects.map(s => s.id), [mySubjects])
+  const { transcript: t, error, loading } = useTranscript(user, subjects, enrolled)
+  const [open, setOpen] = useState({})
+  const [requiredCredits, setRequired] = useState(0)
+  useEffect(() => {
+    listDocuments('curriculum').then(ps => setRequired(Number(pickProgram(ps, profile?.major)?.totalCredits) || 0)).catch(() => {})
+  }, [profile?.major])
+
+  if (error) return h('div', { className: 'container-fluid p-4' }, h('div', { className: 'alert alert-danger' }, 'Không tải được bảng điểm: ', error))
+  if (loading) return h('div', { className: 'container-fluid p-4 text-muted' }, h('span', { className: 'spinner-border spinner-border-sm me-2' }), 'Đang tải bảng điểm…')
+
+  const terms = t.terms.slice().reverse()        // học kỳ mới nhất lên đầu
+  return h('div', { className: 'container-fluid p-3 p-md-4' },
+    h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-card-checklist me-2 text-primary' }), 'Bảng điểm'),
+    h('p', { className: 'text-muted small mb-3' }, 'Điểm tổng kết từng học phần theo học kỳ. Điểm thành phần (chuyên cần, bài tập, giữa kỳ, cuối kỳ) xem ở trang Môn học.'),
+    h('div', { className: 'row g-3 mb-3' },
+      h(Stat, { icon: 'award', color: 'success', label: 'Tín chỉ tích lũy', value: t.earnedCredits, note: requiredCredits ? `trên ${requiredCredits} TC của chương trình` : 'học phần đã đạt' }),
+      h(Stat, { icon: 'graph-up', color: 'primary', label: 'GPA tích lũy (hệ 4)', value: t.gpa ?? '—', note: 'các học phần đã đạt' }),
+      h(Stat, { icon: 'hourglass-split', color: 'info', label: 'Tín chỉ đang học', value: t.inProgressCredits, note: 'chưa có điểm tổng kết' }),
+      h(Stat, { icon: 'exclamation-triangle', color: t.failed.length ? 'danger' : 'secondary', label: 'Học phần chưa đạt', value: t.failed.length, note: t.failed.join(', ') || 'không có' })),
+    !t.rows.length && h('div', { className: 'alert alert-secondary' }, 'Chưa có học phần nào trong bảng điểm.'),
+    terms.map((term, i) => {
+      const shown = open[term.key] ?? i < 2           // mặc định mở 2 học kỳ gần nhất
+      return h('div', { key: term.key, className: 'card border-0 shadow-sm mb-3' },
+        h('button', { className: 'card-header bg-transparent border-0 d-flex flex-wrap align-items-center gap-2 text-start w-100 py-3',
+          onClick: () => setOpen(o => ({ ...o, [term.key]: !shown })), 'aria-expanded': shown },
+          h('i', { className: `bi bi-chevron-${shown ? 'down' : 'right'} text-muted` }),
+          h('span', { className: 'fw-bold' }, term.label),
+          h('span', { className: 'ms-auto small text-muted' }, `${term.rows.length} học phần · đạt ${term.credits} TC`, term.gpa ? ` · GPA học kỳ ${term.gpa}` : '')),
+        shown && h('div', { className: 'table-responsive' },
+          h('table', { className: 'table table-sm align-middle mb-0' },
+            h('thead', null, h('tr', null,
+              h('th', { className: 'ps-3' }, 'Học phần'),
+              h('th', { className: 'text-end pe-3', style: { width: 150 } }, 'Điểm'))),
+            h('tbody', null, term.rows.map(r => {
+              const st = STATUS[r.status]
+              return h('tr', { key: r.id },
+                h('td', { className: 'ps-3' },
+                  h('div', { className: 'fw-semibold' }, r.name),
+                  h('div', { className: 'small text-muted' }, `${r.code} · ${r.credits} TC`)),
+                h('td', { className: 'text-end pe-3' },
+                  r.final != null
+                    ? h('div', null, h('span', { className: `fw-bold ${st.cls}` }, fmt(r.final)), h('span', { className: 'badge bg-light text-dark border ms-2' }, r.letter))
+                    : h('span', { className: `small ${st.cls}` }, st.text),
+                  r.status === 'chua-dat' && h('div', { className: 'small text-danger' }, 'Chưa đạt – cần học lại')))
+            })))))
+    }))
+}

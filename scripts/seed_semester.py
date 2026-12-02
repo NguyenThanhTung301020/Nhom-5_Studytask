@@ -28,6 +28,7 @@ Ví dụ:
 Chỉ dùng thư viện chuẩn. Nên sao lưu studytask.db trước khi chạy trên máy chủ thật.
 """
 import argparse, csv, hashlib, io, json, math, os, random, secrets, sys, time
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import date, datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,9 +107,131 @@ def ev_hash(uid, e):
     return hashlib.sha1((uid + json.dumps(e, sort_keys=True, ensure_ascii=False)).encode()).hexdigest()[:12]
 
 
-def to_gpa4(avg10):
-    """Đổi điểm trung bình thang 10 sang thang 4 (gần đúng theo quy chế tín chỉ)."""
-    return clamp(0.62 * avg10 - 1.75, 0.0, 4.0)
+# Quy đổi điểm học phần → điểm chữ, hệ 4: giống utils/studyTools.js (LETTER_SCALE)
+LETTER_SCALE = [(8.5, 'A', 4.0), (8.0, 'B+', 3.5), (7.0, 'B', 3.0), (6.5, 'C+', 2.5),
+                (5.5, 'C', 2.0), (5.0, 'D+', 1.5), (4.0, 'D', 1.0), (0, 'F', 0.0)]
+PASS_SCORE = 4.0
+PAST_WEIGHTS = dict(cc=10, bt=0, gk=30, ck=60)          # học phần đã kết thúc: không giả lập từng bài tập
+
+
+def gpa4_of(v):
+    return next(g for lo, _, g in LETTER_SCALE if v >= lo)
+
+
+def js_round1(x):
+    """round1 của utils/grading.js: Math.round((x + 1e-9) * 10) / 10."""
+    return math.floor((x + 1e-9) * 10 + 0.5) / 10
+
+
+def js_fixed2(x):
+    """Number.prototype.toFixed(2): làm tròn nửa lên trên đúng giá trị nhị phân."""
+    return str(Decimal(x).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
+
+
+# ── Quy chế tự động (utils/grading.js: PRESETS, LIMITS, autoWeights, homeworkScore) – chép đúng để điểm khớp trang web ──
+PRESET_CAT = {'L1': 'lt', 'L2': 'qt', 'L3': 'lt', 'H1': 'th', 'Q50': 'lt', 'Q70': 'qt'}
+JS_PRESETS = {'L1': dict(cc=10, bt=15, gk=20, ck=55), 'L2': dict(cc=10, bt=30, gk=15, ck=45), 'L3': dict(cc=5, bt=10, gk=25, ck=60),
+              'H1': dict(cc=10, bt=50, gk=0, ck=40), 'Q50': dict(cc=10, bt=25, gk=15, ck=50), 'Q70': dict(cc=10, bt=35, gk=25, ck=30)}
+LIMITS = {'lt': dict(cc=(0, 10), bt=(10, 35), gk=(10, 30), ck=(50, 70)),
+          'th': dict(cc=(5, 15), bt=(40, 60), gk=(0, 20), ck=(30, 50)),
+          'qt': dict(cc=(0, 15), bt=(10, 60), gk=(0, 30), ck=(30, 70))}
+CC_MAX_GLOBAL, ITEM_MAX_SHARE = 20, 10
+
+
+def js_round(x):
+    return math.floor(x + 0.5)
+
+
+def suggest_bt(n, cat):
+    if n <= 0:
+        return 0
+    if cat == 'th':
+        return 40 if n < 4 else 50 if n < 8 else 60
+    if n <= 4:
+        return {1: 10, 2: 15, 3: 20, 4: 25}[n]
+    if n <= 7:
+        return 30 if n == 5 else 35
+    return 40 if n <= 10 else 45
+
+
+def suggest_drop(n):
+    return 0 if n < 5 else 1 if n < 12 else 2
+
+
+def auto_weights(preset, n):
+    p = JS_PRESETS.get(preset) or JS_PRESETS['L1']
+    lim = LIMITS[PRESET_CAT.get(preset, 'lt')]
+    drop = suggest_drop(n)
+    eff = max(0, n - drop)
+    bt = 0 if n == 0 else clamp(suggest_bt(n, PRESET_CAT.get(preset, 'lt')), *lim['bt'])
+    if eff > 0 and bt / eff > ITEM_MAX_SHARE and eff * ITEM_MAX_SHARE >= lim['bt'][0]:
+        bt = eff * ITEM_MAX_SHARE
+    others = ['cc', 'gk', 'ck']
+    base = sum(p[k] for k in others) or 1
+    w = {'bt': bt}
+    for k in others:
+        w[k] = js_round((100 - bt) * p[k] / base)
+    for k in others:
+        w[k] = clamp(w[k], lim[k][0], min(lim[k][1], CC_MAX_GLOBAL if k == 'cc' else 100))
+    diff = 100 - sum(w[k] for k in ('cc', 'bt', 'gk', 'ck'))
+    for k in ('ck', 'gk', 'cc'):
+        if diff == 0:
+            break
+        lo, hi = lim[k]
+        nv = clamp(w[k] + diff, lo, min(hi, CC_MAX_GLOBAL) if k == 'cc' else hi)
+        diff -= nv - w[k]
+        w[k] = nv
+    return w, drop
+
+
+def final_of(pol, cell, guided=False):
+    """Điểm học phần như utils/graduationAudit.finalScoreFromGrades: cột bài tập = các bài có điểm trong cell.hw (hệ số 1),
+    quy chế tự động thì tính lại trọng số theo số cột; chuyên cần theo phương pháp của môn."""
+    if guided:
+        return cell.get('ck')
+    hw = list((cell.get('hw') or {}).values())
+    n = len(hw)
+    if pol.get('auto'):
+        w, drop = auto_weights(pol.get('preset'), n)
+    else:
+        w = pol['weights']
+        drop = suggest_drop(n) if pol.get('dropLowest') == 'auto' else int(pol.get('dropLowest') or 0)
+    bt = None
+    if hw:
+        kept = sorted(hw)[min(drop, n - 1):]
+        tot = 0
+        for v in kept:
+            tot = tot + 1 * v
+        bt = tot / len(kept)
+    att = pol.get('attendance') or {}
+    ad = cell.get('attData') or ({'score': cell['att']} if cell.get('att') is not None else {})
+    if att.get('method') == 'ratio':
+        cc = None if ad.get('present') is None else max(0, min(10, ad['present'] / (att.get('sessions') or 0) * 10)) if att.get('sessions') else None
+    else:
+        cc = None if ad.get('score') is None else ad['score']
+    scores = {'cc': cc, 'bt': bt, 'gk': cell.get('gk'), 'ck': cell.get('ck')}
+    used = [k for k in ('cc', 'bt', 'gk', 'ck') if w[k] > 0]
+    if any(scores[k] is None for k in used):
+        return None
+    lt = 0
+    for k in used:
+        lt = lt + w[k] / 100 * scores[k]
+    return js_round1(lt)
+
+
+def transcript_summary(rows):
+    """rows: [(mã môn, tín chỉ, điểm hoặc None)] → (tín chỉ tích lũy, GPA tích lũy chuỗi 2 chữ số hoặc None, mã môn chưa đạt).
+    Như utils/transcript.js: mỗi mã môn lấy điểm cao nhất; GPA tính trên các môn đã đạt, trọng số tín chỉ."""
+    best = {}
+    for code, cr, v in rows:
+        if v is not None and (code not in best or v > best[code][1]):
+            best[code] = (cr, v)
+    passed = {c: x for c, x in best.items() if x[1] >= PASS_SCORE}
+    credits = sum(cr for cr, _ in passed.values())
+    half_points = sum(int(gpa4_of(v) * 2) * cr for cr, v in passed.values())     # hệ 4 là bội của 0,5 → cộng số nguyên cho chính xác
+    gpa = js_fixed2(half_points / (2 * credits)) if credits else None
+    failed = sorted(c for c, x in best.items() if x[1] < PASS_SCORE)
+    return credits, gpa, failed
 
 
 # ── Kế hoạch ───────────────────────────────────────────────────────────────────────────────────
@@ -230,7 +353,23 @@ def build(api, seed, as_of, ck_as_of=None):
         pol.update({'practice': {'enabled': False, 'theoryCredits': s.get('credits') or 0, 'practiceCredits': 0},
                     'updatedBy': (s.get('teachers') or ['Phòng Đào tạo'])[0], 'updatedAt': f'{iso(t_start + timedelta(days=5))}T08:00:00Z', 'seed': TAG})
         policies[str(sid)] = pol
-    P.update(homeworks=homeworks, deadlines=deadlines, policies=policies)
+    # Học phần đã kết thúc của từng khóa (lịch sử học tập): điểm chuyên cần, giữa kỳ, cuối kỳ; quy chế cố định
+    past_by_cohort = {}
+    for s in sorted((x for x in subjects if isinstance(x, dict) and x.get('trangThai') == 'da-ket-thuc' and x.get('khoa')
+                     and x.get('code') and int(x.get('credits') or 0) > 0), key=lambda x: (x.get('namHoc') or '', x.get('ky') or 0, x['id'])):
+        if api.doc_get('gradingPolicies', str(s['id'])):
+            print(f"Bỏ qua {s.get('code')} ({s['id']}): đã có quy chế điểm riêng, không giả lập lịch sử.")
+            continue
+        past_by_cohort.setdefault(s['khoa'], []).append(s)
+        guided = s.get('kieuHoc') == 'huong-dan'
+        policies[str(s['id'])] = {
+            'preset': 'HD' if guided else 'L3', 'guided': guided, 'auto': False,
+            'weights': dict(cc=0, bt=0, gk=0, ck=100) if guided else dict(PAST_WEIGHTS), 'dropLowest': 0, 'ckOnline': False,
+            'attendance': {'method': 'score', 'sessions': 0 if guided else 15, 'a': 1, 'b': 0.25, 'c': 0.25, 'participation': 0},
+            'practice': {'enabled': False, 'theoryCredits': s.get('credits') or 0, 'practiceCredits': 0},
+            'updatedBy': (s.get('teachers') or ['Phòng Đào tạo'])[0], 'updatedAt': f"{(s.get('namHoc') or '2000')[:4]}-09-10T08:00:00Z",
+            'seed': TAG, 'past': True}
+    P.update(homeworks=homeworks, deadlines=deadlines, policies=policies, past_by_cohort=past_by_cohort)
 
     # 2. Đề trắc nghiệm đã có của học phần đang học (do seed_curriculum tạo) → kết quả chính thức
     cm = api.doc_get('meta', CURRICULUM_META) or {}
@@ -267,7 +406,7 @@ def simulate(api, P):
     for m in P['materials']:
         mat_by_sub.setdefault(m['subjectId'], []).append(m)
 
-    grades, results, subs, events, tuition, grad, gpa, finals = {}, {}, {}, {}, {}, {}, {}, {}
+    grades, results, subs, events, tuition, grad, gpa, finals, earned = {}, {}, {}, {}, {}, {}, {}, {}, {}
     topics = {}
     fin = P['fin']
     price, pprice = int(fin.get('pricePerCredit') or 0), int(fin.get('practicePricePerCredit') or 0) or int(fin.get('pricePerCredit') or 0)
@@ -336,15 +475,27 @@ def simulate(api, P):
                 ex = P['exams'].get((cls, sid)) or P['exam_by_subject'].get(sid)
                 if ex and pdate(ex) <= P['ck_as_of'] and r.random() > 0.02:       # ~2% vắng thi cuối kỳ
                     cell['ck'] = tenth(r.gauss(a - 0.1, 1.2))
-                w = pol['weights']
-                bt = sum(hw_scores) / len(hw_scores) if hw_scores else None
-                parts = {'cc': att, 'bt': bt, 'gk': cell.get('gk'), 'ck': cell.get('ck')}
-                fin_scores[sid] = (None if any(parts[k] is None for k in parts if w[k] > 0)
-                                   else round(sum(w[k] / 100 * parts[k] for k in parts if w[k] > 0), 1))
+                fin_scores[sid] = final_of(pol, cell)
             cells[str(sid)] = cell
+        # Lịch sử học tập: mọi học phần đã kết thúc của khóa sinh viên
+        hist = []
+        if not has_old:
+            for s in P['past_by_cohort'].get(u.get('cohort'), []):
+                sid = s['id']
+                r = stable_rng(seed, 'lichsu', uid, sid)
+                a = clamp(ab + r.gauss(0, 0.6), 1.5, 10)
+                guided = s.get('kieuHoc') == 'huong-dan'
+                if guided:
+                    cell = {'ck': tenth(r.gauss(a + 0.3, 0.8))}
+                else:
+                    cell = {'att': half(r.gauss(8.3 + (a - 7) * 0.4, 0.9)), 'gk': tenth(r.gauss(a - 0.2, 1.1)), 'ck': tenth(r.gauss(a, 1.1))}
+                cells[str(sid)] = cell
+                hist.append((s['code'], int(s.get('credits') or 0), final_of(P['policies'][str(sid)], cell, guided)))
         if not has_old and cells:
             grades[uid] = cells
         finals[uid] = fin_scores
+        cur_rows = [(P['by_id'][sid].get('code'), int(P['by_id'][sid].get('credits') or 0), v) for sid, v in fin_scores.items()]
+        earned[uid] = transcript_summary(hist + cur_rows)
 
         # Học phí học kỳ
         total = 0
@@ -355,10 +506,9 @@ def simulate(api, P):
         if price and total and due:
             tuition[uid] = tuition_doc(seed, uid, u, total, due, as_of, P['fin'].get('semester', ''))
 
-        # GPA tích lũy (thang 4): theo năng lực và kết quả học kỳ này
-        done = [v for v in fin_scores.values() if v is not None]
-        avg10 = (ab * 2 + (sum(done) / len(done) if done else ab)) / 3
-        gpa[uid] = f'{clamp(to_gpa4(avg10) + stable_rng(seed, "gpa", uid).gauss(0, 0.08), 1.2, 3.98):.2f}'
+        # GPA tích lũy (thang 4): tính từ bảng điểm (môn đã đạt); chưa có môn nào hoàn thành thì để trống
+        if earned[uid][1] is not None:
+            gpa[uid] = earned[uid][1]
 
     # Phiếu xét tốt nghiệp + đề tài đồ án của khóa năm cuối
     advisors = {}
@@ -369,11 +519,11 @@ def simulate(api, P):
         if guided:
             topics[uid] = topics.get(uid) or topic_pool.pop()
             advisors[uid] = P['advisor_of'].get((u.get('classId'), guided['id'])) or (guided.get('teachers') or [''])[0]
-        app = grad_doc(api, P, uid, u, gpa[uid], finals.get(uid, {}), tuition.get(uid), topics.get(uid, ''))
+        app = grad_doc(api, P, uid, u, earned[uid], tuition.get(uid), topics.get(uid, ''))
         if app:
             grad[uid] = app
     return dict(grades=grades, results=results, subs=subs, events=events, tuition=tuition, grad=grad, gpa=gpa,
-                topics=topics, advisors=advisors, finals=finals)
+                topics=topics, advisors=advisors, finals=finals, earned=earned)
 
 
 def clamp_date(d, lo, hi):
@@ -469,17 +619,16 @@ def tuition_doc(seed, uid, u, total, due, as_of, semester):
     return doc
 
 
-def grad_doc(api, P, uid, u, gpa, finals, tdoc, topic):
+def grad_doc(api, P, uid, u, earned, tdoc, topic):
+    """Phiếu xét tốt nghiệp: tín chỉ tích lũy và GPA lấy đúng từ bảng điểm của sinh viên (như trang Bảng điểm)."""
     seed, as_of = P['seed'], P['as_of']
     r = stable_rng(seed, 'totnghiep', uid)
     if r.random() > 0.86:
         return None                                          # ~14% chưa nộp phiếu
-    past = [s for s in P['by_id'].values() if s.get('khoa') == u.get('cohort') and s.get('trangThai') == 'da-ket-thuc']
-    credits = sum(int(s.get('credits') or 0) for s in past)
+    credits, gpa, failed = earned
+    if gpa is None:
+        return None
     g = float(gpa)
-    if g < 2.6:
-        credits -= 3 * r.choice([0, 1, 1, 2] if g < 2.2 else [0, 0, 1])     # môn chưa đạt phải học lại
-    credits += sum(int(P['by_id'][sid].get('credits') or 0) for sid, v in finals.items() if v is not None and v >= 4.0)
     certs = {'english': r.random() < 0.72, 'it': r.random() < 0.88, 'gdqp': r.random() < 0.98, 'gdtc': r.random() < 0.98}
     certs = {k: v for k, v in certs.items() if v}
     debt = None
@@ -507,6 +656,9 @@ def grad_doc(api, P, uid, u, gpa, finals, tdoc, topic):
     if reviewed:
         if g < 2.0:
             status, review = 'rejected', f'GPA tích lũy {gpa} dưới 2.00 nên chưa đủ điều kiện xét đợt này. Đăng ký học cải thiện ở học kỳ 2.'
+        elif failed:
+            status, review = 'needsFix', (f"Còn nợ học phần {', '.join(failed)} (điểm dưới 4,0). "
+                                          'Đăng ký học lại ở học kỳ 2 và nộp lại phiếu khi có điểm đạt.')
         elif missing:
             status, review = 'needsFix', 'Bổ sung ' + ', '.join(missing) + ' trước ngày 15/5/2027 để được xét trong đợt.'
         elif debt:
@@ -721,6 +873,11 @@ def summarize(P, S, size=None):
     if allf:
         bands = Counter('A (≥8,5)' if v >= 8.5 else 'B (7–8,4)' if v >= 7 else 'C (5,5–6,9)' if v >= 5.5 else 'D (4–5,4)' if v >= 4 else 'F (<4)' for v in allf)
         print(f"Điểm tổng kết môn: {len(allf)} kết quả, trung bình {sum(allf) / len(allf):.2f}; " + ', '.join(f'{k}: {bands[k]}' for k in sorted(bands)))
+    past_n = sum(len(v) for v in P['past_by_cohort'].values())
+    ea = [e for e in S['earned'].values() if e[1] is not None]
+    if ea:
+        print(f"Lịch sử học tập: {past_n} học phần đã kết thúc; {len(ea)} sinh viên có GPA tích lũy, "
+              f"tín chỉ tích lũy {min(e[0] for e in ea)}–{max(e[0] for e in ea)}, {sum(1 for e in ea if e[2])} sinh viên còn nợ môn")
     st = Counter()
     for uid, d in S['tuition'].items():
         paid = sum(p['amount'] for p in d['payments'])
