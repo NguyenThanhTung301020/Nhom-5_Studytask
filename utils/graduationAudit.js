@@ -17,19 +17,97 @@ export function finalScoreFromGrades({ subject, cell = {}, policy, quizzes = [],
 
 const norm = (c) => String(c || '').trim().toUpperCase()
 
-// Các học phần sinh viên đã đạt (điểm ≥ PASS_SCORE) cộng với môn Đào tạo công nhận / miễn.
-//   scores: { [subjectId]: điểm | null };  waived: [{ code, credits?, name? }];  curriculum: để lấy tín chỉ môn được công nhận
+// Các học phần sinh viên đã đạt (điểm ≥ PASS_SCORE) cộng với môn Đào tạo công nhận hoặc nhập điểm đối chiếu.
+//   scores: { [subjectId]: điểm | null };  waived: [{ code, credits?, name?, score? }];  curriculum: để lấy tín chỉ môn được công nhận
+//   Mục của Đào tạo có `score` thì thay cho điểm trong bảng điểm (≥ 4,0 đạt, thấp hơn thì chưa đạt); không có `score` là công nhận/miễn.
 export function passedSubjects(subjects, scores, waived = [], curriculum = null) {
-  const out = subjects.filter(s => s.code && Number(scores?.[s.id]) >= PASS_SCORE)
+  const manual = new Map((waived || []).filter(w => norm(w.code)).map(w => [norm(w.code), w]))
+  const hasScore = (w) => w && w.score != null && w.score !== ''
+  const out = subjects.filter(s => s.code && !hasScore(manual.get(norm(s.code))) && Number(scores?.[s.id]) >= PASS_SCORE)
   const have = new Set(out.map(s => norm(s.code)))
   const inProgram = new Map((curriculum?.modules || []).flatMap(m => m.courses || []).map(c => [norm(c.code), c]))
-  for (const w of waived || []) {
-    const code = norm(w.code)
-    if (!code || have.has(code)) continue
+  for (const [code, w] of manual) {
+    if (have.has(code)) continue
+    if (w.score != null && w.score !== '' && Number(w.score) < PASS_SCORE) continue
     have.add(code)
     const c = inProgram.get(code)
     out.push({ id: 'waived:' + code, code: w.code, name: w.name || c?.name || w.code, credits: Number(c?.credits ?? w.credits) || 0, waived: true })
   }
+  return out
+}
+
+// Bảng đối chiếu từng môn của chương trình khung: điểm trong bảng điểm, điểm/công nhận do Đào tạo nhập, đạt hay chưa
+export function courseRows(curriculum, subjects, scores, waived = []) {
+  const best = new Map()
+  for (const s of subjects) {
+    const v = scores?.[s.id]
+    if (s.code && v != null && (!best.has(norm(s.code)) || v > best.get(norm(s.code)))) best.set(norm(s.code), v)
+  }
+  const manual = new Map((waived || []).map(w => [norm(w.code), w]))
+  const seen = new Set()
+  const rows = []
+  for (const m of curriculum?.modules || []) for (const c of m.courses || []) {
+    const code = norm(c.code)
+    if (seen.has(code)) continue
+    seen.add(code)
+    const w = manual.get(code)
+    const grade = best.has(code) ? best.get(code) : null
+    const hasScore = !!w && w.score != null && w.score !== ''
+    const passed = w ? (hasScore ? Number(w.score) >= PASS_SCORE : true) : (grade != null && grade >= PASS_SCORE)
+    rows.push({ code: c.code, name: c.name, credits: Number(c.credits) || 0, moduleName: m.name, kind: m.kind,
+      grade, manual: w || null, effective: hasScore ? Number(w.score) : grade, passed, source: w ? (hasScore ? 'doichieu' : 'mien') : grade != null ? 'bangdiem' : null })
+  }
+  return rows
+}
+
+// Cập nhật danh sách công nhận/điểm đối chiếu cho một môn. patch: { score } (số, '' để bỏ), { waive: true } (miễn, không điểm), { clear: true }
+export function setCourseOverride(waived, course, patch) {
+  const code = norm(course.code)
+  const rest = (waived || []).filter(w => norm(w.code) !== code)
+  if (patch.clear) return rest
+  const base = { code: course.code, name: course.name, credits: Number(course.credits) || 0 }
+  if (patch.waive) return [...rest, base]
+  const t = String(patch.score ?? '').trim().replace(',', '.')
+  if (t === '') return rest
+  if (!/^\d+(\.\d+)?$/.test(t) || Number(t) > 10) return waived || []
+  return [...rest, { ...base, score: Number(t) }]
+}
+
+// ── Minh chứng: link http(s) hoặc file sinh viên đã tải lên (máy chủ chỉ cho chủ file, Đào tạo, Admin mở) ──
+export const isGradFile = (u) => /^\/uploads\/graduation\/[0-9a-f]{16}_[A-Za-z0-9._-]+$/.test(String(u ?? '').trim())
+export const isEvidenceUrl = (u) => /^https?:\/\/\S+$/i.test(String(u ?? '').trim()) || isGradFile(u)
+
+// ── Mẫu nhắc sinh viên ──
+export const NOTICE_TEMPLATES = [
+  { key: 'cert', label: 'Thiếu minh chứng chuẩn đầu ra', text: 'Em cần bổ sung minh chứng chuẩn đầu ra còn thiếu (tải file hoặc dán link ngay trong phiếu xét tốt nghiệp).' },
+  { key: 'credits', label: 'Thiếu tín chỉ so với chương trình khung', text: 'Số tín chỉ tích lũy của em còn thiếu so với chương trình khung. Em liên hệ Phòng Đào tạo để được hướng dẫn đăng ký học bổ sung.' },
+  { key: 'update', label: 'Cập nhật số liệu', text: 'Thông tin trong phiếu chưa khớp với dữ liệu của trường. Em kiểm tra và cập nhật lại số tín chỉ, GPA, rồi nộp lại phiếu.' },
+  { key: 'grade', label: 'Đối chiếu điểm', text: 'Phòng Đào tạo cần đối chiếu điểm một số môn của em. Em chuẩn bị bảng điểm và liên hệ Phòng Đào tạo.' },
+]
+
+// ── Việc sinh viên cần làm để hoàn thiện phiếu (khối nhắc nhở ở trang đăng ký xét tốt nghiệp) ──
+//   form: dữ liệu phiếu đang nhập; app: phiếu đã nộp (hoặc null); ctx: { requiredCredits, debt }; certs: GRAD_CERTS
+//   → [{ key, level: 'danger'|'warning'|'info', title, detail, fix? }]
+//   fix: { kind: 'field' } | { kind: 'cert', certKey } (nhập minh chứng ngay trong khối) | { kind: 'page', page, label } | { kind: 'contact', label }
+export function studentTodo(form, app, ctx = {}, certs = [], minGpa = 2.0) {
+  const out = []
+  const gpa = Number(String(form.gpa ?? '').replace(',', '.'))
+  const blank = [['name', 'Họ tên'], ['studentId', 'Mã số sinh viên'], ['className', 'Lớp'], ['round', 'Đợt xét']].filter(([k]) => !String(form[k] ?? '').trim())
+  if (blank.length) out.push({ key: 'fields', level: 'danger', title: 'Còn thiếu thông tin trong phiếu', detail: blank.map(b => b[1]).join(', '), fix: { kind: 'field' } })
+  if (!(Number(form.credits) > 0)) out.push({ key: 'credits-empty', level: 'danger', title: 'Chưa khai số tín chỉ tích lũy', detail: 'Điền ở mục "Số TC tích lũy".', fix: { kind: 'field' } })
+  if (String(form.gpa ?? '') === '' || isNaN(gpa)) out.push({ key: 'gpa-empty', level: 'danger', title: 'Chưa khai GPA tích lũy', detail: 'Điền ở mục "GPA tích lũy".', fix: { kind: 'field' } })
+  else if (gpa < minGpa) out.push({ key: 'gpa-low', level: 'warning', title: `GPA dưới mức tối thiểu ${minGpa.toFixed(2)}`, detail: 'Liên hệ Phòng Đào tạo để được tư vấn cải thiện điểm hoặc học lại.', fix: { kind: 'contact', label: 'Liên hệ Phòng Đào tạo' } })
+  if (ctx.requiredCredits && Number(form.credits) > 0 && Number(form.credits) < ctx.requiredCredits)
+    out.push({ key: 'credits-short', level: 'warning', title: `Còn thiếu ${ctx.requiredCredits - Number(form.credits)} tín chỉ so với chương trình khung`,
+      detail: `Khai ${form.credits}/${ctx.requiredCredits} TC. Cần học bổ sung: liên hệ Phòng Đào tạo để đăng ký.`, fix: { kind: 'contact', label: 'Liên hệ Phòng Đào tạo' } })
+  for (const c of certs) {
+    const has = !!form.certs?.[c.key]
+    const ev = String(form.certEvidence?.[c.key] ?? '').trim()
+    if (!has) out.push({ key: 'cert-' + c.key, level: 'warning', title: `Chưa có: ${c.label}`, detail: 'Đã có chứng chỉ thì tích vào ô và đính kèm minh chứng. Chưa có thì liên hệ Phòng Đào tạo để biết cách hoàn thiện.', fix: { kind: 'cert', certKey: c.key } })
+    else if (!ev) out.push({ key: 'ev-' + c.key, level: 'info', title: `Chưa đính kèm minh chứng: ${c.label}`, detail: 'Tải file nhẹ (PDF/ảnh, tối đa 3 MB) hoặc dán link.', fix: { kind: 'cert', certKey: c.key } })
+  }
+  if (ctx.debt > 0) out.push({ key: 'debt', level: 'warning', title: `Còn nợ học phí ${ctx.debt.toLocaleString('vi-VN')} đ`, detail: 'Xem chi tiết và hạn nộp ở trang Học phí; cần hỗ trợ thì liên hệ Phòng Tài chính.', fix: { kind: 'page', page: 'tuition', label: 'Mở trang Học phí' } })
+  if (app?.status === 'needsFix' && app.review) out.push({ key: 'review', level: 'danger', title: 'Phòng Đào tạo yêu cầu bổ sung', detail: app.review, fix: { kind: 'contact', label: 'Liên hệ Phòng Đào tạo' } })
   return out
 }
 
@@ -73,8 +151,8 @@ export function diffApp(before = {}, after = {}, labelOf = {}) {
   for (const k of new Set([...Object.keys(before.certEvidence || {}), ...Object.keys(after.certEvidence || {})])) {
     if (show(before.certEvidence?.[k]) !== show(after.certEvidence?.[k])) out.push(`Minh chứng ${labelOf.certs?.[k] || k}: ${show(before.certEvidence?.[k])} → ${show(after.certEvidence?.[k])}`)
   }
-  const wc = (a) => (a || []).map(x => norm(x.code)).sort().join(',')
-  if (wc(before.waived) !== wc(after.waived)) out.push(`Môn công nhận/miễn: ${wc(before.waived) || '(không)'} → ${wc(after.waived) || '(không)'}`)
+  const wc = (a) => (a || []).map(x => norm(x.code) + (x.score != null && x.score !== '' ? '=' + x.score : '')).sort().join(', ')
+  if (wc(before.waived) !== wc(after.waived)) out.push(`Môn công nhận / điểm đối chiếu: ${wc(before.waived) || '(không)'} → ${wc(after.waived) || '(không)'}`)
   return out
 }
 

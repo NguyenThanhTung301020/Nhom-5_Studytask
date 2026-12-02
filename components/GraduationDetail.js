@@ -5,8 +5,7 @@ import { getDocument, setDocument, listDocuments, errorText } from '../utils/sto
 import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
 import { load } from '../utils/helpers.js'
 import { GRAD_STATUS, GRAD_CERTS } from '../utils/constants.js'
-import { isHttpUrl } from '../utils/sanitize.js'
-import { finalScoreFromGrades, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, PASS_SCORE } from '../utils/graduationAudit.js'
+import { finalScoreFromGrades, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, PASS_SCORE, courseRows, setCourseOverride, isEvidenceUrl, isGradFile, NOTICE_TEMPLATES } from '../utils/graduationAudit.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 const Frag = window.React.Fragment
@@ -16,8 +15,8 @@ const EDITABLE = ['round', 'className', 'major', 'faculty', 'credits', 'gpa']
 const fmtTime = (iso) => iso ? new Date(iso).toLocaleString('vi-VN') : '—'
 const checkIcon = (ok) => ok === true ? h('i', { className: 'bi bi-check-circle-fill text-success' })
   : ok === false ? h('i', { className: 'bi bi-x-circle-fill text-danger' }) : h('i', { className: 'bi bi-dash-circle text-muted' })
-const link = (url, text) => isHttpUrl(url)
-  ? h('a', { href: url.trim(), target: '_blank', rel: 'noopener noreferrer', className: 'small text-break' }, h('i', { className: 'bi bi-box-arrow-up-right me-1' }), text || url.trim())
+const link = (url, text) => isEvidenceUrl(url)
+  ? h('a', { href: url.trim(), target: '_blank', rel: 'noopener noreferrer', className: 'small text-break' }, h('i', { className: `bi bi-${isGradFile(url) ? 'paperclip' : 'box-arrow-up-right'} me-1` }), text || url.trim())
   : h('span', { className: 'small text-muted' }, 'Chưa nộp minh chứng')
 
 const draftOf = (a) => ({
@@ -33,6 +32,8 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
   const [programId, setProgramId] = useState(null)
   const [msg, setMsg]     = useState(null)
   const [busy, setBusy]   = useState(false)
+  const [onlyOpen, setOnlyOpen] = useState(true)            // bảng đối chiếu: chỉ môn chưa đạt
+  const [notice, setNotice] = useState({ message: '', link: '' })
   const uid = app.id
   const set = (patch) => setDraft(d => ({ ...d, ...patch }))
 
@@ -56,6 +57,7 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
   }, [data, uid])
   const passed = useMemo(() => data ? passedSubjects(data.subjects, scores, draft.waived, program) : [], [data, scores, draft.waived, program])
   const audit = useMemo(() => auditAgainstCurriculum(program, passed), [program, passed])
+  const rows = useMemo(() => data ? courseRows(program, data.subjects, scores, draft.waived) : [], [data, program, scores, draft.waived])
 
   // Làm mới: nạp lại phiếu (sinh viên có thể đã nộp lại) và dữ liệu điểm; bỏ các chỉnh sửa chưa lưu
   const refresh = async () => {
@@ -90,8 +92,24 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
     } catch (e) { setMsg({ type: 'danger', text: errorText(e) }); setBusy(false) }
   }
 
-  const waive = (c) => set({ waived: [...draft.waived, { code: c.code, name: c.name, credits: Number(c.credits) || 0 }] })
-  const unwaive = (code) => set({ waived: draft.waived.filter(w => String(w.code).toUpperCase() !== String(code).toUpperCase()) })
+  const override = (course, patch) => set({ waived: setCourseOverride(draft.waived, course, patch) })
+
+  // Gửi nhắc sinh viên: ghi ngay (không cần bấm Lưu), sinh viên thấy ở chuông thông báo và trang xét tốt nghiệp
+  const sendNotice = async () => {
+    setBusy(true); setMsg(null)
+    try {
+      const fresh = await getDocument('graduationApps', uid)
+      if (!fresh) { setMsg({ type: 'warning', text: 'Phiếu không còn tồn tại (sinh viên đã rút).' }); setBusy(false); return }
+      const by = user.name || user.username || ''
+      const entry = { at: new Date().toISOString(), by, message: notice.message.trim(), ...(notice.link.trim() ? { link: notice.link.trim() } : {}) }
+      await setDocument('graduationApps', uid, { notices: [...(fresh.notices || []), entry].slice(-50), history: appendHistory(fresh.history, { by, changes: ['Gửi nhắc sinh viên: ' + entry.message.slice(0, 120)] }) })
+      const again = await getDocument('graduationApps', uid)
+      setBase(b => ({ ...b, notices: again.notices, history: again.history }))
+      setNotice({ message: '', link: '' })
+      setMsg({ type: 'success', text: 'Đã gửi nhắc cho sinh viên.' })
+    } catch (e) { setMsg({ type: 'danger', text: errorText(e) }) }
+    setBusy(false)
+  }
 
   const num = (key, label, col = 'col-6 col-md-4') => h('div', { className: col },
     h('label', { className: 'form-label small fw-semibold mb-0', htmlFor: 'gd-' + key }, label),
@@ -114,18 +132,32 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
       declared && declared !== audit.earnedCredits && h('div', { className: 'alert alert-warning small py-2' },
         `Số TC sinh viên khai (${declared}) khác số tính từ bảng điểm (${audit.earnedCredits}). Điểm môn ≥ ${PASS_SCORE.toFixed(1)} mới được tính; môn chưa đủ điểm hoặc chưa nhập điểm thì chưa tính.`),
       audit.missing.length === 0 ? h('div', { className: 'small text-success mb-2' }, h('i', { className: 'bi bi-check-circle me-1' }), 'Không thiếu môn bắt buộc nào.')
-        : h('div', { className: 'table-responsive mb-2' }, h('table', { className: 'table table-sm align-middle mb-0' },
-            h('thead', null, h('tr', null, ['Môn bắt buộc còn thiếu', 'TC', ''].map(t => h('th', { key: t, className: 'small text-muted' }, t)))),
-            h('tbody', null, audit.missing.map(c => h('tr', { key: c.code },
-              h('td', null, h('span', { className: 'fw-semibold' }, c.code), ' ', c.name),
-              h('td', null, c.credits),
-              h('td', { className: 'text-end' }, h('button', { className: 'btn btn-sm btn-outline-secondary py-0', title: 'Công nhận hoặc miễn môn này cho sinh viên', onClick: () => waive(c) }, 'Công nhận / miễn')))))) ),
+        : h('div', { className: 'small text-danger mb-2' }, h('i', { className: 'bi bi-exclamation-circle me-1' }), `Thiếu ${audit.missing.length} môn bắt buộc (${audit.missing.reduce((n, c) => n + (Number(c.credits) || 0), 0)} TC).`),
+      h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-1' },
+        h('span', { className: 'fw-semibold small' }, 'Đối chiếu điểm từng môn'),
+        h('label', { className: 'form-check small mb-0 ms-auto' },
+          h('input', { type: 'checkbox', className: 'form-check-input', checked: onlyOpen, onChange: e => setOnlyOpen(e.target.checked) }),
+          h('span', { className: 'form-check-label' }, 'Chỉ môn chưa đạt'))),
+      h('div', { className: 'table-responsive mb-2', style: { maxHeight: 340, overflow: 'auto' } }, h('table', { className: 'table table-sm align-middle mb-0' },
+        h('thead', null, h('tr', null, ['Môn', 'TC', 'Điểm bảng điểm', 'Điểm đối chiếu', 'Kết quả', ''].map(t => h('th', { key: t, className: 'small text-muted text-nowrap' }, t)))),
+        h('tbody', null,
+          rows.filter(r => !onlyOpen || !r.passed).length === 0 && h('tr', null, h('td', { colSpan: 6, className: 'text-center text-muted small py-3' }, onlyOpen ? 'Mọi môn đều đã đạt.' : 'Chương trình chưa có môn.')),
+          rows.filter(r => !onlyOpen || !r.passed).map(r => h('tr', { key: r.code },
+            h('td', null, h('span', { className: 'fw-semibold' }, r.code), ' ', r.name),
+            h('td', null, r.credits),
+            h('td', { className: 'text-nowrap' }, r.grade == null ? h('span', { className: 'text-muted' }, '—') : r.grade.toFixed(1)),
+            h('td', { style: { minWidth: 84 } }, h('input', { className: 'form-control form-control-sm', style: { width: 76 }, inputMode: 'decimal', placeholder: 'Nhập',
+              'aria-label': 'Điểm đối chiếu ' + r.code, defaultValue: r.manual?.score ?? '', key: r.code + ':' + (r.manual?.score ?? ''),
+              onBlur: e => { if (e.target.value !== String(r.manual?.score ?? '')) override(r, { score: e.target.value }) } })),
+            h('td', { className: 'text-nowrap small' }, r.passed ? h('span', { className: 'text-success' }, r.source === 'mien' ? 'Miễn / công nhận' : r.source === 'doichieu' ? 'Đạt (đối chiếu)' : 'Đạt')
+              : h('span', { className: 'text-danger' }, r.source === 'doichieu' ? 'Chưa đạt (đối chiếu)' : r.grade != null ? 'Chưa đạt' : 'Chưa có điểm')),
+            h('td', { className: 'text-end text-nowrap' },
+              r.manual ? h('button', { className: 'btn btn-sm btn-outline-secondary py-0', onClick: () => override(r, { clear: true }) }, 'Bỏ')
+                : h('button', { className: 'btn btn-sm btn-outline-secondary py-0', title: 'Công nhận hoặc miễn môn này cho sinh viên', onClick: () => override(r, { waive: true }) }, 'Miễn')))))
+      )),
       audit.electiveShort.map(m => h('div', { key: m.id, className: 'small text-danger mb-1' }, h('i', { className: 'bi bi-exclamation-circle me-1' }),
         `Module tự chọn "${m.name}": thiếu ${m.shortage} TC (đạt ${m.offeredCredits}/${m.requiredCredits}).`)),
-      draft.waived.length > 0 && h('div', { className: 'mt-2' }, h('div', { className: 'small fw-semibold' }, 'Môn đã công nhận / miễn'),
-        draft.waived.map(w => h('span', { key: w.code, className: 'badge bg-light text-dark border me-1 mb-1' }, `${w.code}${w.name ? ' – ' + w.name : ''} `,
-          h('button', { className: 'btn-close ms-1', style: { fontSize: '0.5rem' }, 'aria-label': 'Bỏ công nhận ' + w.code, onClick: () => unwaive(w.code) })))),
-      h('div', { className: 'small text-muted mt-2' }, `Điểm lấy từ bảng điểm giáo viên đã nhập (đạt khi ≥ ${PASS_SCORE.toFixed(1)}). Môn chưa có điểm trong hệ thống thì dùng "Công nhận / miễn".`))
+      h('div', { className: 'small text-muted mt-2' }, `Điểm lấy từ bảng điểm giáo viên đã nhập (đạt khi ≥ ${PASS_SCORE.toFixed(1)}). Môn chưa có điểm trong hệ thống: nhập điểm đối chiếu từ bảng điểm giấy, hoặc bấm "Miễn". Điểm đối chiếu thay cho điểm bảng điểm; nhớ bấm Lưu.`))
 
   const certBlock = h('div', null,
     GRAD_CERTS.map(c => h('div', { key: c.key, className: 'd-flex flex-wrap align-items-center gap-2 py-2 border-bottom small' },
@@ -155,6 +187,14 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
             base.note && h('div', { className: 'small mt-1' }, h('strong', null, 'Ghi chú SV: '), base.note))),
           section('journal-check', 'Đối chiếu chương trình khung', curriculumBlock),
           section('patch-check', 'Chuẩn đầu ra và minh chứng', certBlock),
+          section('bell', `Gửi nhắc sinh viên (${(base.notices || []).length} đã gửi)`, h(Frag, null,
+            h('div', { className: 'd-flex flex-wrap gap-1 mb-2' }, NOTICE_TEMPLATES.map(t => h('button', { key: t.key, className: 'btn btn-sm btn-outline-secondary py-0', onClick: () => setNotice(n => ({ ...n, message: t.text })) }, t.label))),
+            h('textarea', { className: 'form-control form-control-sm mb-2', rows: 2, maxLength: 600, 'aria-label': 'Nội dung nhắc', placeholder: 'Nội dung nhắc gửi sinh viên (hiện ở chuông thông báo và trang xét tốt nghiệp)', value: notice.message, onChange: e => setNotice(n => ({ ...n, message: e.target.value })) }),
+            h('input', { className: 'form-control form-control-sm mb-2', type: 'url', 'aria-label': 'Link hướng dẫn', placeholder: 'Link hướng dẫn hoặc biểu mẫu (không bắt buộc, https://…)', value: notice.link, onChange: e => setNotice(n => ({ ...n, link: e.target.value })) }),
+            h('button', { className: 'btn btn-sm btn-outline-primary', disabled: busy || !notice.message.trim() || (notice.link.trim() && !isEvidenceUrl(notice.link)), onClick: sendNotice }, h('i', { className: 'bi bi-send me-1' }), 'Gửi nhắc'),
+            (base.notices || []).length > 0 && h('div', { className: 'mt-2' }, [...base.notices].reverse().slice(0, 5).map((n, i) => h('div', { key: i, className: 'small border-top py-1' },
+              h('span', { className: 'text-muted' }, `${fmtTime(n.at)} · ${n.by || 'Phòng Đào tạo'}: `), n.message, n.link && h('span', null, ' ', link(n.link, 'Link')))))
+          )),
           section('clipboard-check', 'Kết quả xét', h(Frag, null,
             h('select', { className: 'form-select form-select-sm mb-2', 'aria-label': 'Trạng thái', value: draft.status, onChange: e => set({ status: e.target.value }) },
               ['approved', 'needsFix', 'rejected', 'submitted'].map(k => h('option', { key: k, value: k }, GRAD_STATUS[k].label))),

@@ -1,12 +1,12 @@
 // components/AccountManager.js – Quản lý tài khoản người dùng (Admin)
 import { ROLES, DEMO_ACCOUNTS } from '../utils/constants.js'
 import UserAvatar from './UserAvatar.js'
-import { isFirebaseReady, getAllUsers, createAccountSecondary,
+import { isFirebaseReady, getAllUsers, fetchStudentContacts, createAccountSecondary,
          adminUpdateUser, adminGetProfile, adminSetProfile, deleteUserData, sendResetEmail, adminSetPassword } from '../utils/firebase.js'
 import ConfirmModal from './ConfirmModal.jsx'
 import { filterUsers, usersToCSV, ROLE_FILTERS, STATUS_FILTERS, downloadText } from '../utils/adminFilter.js'
 
-const { useState, useEffect, createElement: h } = window.React
+const { useState, useEffect, useMemo, createElement: h } = window.React
 
 const today = () => new Date().toISOString().split('T')[0]
 const isExpired = (u) => u.expiresAt && u.expiresAt < today()
@@ -194,6 +194,8 @@ export default function AccountManager({ subjects = [] }) {
   const [roleF,    setRoleF]    = useState('all')
   const [statusF,  setStatusF]  = useState('all')
   const [limit,    setLimit]    = useState(50)
+  const [contacts, setContacts] = useState({})     // MSSV, khoa, ngành, email, SĐT của sinh viên (như trang Hồ sơ sinh viên)
+  const [openUid,  setOpenUid]  = useState(null)   // hàng đang mở rộng: xem chi tiết ngay tại chỗ
   const fb = isFirebaseReady()
 
   useEffect(() => {
@@ -204,9 +206,17 @@ export default function AccountManager({ subjects = [] }) {
       setLoading(false)
     })()
   }, [])
+  useEffect(() => {
+    if (!fb) return
+    let off = false
+    fetchStudentContacts().then(c => { if (!off) setContacts(c || {}) }).catch(e => console.warn('[Tài khoản] liên hệ:', e.message))
+    return () => { off = true }
+  }, [fb])
 
   const expiredUsers = users.filter(isExpired)
-  const shown = filterUsers(users, { q, role: roleF, status: statusF })
+  const rich = useMemo(() => users.map(u => { const c = contacts[u.uid] || {}; return { ...u, email: u.email || c.email, phone: c.phone || u.phone, studentId: c.studentId, faculty: c.faculty, major: c.major } }), [users, contacts])
+  const shown = filterUsers(rich, { q, role: roleF, status: statusF })
+  const subName = (id) => (subjects.find(x => x.id === id) || {}).name
   const exportShown = () => downloadText(`tai-khoan-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects))
   const resetFilters = () => { setQ(''); setRoleF('all'); setStatusF('all'); setLimit(50) }
 
@@ -301,7 +311,7 @@ export default function AccountManager({ subjects = [] }) {
     // Tìm kiếm, lọc và xuất CSV kết quả đã lọc
     h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-3' },
       h('input', { className: 'form-control form-control-sm', style: { maxWidth: 280 }, type: 'search', 'aria-label': 'Tìm tài khoản',
-        placeholder: 'Tìm theo tên, tên đăng nhập, email, SĐT…', value: q, onChange: e => { setQ(e.target.value); setLimit(50) } }),
+        placeholder: 'Tìm theo tên, MSSV, lớp, email, SĐT…', value: q, onChange: e => { setQ(e.target.value); setLimit(50) } }),
       h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, 'aria-label': 'Lọc vai trò', value: roleF, onChange: e => { setRoleF(e.target.value); setLimit(50) } },
         ROLE_FILTERS.map(([k, l]) => h('option', { key: k, value: k }, l))),
       h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, 'aria-label': 'Lọc trạng thái', value: statusF, onChange: e => { setStatusF(e.target.value); setLimit(50) } },
@@ -324,16 +334,21 @@ export default function AccountManager({ subjects = [] }) {
         )),
         h('tbody', null,
           shown.length === 0 && h('tr', null, h('td', { colSpan: 5, className: 'text-center text-muted py-4' }, 'Không có tài khoản phù hợp.')),
-          shown.slice(0, limit).map(u => {
+          shown.slice(0, limit).flatMap(u => {
             const role = ROLES[u.role] || ROLES.student
             const exp  = isExpired(u)
-            return h('tr', { key: u.uid, className: exp ? 'table-danger-subtle' : '' },
+            const open = openUid === u.uid
+            const info = [u.studentId && `MSSV ${u.studentId}`, u.className && `Lớp ${u.className}`, u.cohort && `Khóa ${u.cohort}`].filter(Boolean).join(' · ')
+            const main = h('tr', { key: u.uid, className: `cursor-pointer ${exp ? 'table-danger-subtle' : ''}`, onClick: () => setOpenUid(open ? null : u.uid) },
               h('td', null,
                 h('div', { className: 'd-flex align-items-center gap-2' },
                   h(UserAvatar, { name: u.name || u.username, src: u.avatar, size: 34, color: role.color }),
+                  h('i', { className: `bi bi-chevron-${open ? 'down' : 'right'} text-muted flex-shrink-0` }),
                   h('div', { className: 'min-w-0' },
                     h('div', { className: 'fw-semibold text-truncate' }, u.name || '(Chưa đặt tên)'),
-                    h('div', { className: 'small text-muted text-truncate' }, u.username)
+                    h('div', { className: 'small text-muted text-truncate' }, u.username),
+                    info && h('div', { className: 'small text-muted text-truncate' }, info),
+                    (u.phone || u.email) && h('div', { className: 'small text-muted text-truncate' }, [u.phone && `SĐT ${u.phone}`, u.email].filter(Boolean).join(' · '))
                   )
                 )
               ),
@@ -345,7 +360,7 @@ export default function AccountManager({ subjects = [] }) {
                     new Date(u.expiresAt).toLocaleDateString('vi-VN'), exp && ' (quá hạn)')
                 : h('span', { className: 'text-muted small' }, 'Không giới hạn')
               ),
-              h('td', { className: 'text-end' },
+              h('td', { className: 'text-end', onClick: e => e.stopPropagation() },
                 h('div', { className: 'btn-group btn-group-sm' },
                   h('button', { className: 'btn btn-outline-secondary', title: 'Sửa thông tin', onClick: () => { setEditItem(u); setModal('edit') } }, h('i', { className: 'bi bi-pencil' })),
                   h('button', { className: 'btn btn-outline-primary', title: 'Đổi mật khẩu', onClick: () => setPwUser(u) }, h('i', { className: 'bi bi-shield-lock' })),
@@ -353,6 +368,21 @@ export default function AccountManager({ subjects = [] }) {
                 )
               )
             )
+            if (!open) return [main]
+            const detail = h('tr', { key: u.uid + ':detail', className: 'table-light' }, h('td', { colSpan: 5, className: 'small' },
+              h('div', { className: 'row g-3 py-1' },
+                h('div', { className: 'col-12 col-md-5' },
+                  h('div', { className: 'fw-semibold mb-1' }, 'Thông tin'),
+                  h('div', null, h('i', { className: 'bi bi-person-badge me-1 text-muted' }), u.studentId ? `MSSV ${u.studentId}` : 'MSSV: chưa cập nhật'),
+                  (u.faculty || u.major) && h('div', null, h('i', { className: 'bi bi-building me-1 text-muted' }), [...new Set([u.faculty, u.major].filter(Boolean))].join(' · ')),
+                  h('div', null, h('i', { className: 'bi bi-telephone me-1 text-muted' }), u.phone || 'Chưa cập nhật'),
+                  h('div', { className: 'text-break' }, h('i', { className: 'bi bi-envelope me-1 text-muted' }), u.email ? h('a', { href: `mailto:${u.email}` }, u.email) : 'Chưa cập nhật'),
+                  u.createdAt && h('div', { className: 'text-muted' }, h('i', { className: 'bi bi-calendar-plus me-1' }), `Tạo ngày ${new Date(u.createdAt).toLocaleDateString('vi-VN')}`)),
+                h('div', { className: 'col-12 col-md-7' },
+                  h('div', { className: 'fw-semibold mb-1' }, `Học phần được gán (${(u.subjectIds || []).length})`),
+                  (u.subjectIds || []).length === 0 ? h('div', { className: 'text-muted' }, 'Chưa gán môn')
+                    : h('div', { className: 'd-flex flex-wrap gap-1' }, (u.subjectIds || []).map(id => h('span', { key: id, className: 'badge bg-light text-dark border' }, subName(id) || `Mã ${id}`)))))))
+            return [main, detail]
           })
         )
       )
