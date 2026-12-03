@@ -91,8 +91,9 @@ export default function Curriculum({ subjects = [], setSubjects, schedule = [], 
     h('div', null,
       h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-diagram-3 me-2', style: { color: '#6f42c1' } }), 'Chương trình đào tạo'),
       h('small', { className: 'text-muted' }, 'Đối chiếu các module môn học đang mở với chương trình đào tạo; thêm môn còn thiếu, bớt môn ngoài chương trình.')),
-    h('div', { className: 'd-flex gap-2' },
-      programs.length > 0 && h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, value: pid || '', onChange: e => { setPid(e.target.value); setProg(programs.find(p => p.id === e.target.value)) } },
+    // G4: tên CTĐT dài làm ô chọn rộng hơn màn hình điện thoại; cho khối co lại và ô chọn không rộng quá khối
+    h('div', { className: 'd-flex flex-wrap gap-2', style: { minWidth: 0, maxWidth: '100%' } },
+      programs.length > 0 && h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%' }, value: pid || '', onChange: e => { setPid(e.target.value); setProg(programs.find(p => p.id === e.target.value)) } },
         programs.map(p => h('option', { key: p.id, value: p.id }, p.name))),
       h('button', { className: 'btn btn-sm btn-outline-primary', onClick: createEmpty }, h('i', { className: 'bi bi-plus-lg me-1' }), 'CTĐT mới'))
   )
