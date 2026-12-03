@@ -265,6 +265,7 @@ Mục đích: xác nhận máy chủ **tiếp tục ổn định theo thời gia
 | **T0** (báo cáo này) | Thứ Sáu 06/11/2026 | từ 03/11 | Thanh Vui | Tài liệu này + `~/health-logs/2026-11-06.txt` |
 | **T+7 ngày** (hơn 1 tuần) | Thứ Sáu 13/11/2026 (làm trong 13–16/11) | `"-7 days"` | Thanh Vui | `~/health-logs/<ngày>.txt` + mục 8.4 |
 | **T+15 ngày** | Thứ Bảy 21/11/2026 | `"-15 days"` | Thanh Vui | `~/health-logs/<ngày>.txt` + mục 8.4 + kết luận chung |
+| **T+30 ngày** | Khoảng 04/12/2026 theo [quy ước 02](../quy-uoc/02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan.md) (đo thực tế 03/12/2026) | `"-30 days"` | Thanh Vui | [bang-chung/2026-12-03-t30](bang-chung/2026-12-03-t30/) + mục 8.4, 8.4h + kết luận mốc T+30 ở 8.6 |
 
 Nên đo vào **cùng khung giờ** (khoảng 09:30 giờ Việt Nam) để so sánh công bằng. Ngoài lịch cố định, đo thêm ngay sau mọi sự kiện: mất điện, khởi động lại, thay đổi router/mạng, cập nhật hệ điều hành, triển khai phiên bản mới.
 
@@ -294,48 +295,48 @@ Kiểm tra thêm bằng tay ở mỗi mốc: đọc SMART (`sudo smartctl -H -A 
 
 ### 8.4. Bảng so sánh và ngưỡng cảnh báo
 
-Điền vào cột T+7 và T+15. Cột "Ngưỡng" là điều kiện để coi là **bình thường**; vượt ngưỡng thì điều tra theo mục 8.5.
+Điền vào cột T+7, T+15 và T+30. Cột "Ngưỡng" là điều kiện để coi là **bình thường**; vượt ngưỡng thì điều tra theo mục 8.5.
 
-| Chỉ số | T0 (06/11) | T+7 | T+15 | Ngưỡng bình thường |
-|---|---|---|---|---|
-| Thời gian chạy liên tục / số lần khởi động lại ngoài kế hoạch | 1 ngày 20 giờ / 0 | 8 ngày 18 giờ / 0 | 7 ngày 6 giờ / 0 (khởi động lại có kế hoạch 13/11 01:49 UTC sau khi cập nhật gói) | Không có lần khởi động ngoài kế hoạch |
-| Load trung bình 15 phút | 0,00 | 0,01 | 0,00 | < 1,0 (4 luồng) |
-| RAM đã dùng (MiB) | 576 | 705 | 717 | Không tăng liên tục; < 2.000 |
-| Swap đã dùng (MiB) | 0 | 0 | 0 | ≈ 0 |
-| RSS `studytask-api` / `cloudflared` / `nginx` (MB) | 30 / 41 / 29 | 67 / 41 / 33 (API khởi động lại 12/11 07:58 UTC, CSDL đã lớn hơn; API vượt mức 2 lần T0 = 60 MB) | **73** / 43 / 33 (API khởi động lại lần cuối 19/11 06:55 UTC, mới chạy 1 ngày; vẫn vượt 60 MB) | Không tăng đều theo thời gian (rò rỉ); ≤ 2 lần T0 |
-| Ổ đĩa gốc đã dùng | 3% (7,3 GB) | 3% (8,2 GB) | **5% (13,8 GB)**: +5,6 GB so với T+7, trong đó 5,0 GB là kho sách `library/` (ngoài kế hoạch, 19/11); phần còn lại +0,6 GB | < 70%; tăng không quá ~1 GB/tuần nếu không có tệp tải lên mới |
-| Inode đã dùng | 1% | 1% | 1% | < 50% |
-| Nhiệt độ CPU `x86_pkg_temp` (nhàn rỗi) | 39–42 °C | 42 °C | 40 °C | < 60 °C khi nhàn rỗi |
-| SMART: tình trạng tự đánh giá | `PASSED` | `PASSED` | `PASSED` | `PASSED` |
-| SMART `Reallocated_Sector_Ct` (5) | 2 | 2 (không đổi) | 2 (không đổi) | Không tăng so với T0 |
-| SMART `Current_Pending_Sector` (197) / `Offline_Uncorrectable` (198) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
-| SMART `Reported_Uncorrect` (187) | 1.650 | **1.651 (+1 so với T0, vượt ngưỡng)** | 1.651 (không tăng thêm từ T+7; vẫn +1 so với T0) | **Không tăng** so với T0 (tăng = ổ đang lỗi) |
-| SMART `Command_Timeout` (188) | 1.624 | 1.624 (không đổi) | 1.624 (không đổi) | **Không tăng** so với T0 |
-| SMART `G-Sense_Error_Rate` (191) | 3.682 | **3.692 (+10 so với T0, vượt ngưỡng)** | 3.692 (không tăng thêm từ T+7) | Không tăng (máy đặt cố định, không bị rung) |
-| SMART `UDMA_CRC_Error_Count` (199) | 0 | 0 | 0 | 0 |
-| SMART nhiệt độ ổ (194) | 33 °C | 32 °C | 32 °C | < 45 °C |
-| SMART `Power_On_Hours` (9) | 4.699 | 4.862 (+163 so với T0) | 5.037 (+338 so với T0; 14 ngày ≈ 337 giờ, ổ chạy liên tục) | Tăng đúng bằng số giờ trôi qua (≈ +168 sau 7 ngày, +360 sau 15 ngày) |
-| `studytask-api`, `nginx`, `cloudflared` tự khởi động lại | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 (API khởi động lại 6 lần do triển khai 17–19/11; nginx khởi động lại 20/11 06:15 UTC do `unattended-upgrades` cài bản vá nginx) | 0 |
-| Đơn vị dịch vụ lỗi (`systemctl --failed`) | 0 | 0 | 0 | 0 |
-| Lỗi OOM / I/O / hệ tệp trong nhật ký nhân | 0 | 0 | 0 | 0 |
-| Lỗi mức `err` mới (không tính các dòng đã biết ở 5.3, 5.6) | 0 | 1.651 dòng `connect_to … failed` (5.6 ghi 1.647 dòng ngày 04/11, chênh 4 dòng chưa đối chiếu); 28 dòng TLS/NTS của `chronyd` (đồng bộ giờ vẫn `yes`); vài dòng ACPI/SGX/nouveau của phần cứng | 17 dòng từ lần khởi động 13/11: 5 dòng `smartd` báo tự kiểm tra lỗi (17/11, đã biết ở 8.4c), 2 dòng thư báo của `smartd` không gửi được (thiếu `/usr/bin/mail`), còn lại ACPI/SGX/nouveau của phần cứng đã biết | 0 |
-| Yêu cầu API trong cửa sổ | 2.178 (03–06/11) | 2.184 (06–13/11) | 16.477 (05–20/11), trong đó 15.701 từ 13/11; cao nhất 7.801 ngày 18/11 (các đợt kiểm thử trên web thật) | Tham khảo để thấy xu hướng sử dụng |
-| Mã 5xx (ngoài 501 do `HEAD`) | 0 | 0 | **25 mã 500** trong 3 đợt (17/11 08:57, 18/11 03:10, 19/11 06:55 UTC), đều ở `PUT sharedData/global`, `PUT userData` (1 `GET`): `BrokenPipeError` khi trình duyệt đã ngắt kết nối, xem 8.4d | 0 |
-| Mã 403 mới | 0 từ 05/11 | 17 trong API (11 `PUT userData`, 6 `GET sharedData/global`); nginx có thêm 403 ở `/uploads/` ngày 12/11, trong đó `/uploads/.env`. Chưa điều tra | 126 trong cửa sổ 15 ngày; **109 mới sau T+7** (16/11: 16, 17/11: 29, 18/11: 62, 19/11: 1), chủ yếu `PUT userData` và `POST activities/append`, trùng giờ các đợt kiểm thử trên web thật; xem 8.4d | Gần 0; điều tra nếu tăng |
-| Mã 429 (bị giới hạn tần suất) | 0 | 0 | 7, đều `POST /api/auth/forgot` trong 18/11 15:39–15:47 UTC (thử luồng quên mật khẩu); giới hạn tần suất hoạt động đúng | 0 (có nghĩa là có người dò mật khẩu) |
-| `Traceback` / `MAIL-ERROR` trong nhật ký API | 0 | 0 | **50 dòng**, cùng 25 lần `BrokenPipeError` của các mã 500 ở trên; 0 `MAIL-ERROR` | 0 |
-| `cloudflared` kết nối lại (72 giờ / cửa sổ) | 23 / 72 giờ | 19 / 7 ngày (17 lần đăng ký lại thành công; cửa sổ dài hơn T0) | 97 / 15 ngày (59 lần đăng ký lại thành công), khoảng 6,5 lần/ngày, nhiều hơn T+7 (2,7 lần/ngày) | Tương đương; mỗi lần < vài giây, không có đợt kéo dài |
-| Site từ ngoài (HTTP / thời gian) | 200 / 0,20 giây | 200 / 0,24 giây (script đo từ máy chủ); đo từ 4G ngày 11/11: 200 / 0,77 giây | 200 / 0,42 giây (đo từ máy chủ); từ máy cá nhân ngày 20/11: 200 / 0,53 giây | 200 và < 1 giây |
-| Ping 1.1.1.1 mất gói / trễ trung bình | 0% / ≈ 32–34 ms | 0% / 35,4 ms | 0% / **60,3 ms** (cao hơn T+7, vẫn dưới ngưỡng) | < 1% / < 100 ms |
-| Lưu lượng card mạng (MB nhận/gửi từ lần khởi động) | 72,6 / 72,0 | 609,6 / 366,2 | 5.925,2 / 1.799,1 (từ 13/11; ngày 19/11 nhận 5,3 GiB do chép kho sách lên máy chủ) | Tham khảo; `vnstat` cho số theo ngày |
-| SSH đăng nhập sai / nguồn lạ | 22 / 0 | 5 / 0 (5 lần sai đều từ chính máy chủ) | 5 / 0 (vẫn là 5 lần sai ngày 10/11 từ chính máy chủ; đăng nhập thành công chỉ từ `192.168.2.175` và chính máy chủ) | Không có nguồn ngoài `192.168.2.175` |
-| Cổng đang lắng nghe | 22, 80, 8787 (nội bộ), 20241 (nội bộ) | 22, 80, 8787 (nội bộ), 20241 (nội bộ), 53 (nội bộ); không có cổng lạ | Như T+7; không có cổng lạ | Không thêm cổng lạ |
-| Toàn vẹn cơ sở dữ liệu | ok | ok | ok | `ok` |
-| Số bảng ghi `accounts` / `docs` / `chat` | 5 / 13 / 6 | 2.051 / 4.306 / 6 (tăng mạnh, xem 8.4a) | 1.031 / 2.481 / 6 (giảm do nạp lại dữ liệu mẫu 17/11: 982 sinh viên thay 2.051 tài khoản mẫu cũ) | Tăng hợp lý theo việc sử dụng |
-| Bản sao lưu tự động mới nhất / số bản | 06/11 06:34 UTC / 1 | 12/11 20:03 UTC / 8 bản | 19/11 20:01 UTC (12 giờ trước lúc đo) / 14 bản. **Không gồm kho sách `library/` (5,0 GB)**: mỗi bản chỉ 60 MB | < 24 giờ / tăng dần đến 14 |
-| Thử khôi phục (`studytask-restore-test.sh`) | Đạt (06/11) | Đạt (13/11): `accounts` 2.051, `docs` 4.306, `chat` 6, `contact_email` 2 khớp; 390 tệp tải lên | **Đạt (20/11)**: `accounts` 1.031, `docs` 2.481, `chat` 6, `contact_email` 3 khớp; 1.391 tệp tải lên | Đạt: checksum khớp, `integrity_check: ok` |
-| Ổ sao lưu `/mnt/backup` còn trống | 97 GB / 98 GB | 97 GB / 98 GB | 97 GB / 98 GB (dùng 243 MB) | > 20 GB |
-| Gói chờ cập nhật / cần khởi động lại | 10 / không | 18 / có (cần khởi động lại) | 16 / không. Gồm nhân Linux `7.0.0-44` (cài xong phải khởi động lại), `cloudflared` 2026.11.1 và 5 gói phát hành theo đợt từ 17/11 | < 20; áp dụng bản vá bảo mật trong vòng 1 tuần |
+| Chỉ số | T0 (06/11) | T+7 | T+15 | T+30 (03/12) | Ngưỡng bình thường |
+|---|---|---|---|---|---|
+| Thời gian chạy liên tục / số lần khởi động lại ngoài kế hoạch | 1 ngày 20 giờ / 0 | 8 ngày 18 giờ / 0 | 7 ngày 6 giờ / 0 (khởi động lại có kế hoạch 13/11 01:49 UTC sau khi cập nhật gói) | 2 ngày 20 giờ (từ 30/11 09:21 UTC) / **0 từ 30/11**. Cả kỳ T+15→T+30 có **1** lần ngoài kế hoạch (cúp điện 22/11, 8.4e); 3 lần khởi động có kế hoạch (23/11, 30/11 hai lần) | Không có lần khởi động ngoài kế hoạch |
+| Load trung bình 15 phút | 0,00 | 0,01 | 0,00 | 0,01 | < 1,0 (4 luồng) |
+| RAM đã dùng (MiB) | 576 | 705 | 717 | 768 (tổng 7.368) | Không tăng liên tục; < 2.000 |
+| Swap đã dùng (MiB) | 0 | 0 | 0 | 0 | ≈ 0 |
+| RSS `studytask-api` / `cloudflared` / `nginx` (MB) | 30 / 41 / 29 | 67 / 41 / 33 (API khởi động lại 12/11 07:58 UTC, CSDL đã lớn hơn; API vượt mức 2 lần T0 = 60 MB) | **73** / 43 / 33 (API khởi động lại lần cuối 19/11 06:55 UTC, mới chạy 1 ngày; vẫn vượt 60 MB) | **127** / 43 / 32 (API chạy từ 03/12 04:17 UTC, mới khoảng 2 giờ; vượt 60 MB; đỉnh 157.716 kB; 3 lần đọc cách 20 giây đều 129.868 kB, không tăng trong lúc quan sát). Chuỗi API qua các mốc: 30 → 67 → 73 → 79 → 127 | Không tăng đều theo thời gian (rò rỉ); ≤ 2 lần T0 |
+| Ổ đĩa gốc đã dùng | 3% (7,3 GB) | 3% (8,2 GB) | **5% (13,8 GB)**: +5,6 GB so với T+7, trong đó 5,0 GB là kho sách `library/` (ngoài kế hoạch, 19/11); phần còn lại +0,6 GB | 4% (10,1 GiB) | < 70%; tăng không quá ~1 GB/tuần nếu không có tệp tải lên mới |
+| Inode đã dùng | 1% | 1% | 1% | 1% | < 50% |
+| Nhiệt độ CPU `x86_pkg_temp` (nhàn rỗi) | 39–42 °C | 42 °C | 40 °C | 38 °C | < 60 °C khi nhàn rỗi |
+| SMART: tình trạng tự đánh giá | `PASSED` | `PASSED` | `PASSED` | `PASSED` (ổ mới từ 30/11) | `PASSED` |
+| SMART `Reallocated_Sector_Ct` (5) | 2 | 2 (không đổi) | 2 (không đổi) | 0 (ổ mới; ổ cũ đã là 3) | Không tăng so với T0 |
+| SMART `Current_Pending_Sector` (197) / `Offline_Uncorrectable` (198) | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| SMART `Reported_Uncorrect` (187) | 1.650 | **1.651 (+1 so với T0, vượt ngưỡng)** | 1.651 (không tăng thêm từ T+7; vẫn +1 so với T0) | 0 (ổ mới) | **Không tăng** so với T0 (tăng = ổ đang lỗi) |
+| SMART `Command_Timeout` (188) | 1.624 | 1.624 (không đổi) | 1.624 (không đổi) | 657.140.220.079 (không đổi so với 30/11 09:32; đã khác 0 từ trước khi dùng cho máy chủ) | **Không tăng** so với T0 |
+| SMART `G-Sense_Error_Rate` (191) | 3.682 | **3.692 (+10 so với T0, vượt ngưỡng)** | 3.692 (không tăng thêm từ T+7) | 140 (ổ mới, không so với T0) | Không tăng (máy đặt cố định, không bị rung) |
+| SMART `UDMA_CRC_Error_Count` (199) | 0 | 0 | 0 | 7 (không đổi so với 30/11 09:32) | 0 |
+| SMART nhiệt độ ổ (194) | 33 °C | 32 °C | 32 °C | 35 °C (nhiệt độ luồng khí min/max 32/42) | < 45 °C |
+| SMART `Power_On_Hours` (9) | 4.699 | 4.862 (+163 so với T0) | 5.037 (+338 so với T0; 14 ngày ≈ 337 giờ, ổ chạy liên tục) | 1.377 giờ (ổ mới; +68 so với 30/11 09:32, ổ chạy liên tục) | Tăng đúng bằng số giờ trôi qua (≈ +168 sau 7 ngày, +360 sau 15 ngày) |
+| `studytask-api`, `nginx`, `cloudflared` tự khởi động lại | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 (API khởi động lại 6 lần do triển khai 17–19/11; nginx khởi động lại 20/11 06:15 UTC do `unattended-upgrades` cài bản vá nginx) | 0 / 0 / 0. API khởi động lại 11 lần từ 30/11, đều do triển khai hoặc chuyển ổ; nginx, `cloudflared` chạy liên tục từ 30/11 09:22 UTC | 0 |
+| Đơn vị dịch vụ lỗi (`systemctl --failed`) | 0 | 0 | 0 | 0 | 0 |
+| Lỗi OOM / I/O / hệ tệp trong nhật ký nhân | 0 | 0 | 0 | 0 | 0 |
+| Lỗi mức `err` mới (không tính các dòng đã biết ở 5.3, 5.6) | 0 | 1.651 dòng `connect_to … failed` (5.6 ghi 1.647 dòng ngày 04/11, chênh 4 dòng chưa đối chiếu); 28 dòng TLS/NTS của `chronyd` (đồng bộ giờ vẫn `yes`); vài dòng ACPI/SGX/nouveau của phần cứng | 17 dòng từ lần khởi động 13/11: 5 dòng `smartd` báo tự kiểm tra lỗi (17/11, đã biết ở 8.4c), 2 dòng thư báo của `smartd` không gửi được (thiếu `/usr/bin/mail`), còn lại ACPI/SGX/nouveau của phần cứng đã biết | 7 dòng, đều ACPI/SGX/nouveau của phần cứng đã biết; **0 lỗi đĩa** (lần chạy từ 30/11) | 0 |
+| Yêu cầu API trong cửa sổ | 2.178 (03–06/11) | 2.184 (06–13/11) | 16.477 (05–20/11), trong đó 15.701 từ 13/11; cao nhất 7.801 ngày 18/11 (các đợt kiểm thử trên web thật) | 30.050 (03/11–03/12); 3.785 (01/12), 3.526 (02/12), 714 (03/12 đến 06:20 UTC) | Tham khảo để thấy xu hướng sử dụng |
+| Mã 5xx (ngoài 501 do `HEAD`) | 0 | 0 | **25 mã 500** trong 3 đợt (17/11 08:57, 18/11 03:10, 19/11 06:55 UTC), đều ở `PUT sharedData/global`, `PUT userData` (1 `GET`): `BrokenPipeError` khi trình duyệt đã ngắt kết nối, xem 8.4d | **62 mã 500** + 1 mã 501 (`HEAD`) trong 30 ngày; **16 mới từ 30/11** (01/12 03:30 UTC: 9; 02/12 01:12 UTC: 7), cả hai đợt **trước** khi cài bản có sửa #106 (02/12 03:12 UTC). **Từ lúc cài đến lúc đo (khoảng 27 giờ): 0 mã 500**, xem 8.4h | 0 |
+| Mã 403 mới | 0 từ 05/11 | 17 trong API (11 `PUT userData`, 6 `GET sharedData/global`); nginx có thêm 403 ở `/uploads/` ngày 12/11, trong đó `/uploads/.env`. Chưa điều tra | 126 trong cửa sổ 15 ngày; **109 mới sau T+7** (16/11: 16, 17/11: 29, 18/11: 62, 19/11: 1), chủ yếu `PUT userData` và `POST activities/append`, trùng giờ các đợt kiểm thử trên web thật; xem 8.4d | 15 mới từ 30/11 (01/12: 6, 02/12: 3, 03/12: 6): 10 `GET sharedData/global`, 4 `GET /api/files/submissions/…thu-T1…` (tệp thử T1 của việc 4 tuần 9), 1 `POST admin/import-students`; chưa điều tra 10 lượt đầu | Gần 0; điều tra nếu tăng |
+| Mã 429 (bị giới hạn tần suất) | 0 | 0 | 7, đều `POST /api/auth/forgot` trong 18/11 15:39–15:47 UTC (thử luồng quên mật khẩu); giới hạn tần suất hoạt động đúng | 0 mới (vẫn là 7 lần ngày 18/11) | 0 (có nghĩa là có người dò mật khẩu) |
+| `Traceback` / `MAIL-ERROR` trong nhật ký API | 0 | 0 | **50 dòng**, cùng 25 lần `BrokenPipeError` của các mã 500 ở trên; 0 `MAIL-ERROR` | **124 dòng** trong 30 ngày (+32 so với 30/11), cùng 16 lần `BrokenPipeError` của các mã 500 mới; 0 dòng từ 02/12 03:12 UTC | 0 |
+| `cloudflared` kết nối lại (72 giờ / cửa sổ) | 23 / 72 giờ | 19 / 7 ngày (17 lần đăng ký lại thành công; cửa sổ dài hơn T0) | 97 / 15 ngày (59 lần đăng ký lại thành công), khoảng 6,5 lần/ngày, nhiều hơn T+7 (2,7 lần/ngày) | 26 / 17 từ 30/11 09:22 UTC (3,9 ngày, ≈ 6,7 lần/ngày, ngang T+15); cửa sổ 30 ngày: 204 / 144 | Tương đương; mỗi lần < vài giây, không có đợt kéo dài |
+| Site từ ngoài (HTTP / thời gian) | 200 / 0,20 giây | 200 / 0,24 giây (script đo từ máy chủ); đo từ 4G ngày 11/11: 200 / 0,77 giây | 200 / 0,42 giây (đo từ máy chủ); từ máy cá nhân ngày 20/11: 200 / 0,53 giây | 200 / 0,25 giây (đo từ máy chủ); từ máy cá nhân của Thanh Vui: 20/20 lần 200, ≈ 0,44 giây (máy này cùng LAN 192.168.2.0/24 nên không phải đo độc lập bên ngoài) | 200 và < 1 giây |
+| Ping 1.1.1.1 mất gói / trễ trung bình | 0% / ≈ 32–34 ms | 0% / 35,4 ms | 0% / **60,3 ms** (cao hơn T+7, vẫn dưới ngưỡng) | 0% / 30,7 ms | < 1% / < 100 ms |
+| Lưu lượng card mạng (MB nhận/gửi từ lần khởi động) | 72,6 / 72,0 | 609,6 / 366,2 | 5.925,2 / 1.799,1 (từ 13/11; ngày 19/11 nhận 5,3 GiB do chép kho sách lên máy chủ) | 329,9 / 1.375,2 (từ 30/11 09:21); `vnstat`: 01/12 552 MiB, 02/12 915 MiB | Tham khảo; `vnstat` cho số theo ngày |
+| SSH đăng nhập sai / nguồn lạ | 22 / 0 | 5 / 0 (5 lần sai đều từ chính máy chủ) | 5 / 0 (vẫn là 5 lần sai ngày 10/11 từ chính máy chủ; đăng nhập thành công chỉ từ `192.168.2.175` và chính máy chủ) | 28 sai trong 30 ngày (22 từ `192.168.2.175`, 6 từ chính máy chủ), **0 mới từ 30/11 09:22**; thành công chỉ từ `.175` và chính máy chủ | Không có nguồn ngoài `192.168.2.175` |
+| Cổng đang lắng nghe | 22, 80, 8787 (nội bộ), 20241 (nội bộ) | 22, 80, 8787 (nội bộ), 20241 (nội bộ), 53 (nội bộ); không có cổng lạ | Như T+7; không có cổng lạ | 22, 80, 8787, 20241, 53 (như T+7; 8787, 20241, 53 chỉ nội bộ) | Không thêm cổng lạ |
+| Toàn vẹn cơ sở dữ liệu | ok | ok | ok | ok | `ok` |
+| Số bảng ghi `accounts` / `docs` / `chat` | 5 / 13 / 6 | 2.051 / 4.306 / 6 (tăng mạnh, xem 8.4a) | 1.031 / 2.481 / 6 (giảm do nạp lại dữ liệu mẫu 17/11: 982 sinh viên thay 2.051 tài khoản mẫu cũ) | 1.231 / 12.826 / 10 (`accounts` +200 so với 30/11, khớp việc nạp khóa 2022–2026 của PR115, ngoài kế hoạch; `docs` +510) | Tăng hợp lý theo việc sử dụng |
+| Bản sao lưu tự động mới nhất / số bản | 06/11 06:34 UTC / 1 | 12/11 20:03 UTC / 8 bản | 19/11 20:01 UTC (12 giờ trước lúc đo) / 14 bản. **Không gồm kho sách `library/` (5,0 GB)**: mỗi bản chỉ 60 MB | 02/12 20:02 UTC (khoảng 10 giờ trước lúc đo) / 17 bản (đêm nào cũng có) | < 24 giờ / tăng dần đến 14 |
+| Thử khôi phục (`studytask-restore-test.sh`) | Đạt (06/11) | Đạt (13/11): `accounts` 2.051, `docs` 4.306, `chat` 6, `contact_email` 2 khớp; 390 tệp tải lên | **Đạt (20/11)**: `accounts` 1.031, `docs` 2.481, `chat` 6, `contact_email` 3 khớp; 1.391 tệp tải lên | **Đạt (03/12)**: `integrity_check` ok; `accounts` 1.231, `docs` 12.826, `chat` 10, `contact_email` 3 khớp; 262/262 PDF khớp; tệp tải lên 1.446 trong bản sao lưu, 1.445 đang chạy (lệch 1 tệp, xem 8.4h) | Đạt: checksum khớp, `integrity_check: ok` |
+| Ổ sao lưu `/mnt/backup` còn trống | 97 GB / 98 GB | 97 GB / 98 GB | 97 GB / 98 GB (dùng 243 MB) | 91 GB / 98 GB (dùng 1,9 GB) | > 20 GB |
+| Gói chờ cập nhật / cần khởi động lại | 10 / không | 18 / có (cần khởi động lại) | 16 / không. Gồm nhân Linux `7.0.0-44` (cài xong phải khởi động lại), `cloudflared` 2026.11.1 và 5 gói phát hành theo đợt từ 17/11 | 6 / không (`cloudflared`, `git`, `git-man`, `jq`, `libjq1`, `libslang2`) | < 20; áp dụng bản vá bảo mật trong vòng 1 tuần |
 
 ### 8.4a. Ghi nhận mốc T+7 (13/11/2026)
 
@@ -564,6 +565,54 @@ Chi tiết, lệnh và minh chứng ở [kế hoạch và biên bản thay ổ](
 
 **Ghi cho mốc T+30:** từ 09:21 UTC ngày 30/11 số liệu ổ đĩa là của **ổ khác**, không so với T0, T+15. Hai lần khởi động ngày 30/11 (03:30 lắp ổ, 09:21 đổi ổ) là **có kế hoạch**. Ở T+30 so SMART với mốc mới trong bảng trên; 188 và 199 khác 0 từ trước khi dùng cho máy chủ, cần theo dõi xem có tăng không. Chỉ số 193 tăng nhanh, đo lại tốc độ ở T+30 ([biên bản thay ổ](17-ke-hoach-thay-o-cung.md) mục 6).
 
+### 8.4h. Ghi nhận mốc T+30 (03/12/2026)
+
+Đo lúc **03/12/2026 06:20 UTC** (13:20 giờ Việt Nam) bằng `deploy/health-check.sh "-30 days"` qua SSH, **sớm hơn ngày dự kiến 04/12 một ngày** (khung giờ khác mốc T0 là 09:30; nếu cần đúng ngày 04/12 thì chạy lại cùng lệnh). Claude Code (AI) chạy các lệnh chỉ đọc qua SSH theo yêu cầu của Trương Thanh Vui; phần cần `sudo` (SMART, tường lửa) do Trương Thanh Vui chạy và nhập mật khẩu. Minh chứng ở [bang-chung/2026-12-03-t30](bang-chung/2026-12-03-t30/) (có `SHA256SUMS`): [health-check-T30.txt](bang-chung/2026-12-03-t30/health-check-T30.txt), [smart-ufw-T30.txt](bang-chung/2026-12-03-t30/smart-ufw-T30.txt), [restore-test-T30.txt](bang-chung/2026-12-03-t30/restore-test-T30.txt), [so-lieu-bo-sung-T30.txt](bang-chung/2026-12-03-t30/so-lieu-bo-sung-T30.txt), [do-tu-ngoai-T30.txt](bang-chung/2026-12-03-t30/do-tu-ngoai-T30.txt). Tệp SMART trên máy chủ (`~/health-logs/sudo-2026-12-03.txt`) có SHA256 trùng bản lưu trong repo.
+
+**Mã 500 (điều kiện của giảng viên: sửa trước T+30).** Bản sửa `BrokenPipeError` ([PR106](https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/106), việc 5 tuần 9) được cài từ 02/12 03:12:56 UTC (commit `09b2518`; `c2d33fb` và `2f22752` ngày 01/12 chưa có bản sửa). Hai đợt mã 500 mới từ T+15 đều **trước** lúc đó:
+
+| Đợt | Số mã 500 | Bản đang chạy |
+|---|---|---|
+| 01/12 03:30 UTC | 9 (`PUT sharedData/global`, `PUT userData`) | `c2d33fb`, không có bản sửa, vừa cài lúc 03:29 UTC |
+| 02/12 01:12 UTC | 7 (cùng đường dẫn) | `2f22752`, không có bản sửa |
+| Từ 02/12 03:12:54 UTC đến 03/12 06:25 UTC (khoảng 27 giờ) | **0**; 0 dòng `Traceback`/`BrokenPipe` | `09b2518` và các bản sau |
+
+Mỗi đợt lỗi gói trong khoảng 1–2 giây, nên 27 giờ không có mã 500 **chưa đủ để khẳng định bản sửa chặn được mọi trường hợp**: lỗi vốn chỉ xuất hiện rời rạc (4 đợt trong 15 ngày trước đó). Có bộ kiểm thử `test_client_gone.py` chạy trong CI; số liệu thực tế cần theo dõi thêm ở các lần đo sau.
+
+**RSS của API tăng.** 127 MB, so với 79 MB ngày 30/11 và 30 MB ở T0, dù tiến trình mới chạy khoảng 2 giờ (từ 03/12 04:17 UTC). Ba lần đọc cách nhau 20 giây không đổi (129.868 kB), nên trong lúc quan sát không có tăng đều. Nguyên nhân **chưa xác định**: có thể do CSDL lớn hơn (`docs` 12.826 so với 13 ở T0), chưa loại trừ rò rỉ. Cách kiểm tra: đo lại RSS sau vài ngày chạy liên tục mà không triển khai, rồi so với 127 MB.
+
+**Ổ đĩa (ổ mới từ 30/11 09:21 UTC, không so với T0, T+15).** Đọc 03/12 06:23 UTC:
+
+| Chỉ số (giá trị thô) | Mốc ổ mới 30/11 09:32 | 01/12 | T+30 (03/12) | Nhận xét |
+|---|---|---|---|---|
+| Tự đánh giá tổng thể | `PASSED` | `PASSED` | `PASSED` | |
+| 5, 187, 196, 197, 198 | 0 | 0 | **0** | Không có sector hỏng, không có sector chờ |
+| 188 `Command_Timeout` | 657.140.220.079 | không đổi | 657.140.220.079 | Không đổi |
+| 199 `UDMA_CRC_Error_Count` | 7 | không đổi | 7 | Không đổi |
+| 193 `Load_Cycle_Count` | 30.980 | 31.675 | **36.293** | Xem bên dưới |
+| 194 Nhiệt độ | 34 °C | 34 °C | 35 °C | Tốt |
+| 9 `Power_On_Hours` | 1.309 | | 1.377 | +68 giờ, khớp thời gian trôi qua |
+
+Nhật ký lỗi ATA: "No Errors Logged". Nhật ký tự kiểm tra có 4 dòng, đều `Completed without error` (2 lần dài, 2 lần ngắn). Nhật ký nhân từ 30/11: 0 lỗi đọc/ghi đĩa.
+
+**Chỉ số 193 tăng nhanh hơn, không chậm lại.** Từ 30/11 09:32 đến 03/12 06:23 (68,9 giờ) tăng 5.313, tức **≈ 77 lần/giờ (≈ 1.850 lần/ngày)**. Riêng đoạn từ 01/12 (≈ 01:06 UTC, 31.675) đến nay (53,3 giờ, +4.618) là **≈ 87 lần/giờ**, so với ≈ 46 lần/giờ đo ở 01/12 ([số liệu](bang-chung/2026-11-30/thay-o/ktra3-smart-thuoc-tinh-0112.txt)). Giá trị chuẩn hóa là 82 (ngưỡng 0). **Chưa tính** được ngày chạm ngưỡng vì chưa biết cách hãng quy đổi; chỉ ghi nhận xu hướng tăng tốc và đưa vào việc còn mở.
+
+**Tường lửa (U3):** `ufw` `active`, 3 quy tắc như [biên bản 08](08-kiem-tra-cong-mang-tu-ngoai.md) mục 6 (chặn `192.168.2.197` vào cổng 22; cổng 22 và 80 chỉ nhận từ `192.168.2.0/24`). **Không đổi.**
+
+**Thử khôi phục:** đạt, với bản `2026-12-02_200246` (đúng quy trình `studytask-restore-test.sh`, không động đến dữ liệu thật). Số tệp tải lên lệch 1 (1.446 trong bản sao lưu, 1.445 đang chạy): chênh nhỏ do khoảng thời gian giữa lúc sao lưu (02/12 20:02 UTC) và lúc đo, chưa đối chiếu tệp nào.
+
+**Truy cập từ ngoài: giám sát đã đăng ký ngày 03/12, chưa có số liệu đủ dài.** Đến lúc đo SMART và khôi phục (06:20–06:26 UTC) chưa có dịch vụ kiểm tra HTTP bên ngoài nào (8.2 mục 6) và repo không có ghi nhận nào. Số đo thay thế khi đó là 20 lần gọi `https://sutdytask.io.vn/` từ máy cá nhân của Thanh Vui (20/20 trả 200, ≈ 0,44 giây), nhưng máy đó **cùng mạng LAN** với máy chủ nên không thay thế được giám sát độc lập và 20 mẫu không đủ để tính tỷ lệ 99%.
+
+Sau đó, ngày 03/12 khoảng 06:30–06:35 UTC (13:30–13:35 giờ Việt Nam), Trương Thanh Vui đăng ký dịch vụ **UptimeRobot** (gói miễn phí): một monitor loại HTTP(s) cho `https://sutdytask.io.vn/`, kiểm tra mỗi **5 phút**. Ảnh chụp màn hình lúc đăng ký: `Up`, "Last 24 hours" 100% (mới chạy khoảng 1 phút, **chưa phải số liệu uptime**). Email thông báo từ UptimeRobot đã đến hộp thư của Thanh Vui lúc 13:36 giờ Việt Nam cùng ngày ("sutdytask.io.vn is up", điểm kiểm tra ở **châu Âu**, tức bên ngoài mạng LAN và bên ngoài Việt Nam); thư này xác nhận gửi thông báo hoạt động, chưa phải thông báo sự cố thật. Trang trạng thái công khai (xem được không cần đăng nhập, đã mở thử lúc 13:39 giờ Việt Nam, hiện "All systems Operational"): <https://stats.uptimerobot.com/dlgxipBe6x>. Tỷ lệ truy cập thành công theo điều kiện 4 chỉ đọc được khi giám sát đã chạy ít nhất vài ngày; ghi sau khi có số liệu.
+
+#### Việc còn mở sau mốc T+30
+
+- **Giám sát truy cập từ ngoài** (điều kiện của giảng viên: có sẵn ở T+30, không dời tiếp): **đã đăng ký ngày 03/12** (UptimeRobot, 5 phút/lần), nhưng **chưa có tỷ lệ uptime**. Trang trạng thái công khai đã tạo (địa chỉ ở trên). Việc còn lại: sau ít nhất 3 đến 7 ngày đọc tỷ lệ uptime và ghi vào điều kiện 4 ở 8.6. Thông báo email đã kiểm tra, gửi được.
+- Đo lại RSS của API sau vài ngày chạy liên tục để xem có tăng đều không.
+- Theo dõi chỉ số 193 (≈ 77–87 lần/giờ), đọc lại SMART theo quy ước 02 (S2) và so với bảng trên.
+- Theo dõi mã 500 thêm vài ngày để xác nhận bản sửa #106 (hiện 27 giờ không có).
+- Chưa điều tra 10 lượt `GET sharedData/global` trả 403 từ 30/11 (không phải do việc 4).
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |
@@ -605,6 +654,18 @@ Nếu có điều kiện không đạt, ghi rõ trong báo cáo cùng nguyên nh
 **Việc tiếp theo:** (1) sửa API để không ghi mã 500 khi trình duyệt ngắt kết nối; (2) cài lại máy chủ từ `master` để có bản sửa P1 (`226c761`); (3) sao lưu riêng thư mục `library/` ra ngoài ổ máy chủ; (4) nhóm ghi quyết định về ổ đĩa; (5) cài 16 gói chờ và khởi động lại có kế hoạch; (6) đăng ký giám sát HTTP bên ngoài nếu cần đo điều kiện 4.
 
 **Cập nhật sau T+15 (23/11, xem 8.4e):** việc (2) đã làm (máy chủ trùng `master` `d8d0d63` ngày 22/11); việc (5) đã làm ngày 23/11 (0 gói chờ, nhân `7.0.0-44`); việc (3) đang làm ở việc 6 tuần 8 (sao lưu PDF kho sách). Ngày 22/11 máy chủ ngừng khoảng 6,5 giờ do điện lực cắt điện bảo trì, ghi nhận cho điều kiện 1 ở mốc T+30.
+
+**Kết luận mốc T+30 (đo 03/12/2026, chi tiết 8.4h):**
+
+| # | Điều kiện | Kết quả | Ghi chú |
+|---|---|---|---|
+| 1 | Không khởi động lại ngoài kế hoạch; dịch vụ không tự khởi động lại | **Chưa đạt** (nguyên nhân bên ngoài) | Cả kỳ có 1 lần ngoài kế hoạch: cúp điện bảo trì 22/11 (khoảng 6,5 giờ). Từ 30/11 đến nay 0 lần; `NRestarts` 0/0/0. Các lần khởi động 23/11 và 30/11 (hai lần) có kế hoạch |
+| 2 | Không có 5xx, không có `Traceback` | **Chưa đạt** (cả kỳ) | 62 mã 500 và 124 dòng `Traceback` trong 30 ngày, đều `BrokenPipeError`. Từ khi cài bản sửa #106 (02/12 03:12 UTC) **0 mã 500, 0 `Traceback`** trong khoảng 27 giờ: chưa đủ dài để coi là đã khắc phục hẳn |
+| 3 | Tài nguyên không tăng liên tục, trong ngưỡng | **Chưa đạt** | RSS API 127 MB (> 60 MB) và tăng qua các mốc (30 → 67 → 73 → 79 → 127), chưa rõ nguyên nhân. RAM 768 MiB, swap 0, đĩa 4%, inode 1%, nhiệt độ CPU 38 °C trong ngưỡng |
+| 4 | Truy cập từ ngoài thành công ≥ 99% | **Chưa đo** | Giám sát HTTP bên ngoài (UptimeRobot, 5 phút/lần) mới đăng ký 03/12 nên chưa có số liệu đủ dài. Chỉ có 20/20 lần đo từ máy cùng LAN, không đủ để kết luận |
+| 5 | Có bản sao lưu trong 24 giờ, thử khôi phục thành công | **Đạt** | Bản 02/12 20:02 UTC (khoảng 10 giờ trước lúc đo); thử khôi phục 03/12 khớp toàn bộ, gồm 262/262 PDF |
+
+**Kết luận chung: chưa đủ điều kiện kết luận "ổn định ở mức đề tài"** (1/5 đạt, 3 chưa đạt, 1 chưa đo). Dịch vụ chạy liên tục từ 30/11, không mất dữ liệu, sao lưu và khôi phục đạt. Hai điểm tiến bộ so với T+15: mã 500 đã dừng sau khi cài bản sửa (cần theo dõi thêm) và ổ đĩa mới sạch lỗi (5, 187, 196, 197, 198 đều bằng 0, tự đánh giá `PASSED`). Rủi ro còn lại: chỉ số 193 của ổ mới tăng khoảng 77–87 lần/giờ và RSS của API cao, cần theo dõi; giám sát từ ngoài, giảng viên yêu cầu có sẵn ở mốc này, mới được đăng ký trong ngày đo (03/12) nên điều kiện 4 vẫn **chưa có số liệu**; ghi tỷ lệ uptime khi có.
 
 ## 9. Hạn chế của báo cáo
 
