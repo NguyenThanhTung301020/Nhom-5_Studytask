@@ -35,6 +35,12 @@ export default [
     },
   },
 
+  // Service worker của PWA ([D3] mục 17), chạy trong ngữ cảnh service worker, không có window
+  {
+    files: ['public/sw.js'],
+    languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } },
+  },
+
   // Kiểm thử và script chạy bằng Node
   {
     files: ['tests/**/*.mjs', 'scripts/**/*.mjs', '*.config.js'],

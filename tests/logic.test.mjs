@@ -28,6 +28,7 @@ import { recentFrom, itemStartYear, isOldItem, splitTermChoices, clampDisplayYea
 import { buildPdf, fitToPage, scaleDown, outputName, sizeText as fileSize, moveItem } from '../utils/fileTools.js'
 import { toLetter, neededFinal, secondsLeft, openDeadlines, pomoStats, upcomingExams, parseTopics, buildStudyPlan, replan, planProgress, dayLabel, GOAL_TARGETS, LETTER_SCALE, suggestTarget, myEvaluation, goalParts, manualScore, mergeScores, goalAnalysis, subjectGroups, studyItems, planTopics, topicDates, migratePlans } from '../utils/studyTools.js'
 import { ownerOf, readNote, writeNote, readPanel, writePanel, adoptLegacy, noteFileText, noteFileName, clampPos, defaultPos } from '../utils/quickNote.js'
+import { remindLevel, reminderKey, dueReminders, reminderMessage, pruneSent } from '../utils/pwa.js'
 const w = (p) => ({ cc: p.cc, bt: p.bt, gk: p.gk, ck: p.ck })
 const sum = (o) => o.cc + o.bt + o.gk + o.ck
 
@@ -1751,5 +1752,73 @@ describe('Học phí chỉ tính học phần đang học', () => {
     assert.deepEqual(s.lines.map(l => [l.kind, l.code, l.amount]), [['hoc-lai', 'IT104', 300], ['no-cu', '', 500]])
     assert.equal(s.credits, 3); assert.equal(s.total, 800); assert.equal(s.debt, 600); assert.equal(s.status, 'partial')
     assert.equal(tuitionSummary(st, subjects, {}, acc, '2026-12-02').status, 'partial')   // chưa đặt đơn giá vẫn hiện khoản nợ đã ghi
+  })
+})
+
+// ── PWA tối thiểu ([D3] mục 17): manifest, service worker, nhắc deadline ──
+describe('PWA – nhắc deadline khi trang đang mở', () => {
+  const subjects = [{ id: 's1', name: 'Giải tích 1' }]
+  // Số ngày còn lại giả lập theo ngày hạn, không phụ thuộc đồng hồ máy chạy test
+  const days = { '2026-12-03': -1, '2026-12-04': 0, '2026-12-05': 1, '2026-12-06': 2 }
+  const daysUntil = (s) => days[s]
+  const dl = (id, dueDate, extra = {}) => ({ id, title: 'Bài ' + id, dueDate, subjectId: 's1', status: 'pending', ...extra })
+
+  test('chỉ nhắc mốc hôm nay và ngày mai; bỏ quá hạn, còn xa, đã hoàn thành, thiếu hạn', () => {
+    assert.equal(remindLevel(0), 'today'); assert.equal(remindLevel(1), 'tomorrow')
+    assert.equal(remindLevel(-1), null); assert.equal(remindLevel(2), null)
+    const list = [dl('a', '2026-12-03'), dl('b', '2026-12-05'), dl('c', '2026-12-04'), dl('d', '2026-12-06'),
+      dl('e', '2026-12-04', { status: 'completed' }), dl('f', '')]
+    const r = dueReminders(list, subjects, [], daysUntil)
+    assert.deepEqual(r.map(x => [x.id, x.level]), [['c', 'today'], ['b', 'tomorrow']])   // gần hạn trước
+    assert.equal(r[0].body, 'Giải tích 1 · Đến hạn hôm nay')
+    assert.equal(r[0].key, 'c:today:2026-12-04')
+  })
+
+  test('mỗi mốc nhắc một lần; đổi hạn hoặc sang mốc "hôm nay" thì nhắc lại', () => {
+    const d = dl('a', '2026-12-05')
+    const sent = [reminderKey(d, 'tomorrow')]
+    assert.equal(dueReminders([d], subjects, sent, daysUntil).length, 0)
+    assert.equal(dueReminders([{ ...d, dueDate: '2026-12-04' }], subjects, sent, daysUntil)[0].level, 'today')
+    assert.equal(dueReminders([d], subjects, new Set(sent), daysUntil).length, 0)       // nhận cả Set
+  })
+
+  test('gộp nhiều deadline thành một thông báo, tối đa 3 dòng tên', () => {
+    assert.equal(reminderMessage([]), null)
+    const one = dueReminders([dl('a', '2026-12-04')], subjects, [], daysUntil)
+    assert.deepEqual(reminderMessage(one), { title: 'Deadline: Bài a', body: 'Giải tích 1 · Đến hạn hôm nay' })
+    const many = dueReminders(['a', 'b', 'c', 'd', 'e'].map(id => dl(id, '2026-12-05')), subjects, [], daysUntil)
+    const m = reminderMessage(many)
+    assert.equal(m.title, '5 deadline sắp đến hạn')
+    assert.equal(m.body.split('\n').length, 4)
+    assert.match(m.body, /… và 2 deadline khác$/)
+  })
+
+  test('bỏ khóa của deadline đã bị xóa khỏi danh sách', () => {
+    assert.deepEqual(pruneSent(['a:today:x', 'zz:tomorrow:y', 7], [dl('a', 'x'), dl(7, 'y')]), ['a:today:x', 7])
+    assert.deepEqual(pruneSent(undefined, []), [])
+  })
+})
+
+describe('PWA – manifest và service worker', () => {
+  const pub = (f) => new URL('../public/' + f, import.meta.url)
+  test('manifest đủ trường để cài lên màn hình, biểu tượng có thật', () => {
+    const m = JSON.parse(readFileSync(pub('manifest.json'), 'utf8'))
+    assert.equal(m.display, 'standalone'); assert.equal(m.start_url, './'); assert.ok(m.name && m.short_name)
+    const sizes = m.icons.map(i => i.sizes + ':' + i.purpose)
+    assert.ok(sizes.includes('192x192:any') && sizes.includes('512x512:any') && sizes.includes('512x512:maskable'))
+    for (const i of m.icons) {
+      const png = readFileSync(pub(i.src))
+      assert.equal(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), i.sizes, i.src)   // kích thước thật trong đầu tệp PNG
+    }
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+    assert.match(html, /<link rel="manifest" href="manifest.json"/)
+    assert.match(html, /<link rel="apple-touch-icon" href="apple-touch-icon.png"/)
+  })
+
+  test('service worker không chặn yêu cầu mạng và không lưu đệm (tránh giữ bản cũ sau khi triển khai)', () => {
+    const sw = readFileSync(pub('sw.js'), 'utf8').replace(/\/\/.*$/gm, '')
+    assert.doesNotMatch(sw, /addEventListener\(\s*['"]fetch['"]/)
+    assert.doesNotMatch(sw, /caches\./)
+    assert.match(sw, /notificationclick/)
   })
 })

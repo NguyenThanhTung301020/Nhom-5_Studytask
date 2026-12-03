@@ -1,4 +1,5 @@
-// components/ChatNotifier.jsx – Thông báo nổi khi có tin nhắn hỗ trợ mới (góc dưới bên phải)
+// components/ChatNotifier.jsx – Thông báo nổi khi có tin nhắn hỗ trợ mới (góc dưới bên phải).
+// Cũng dùng cho nhắc deadline ([D3] mục 17): ô có `icon` thay cho ảnh đại diện, `page` là trang mở khi bấm.
 import { useEffect } from 'react'
 import UserAvatar from './UserAvatar.js'
 
@@ -9,7 +10,9 @@ function Toast({ t, onClose, onOpen }) {
   }, [t.id])
   return (
     <div className="chat-toast" role="alert" onClick={() => onOpen(t)}>
-      <UserAvatar name={t.name} src={t.avatar} size={38} />
+      {t.icon
+        ? <span className="chat-toast-icon"><i className={'bi bi-' + t.icon} /></span>
+        : <UserAvatar name={t.name} src={t.avatar} size={38} />}
       <div className="flex-grow-1 min-w-0">
         <div className="fw-semibold small text-truncate">{t.name}</div>
         <div className="small text-muted chat-toast-text">{t.text}</div>
