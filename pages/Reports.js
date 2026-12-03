@@ -2,9 +2,12 @@
 // Admin xem tất cả môn; Giáo viên xem các môn được phân công (subjects đã được lọc sẵn ở app.js)
 import { formatDate } from '../utils/helpers.js'
 import GradeBook from '../components/GradeBook.js'
+import AllStudents from '../components/AllStudents.js'
 import { offeringTitle, offeringRoster, defaultOfferingId, groupOfferings, groupTitle, OFFERING_STATUS } from '../utils/scope.js'
 import UserAvatar from '../components/UserAvatar.js'
 import { quizScoresErrorText } from '../utils/quizScores.js'
+import { fetchStudentContacts } from '../utils/firebase.js'
+import { matchesText } from '../utils/adminFilter.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -30,9 +33,18 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
   const [activities, setActivities] = useState(null)   // null = đang tải
   const [subId,  setSubId]  = useState(defaultOfferingId(subjects))   // học phần của học kỳ hiện tại, không phải môn demo đầu danh sách
   const [tab,    setTab]    = useState('students')
-  const [view,   setView]   = useState('theodoi')   // 'theodoi' | 'bangdiem'
+  const [view,   setView]   = useState('tatca')     // 'tatca' (mặc định: toàn bộ sinh viên) | 'theodoi' | 'bangdiem'
   const [loadError, setLoadError] = useState(null)  // không tải được điểm chính thức (quizResults)
   const [classSel, setClassSel] = useState('')      // '' = mọi lớp của học phần
+  const [search, setSearch] = useState('')            // tìm trong bảng "Theo sinh viên"
+  const [openUid, setOpenUid] = useState(null)        // hàng đang mở rộng (xem chi tiết ngay tại chỗ, không mở cửa sổ)
+  const [limit, setLimit] = useState(60)
+  const [contacts, setContacts] = useState({})        // MSSV, khoa, ngành, email, SĐT: lấy riêng từ máy chủ như trang Hồ sơ sinh viên
+  useEffect(() => {
+    let off = false
+    fetchStudentContacts().then(c => { if (!off) setContacts(c || {}) }).catch(e => console.warn('[Quản lý lớp] liên hệ:', e.message))
+    return () => { off = true }
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -134,12 +146,16 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
     ),
 
     // ── Chuyển chế độ: Theo dõi hoạt động | Bảng điểm ──
-    h('div', { className: 'd-flex gap-2 mb-4' },
+    h('div', { className: 'd-flex flex-wrap gap-2 mb-4' },
+      h('button', { className: `btn btn-sm ${view === 'tatca' ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setView('tatca') },
+        h('i', { className: 'bi bi-people me-1' }), 'Tất cả sinh viên'),
       h('button', { className: `btn btn-sm ${view === 'theodoi' ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setView('theodoi') },
         h('i', { className: 'bi bi-graph-up-arrow me-1' }), 'Theo dõi hoạt động'),
       h('button', { className: `btn btn-sm ${view === 'bangdiem' ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setView('bangdiem') },
         h('i', { className: 'bi bi-card-checklist me-1' }), 'Bảng điểm & Chấm điểm')
     ),
+
+    view === 'tatca' ? h(AllStudents, { user, allUsers, subjects }) : null,
 
     view === 'bangdiem'
       ? h(GradeBook, { subjects, allUsers, quizzes, homeworks, fetchActivities, user })
@@ -201,7 +217,18 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
                 ))
 
               // ── TAB: Theo sinh viên ──
-              : tab === 'students' ? h('div', { className: 'card border-0 shadow-sm' },
+              : tab === 'students' ? (() => {
+                  const sorted = data.students.slice().sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || String(a.classId).localeCompare(String(b.classId)) || String(a.name).localeCompare(String(b.name), 'vi'))
+                  const userOf = (uid) => allUsers.find(u => u.uid === uid) || {}
+                  const found = sorted.filter(s => { const c = contacts[s.uid] || {}; const u = userOf(s.uid)
+                    return matchesText([s.name, s.username, s.classId, u.className, u.cohort, c.studentId, c.email, c.phone, c.faculty, c.major], search) })
+                  const subName = (id) => (subjects.find(x => x.id === id) || {}).name
+                  return h('div', { className: 'card border-0 shadow-sm' },
+                  h('div', { className: 'd-flex flex-wrap align-items-center gap-2 p-3 pb-2' },
+                    h('div', { className: 'input-group input-group-sm', style: { maxWidth: 320 } },
+                      h('span', { className: 'input-group-text bg-light border-end-0 text-muted' }, h('i', { className: 'bi bi-search' })),
+                      h('input', { className: 'form-control border-start-0', type: 'search', 'aria-label': 'Tìm sinh viên', placeholder: 'Tìm tên, MSSV, lớp, email, SĐT…', value: search, onChange: e => { setSearch(e.target.value); setLimit(60) } })),
+                    h('span', { className: 'small text-muted ms-auto' }, `${found.length.toLocaleString('vi-VN')}/${sorted.length.toLocaleString('vi-VN')} sinh viên`)),
                   h('div', { className: 'table-responsive' },
                     h('table', { className: 'table table-hover align-middle mb-0 report-table' },
                       h('thead', null, h('tr', null,
@@ -213,14 +240,20 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
                         h('th', { className: 'text-center' }, 'Hoạt động gần nhất')
                       )),
                       h('tbody', null,
-                        data.students.slice().sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || String(a.classId).localeCompare(String(b.classId)) || String(a.name).localeCompare(String(b.name), 'vi')).map(s =>
-                          h('tr', { key: s.uid, className: s.active ? '' : 'text-muted' },
+                        found.length === 0 && h('tr', null, h('td', { colSpan: 6, className: 'text-center text-muted py-4' }, 'Không tìm thấy sinh viên phù hợp.')),
+                        found.slice(0, limit).flatMap(s => {
+                          const c = contacts[s.uid] || {}, u = userOf(s.uid)
+                          const open = openUid === s.uid
+                          const phone = c.phone || u.phone
+                          const main = h('tr', { key: s.uid, className: `${s.active ? '' : 'text-muted'} cursor-pointer`, onClick: () => setOpenUid(open ? null : s.uid) },
                             h('td', null,
                               h('div', { className: 'd-flex align-items-center gap-2' },
+                                h('i', { className: `bi bi-chevron-${open ? 'down' : 'right'} text-muted flex-shrink-0` }),
                                 h(UserAvatar, { name: s.name, src: s.avatar, size: 34 }),
                                 h('div', { className: 'min-w-0' },
                                   h('div', { className: 'fw-semibold text-truncate' }, s.name),
-                                  (s.username || s.classId) && h('div', { className: 'small text-muted text-truncate' }, [s.username, s.classId && `Lớp ${s.classId}`].filter(Boolean).join(' · '))
+                                  h('div', { className: 'small text-muted text-truncate' }, [c.studentId && `MSSV ${c.studentId}`, !c.studentId && s.username, (s.classId || u.className) && `Lớp ${s.classId || u.className}`, u.cohort && `Khóa ${u.cohort}`].filter(Boolean).join(' · ')),
+                                  (phone || c.email) && h('div', { className: 'small text-muted text-truncate' }, [phone && `SĐT ${phone}`, c.email].filter(Boolean).join(' · '))
                                 )
                               )
                             ),
@@ -230,11 +263,34 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
                             h('td', { className: 'text-center fw-bold', style: { color: s.avg != null ? scoreColor(s.avg) : 'inherit' } }, s.avg != null ? s.avg.toFixed(1) : '—'),
                             h('td', { className: 'text-center small text-muted' }, s.lastAt ? formatDate(s.lastAt) : 'Chưa hoạt động')
                           )
-                        )
+                          if (!open) return [main]
+                          const quizTitle = (id) => (data.subQuizzes.find(q => String(q.id) === String(id)) || {}).title || 'Trắc nghiệm'
+                          const detail = h('tr', { key: s.uid + ':detail', className: 'table-light' }, h('td', { colSpan: 6, className: 'small' },
+                            h('div', { className: 'row g-3 py-1' },
+                              h('div', { className: 'col-12 col-md-4' },
+                                h('div', { className: 'fw-semibold mb-1' }, 'Thông tin'),
+                                h('div', null, h('i', { className: 'bi bi-person-badge me-1 text-muted' }), c.studentId ? `MSSV ${c.studentId}` : 'MSSV: chưa cập nhật'),
+                                (c.faculty || c.major) && h('div', null, h('i', { className: 'bi bi-building me-1 text-muted' }), [...new Set([c.faculty, c.major].filter(Boolean))].join(' · ')),
+                                h('div', null, h('i', { className: 'bi bi-telephone me-1 text-muted' }), phone || 'Chưa cập nhật'),
+                                h('div', { className: 'text-break' }, h('i', { className: 'bi bi-envelope me-1 text-muted' }), c.email ? h('a', { href: `mailto:${c.email}` }, c.email) : 'Chưa cập nhật'),
+                                u.expiresAt && h('div', { className: u.expiresAt < new Date().toISOString().split('T')[0] ? 'text-danger' : 'text-muted' }, h('i', { className: 'bi bi-calendar-check me-1' }), `Hiệu lực đến ${new Date(u.expiresAt).toLocaleDateString('vi-VN')}`)),
+                              h('div', { className: 'col-12 col-md-4' },
+                                h('div', { className: 'fw-semibold mb-1' }, `Học phần đang học (${(u.subjectIds || []).length})`),
+                                (u.subjectIds || []).length === 0 ? h('div', { className: 'text-muted' }, 'Chưa gán môn')
+                                  : h('div', { className: 'd-flex flex-wrap gap-1' }, (u.subjectIds || []).map(id => subName(id) && h('span', { key: id, className: 'badge bg-light text-dark border' }, subName(id))))),
+                              h('div', { className: 'col-12 col-md-4' },
+                                h('div', { className: 'fw-semibold mb-1' }, 'Kết quả trong học phần này'),
+                                s.quizList.length === 0 ? h('div', { className: 'text-muted' }, 'Chưa làm trắc nghiệm.')
+                                  : s.quizList.map((e, i) => h('div', { key: i, className: 'd-flex justify-content-between gap-2' }, h('span', { className: 'text-truncate' }, quizTitle(e.refId)), h('strong', { style: { color: scoreColor(e.score) } }, e.score))),
+                                h('div', { className: 'mt-1 text-muted' }, `Bài tập đã nộp: ${s.hwDone.length}/${data.hwSeen.size || s.hwDone.length} · Tài liệu đã xem: ${s.matViewed.length}/${data.subMaterials.length}`)))))
+                          return [main, detail]
+                        })
                       )
                     )
-                  )
-                )
+                  ),
+                  found.length > limit && h('div', { className: 'text-center p-2' },
+                    h('button', { className: 'btn btn-outline-primary btn-sm', onClick: () => setLimit(l => l + 60) }, `Hiện thêm (còn ${(found.length - limit).toLocaleString('vi-VN')})`)))
+                })()
 
               // ── TAB: Điểm trắc nghiệm ──
               : tab === 'quizzes' ? (

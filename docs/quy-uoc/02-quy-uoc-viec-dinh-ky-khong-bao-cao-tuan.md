@@ -82,3 +82,19 @@ Ví dụ đã xảy ra: máy chủ ngừng khoảng 6,5 giờ ngày 22/11/2026 d
 - Đánh giá lại ở **đợt kiểm tra bảo mật trước nghiệm thu** (nhóm đề xuất tuần 10, cùng mốc ở biên bản 08 mục 6.6): bỏ việc không còn cần, thêm việc mới, chỉnh tần suất.
 - Đánh giá lại ngay khi: thay ổ cứng hoặc máy chủ; đổi nơi lưu bản sao lưu ngoài; có sự cố mất dữ liệu.
 - Người chịu trách nhiệm về việc quản lý đánh giá vận hành máy chủ : Trương Thanh Vui
+
+### 5.1. Đánh giá lại ngày 01/12/2026 (tuần 9, việc 13): đề xuất, chờ nhóm duyệt
+
+Lý do đánh giá: đợt kiểm tra bảo mật trước nghiệm thu (đưa lên tuần 9) và ổ cứng đã thay ngày 30/11. Kết quả kiểm tra ở [biên bản 08](../van-hanh/08-kiem-tra-cong-mang-tu-ngoai.md) mục 6.7. Bảng ở mục 2 **chưa sửa**; sửa sau khi nhóm duyệt.
+
+| Việc | Đề xuất | Vì sao |
+|---|---|---|
+| S2 (SMART) | Bỏ ghi chú "vùng lỗi LBA 705216–705217". Ổ mới: 5, 187, 197, 198 phải bằng 0; 188, 199 không tăng so với mốc lúc thay ([tài liệu 17](../van-hanh/17-ke-hoach-thay-o-cung.md)) | Ổ có vùng lỗi đã được thay |
+| S3 (nhật ký API) | Sau khi cài bản sửa việc 5: mọi mã 500 đều là điều kiện báo; số dòng `CLIENT-GONE` chỉ để tham khảo | `BrokenPipeError` khi trình duyệt ngắt không còn được ghi thành mã 500 |
+| D2 (cập nhật máy chủ) | Ghi cách làm hiện tại: dựng `dist/` trên máy cá nhân, chạy `deploy.sh --prebuilt` | Giao diện cần dựng bằng Vite, máy chủ không có Node |
+| U3 (tường lửa, SSH) | Thêm: đối chiếu danh sách khóa SSH được phép | Quyền vào máy chủ phụ thuộc danh sách này |
+| B3 (bản trên Drive) | Khi kiểm quyền, xem cả tệp và thư mục chứa | Quyền của thư mục áp xuống tệp |
+| Cảnh báo ổ đĩa | Đến khi gửi được cảnh báo: đọc `journalctl -u smartmontools` cùng lần S2 | Máy không có lệnh `mail` nên cảnh báo không đến người quản trị |
+| U4 (thử cổng) và các việc còn lại | Giữ nguyên | Kết quả đợt này không đổi so với 25/11 |
+
+Đợt đánh giá sau: theo các điều kiện "đánh giá lại ngay" ở đầu mục 5.

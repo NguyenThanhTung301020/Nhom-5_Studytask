@@ -11,11 +11,12 @@ import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder } from './utils
 import { initFirebase, isFirebaseReady, onAuth, fbLogout,
          loadSharedData, saveSharedKey,
          loadUserData, saveUserKey,
-         getUserProfile, setUserProfile, getAllUsers,
+         getUserProfile, setUserProfile, fetchAllUsers,
          logActivity, loadAllActivities, loadMyQuizResults, loadAllQuizResults,
          cancelHomeworkSubmission, pruneHomeworkFiles } from './utils/firebase.js'
 import { loadOfficialActivities } from './utils/quizScores.js'
 import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
+import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
 
 import Login          from './components/Login.js'
 import Navbar         from './components/Navbar.js'
@@ -46,11 +47,15 @@ import Tuition       from './pages/Tuition.js'
 import GradingPolicy from './pages/GradingPolicy.js'
 import Curriculum    from './pages/Curriculum.js'
 import Graduation    from './pages/Graduation.js'
+import Transcript    from './pages/Transcript.js'
 import Theses        from './pages/Theses.js'
 
 const { useState, useEffect, useRef, useCallback, useMemo, createElement: h } = window.React
 
 const FIREBASE_OK = initFirebase()
+dropOldUserCache(localStorage)   // bản trước lưu danh sách tài khoản trong trình duyệt
+// Các trang cần danh sách tài khoản (nhân viên): báo khi đang tải hoặc tải lỗi, thay vì để trang trông như không có dữ liệu
+const USER_LIST_PAGES = ['dashboard', 'directory', 'reports', 'admin', 'tuition', 'curriculum']
 
 // V6: khi có Firebase (production hoặc Emulator) KHÔNG dùng dữ liệu mẫu làm giá trị mặc định và không ghi nó lên Firestore.
 // Dữ liệu mẫu chỉ còn ở chế độ cục bộ (?offline=1) và được nạp vào Emulator bằng `npm run seed`.
@@ -62,6 +67,12 @@ const SEED = FIREBASE_OK
 function App() {
   const [user,         setUser]         = useState(null)
   const [allUsers,     setAllUsers]     = useState([])   // danh sách tất cả user (cho subjectTeacherMap)
+  const [usersStatus,  setUsersStatus]  = useState('idle')   // idle | loading | ready | error
+  const userList = useRef(null)
+  if (!userList.current) userList.current = createUserList({ fetchUsers: fetchAllUsers, onChange: ({ status, users }) => {
+    setUsersStatus(status)
+    if (users) setAllUsers(users)
+  } })
   const [authChecked,  setAuthChecked]  = useState(!FIREBASE_OK)
   const [page,         setPage]         = useState('dashboard')
   const [subjects,     setSubjects]     = useState(SEED.subjects)
@@ -211,27 +222,15 @@ function App() {
           avatar:     userDoc?.avatar || '',
         }
         setUser(u)
+        userList.current.load()   // tải song song, không chờ dữ liệu khác; luôn hỏi máy chủ
         await loadAppData(fbUser.uid, u)
-        // Cache allUsers 5 phút để tránh đọc Firestore mỗi lần refresh
-        const USERS_TTL     = 5 * 60 * 1000
-        const cachedUsers   = load('st_allUsers_cache', null)
-        const cachedUsersTs = load('st_allUsers_cache_ts', 0)
-        if (cachedUsers && Date.now() - cachedUsersTs < USERS_TTL) {
-          setAllUsers(cachedUsers)
-        } else {
-          const users = await getAllUsers()
-          setAllUsers(users)
-          save('st_allUsers_cache', users)
-          save('st_allUsers_cache_ts', Date.now())
-        }
       } else {
+        userList.current.reset()
         const cached = load('st_user', null)
         if (cached) { setUser(cached); await loadAppData(null, cached) }
         // Chưa đăng nhập: giữ dataReady = false để các useEffect không ghi dữ liệu mẫu lên Firestore
         // ngay lúc vừa đăng nhập (trước khi loadAppData tải xong dữ liệu thật của tài khoản).
         else         { setUser(null);  dataReady.current = false }
-        // Demo mode: dùng DEMO_ACCOUNTS làm danh sách users
-        setAllUsers(DEMO_ACCOUNTS.map(a => ({ ...a, uid: a.id })))
       }
       setAuthChecked(true)
     })
@@ -314,6 +313,17 @@ function App() {
     return () => { alive = false }
   }, [user?.uid, user?.role])
 
+  // ── Phiếu xét tốt nghiệp của sinh viên (để nhắc việc Phòng Đào tạo yêu cầu bổ sung trên chuông thông báo) ──
+  const [gradApp, setGradApp] = useState(null)
+  useEffect(() => {
+    if (!user || user.role !== 'student') { setGradApp(null); return }
+    let alive = true
+    getDocument('graduationApps', user.uid || user.id)
+      .then(a => { if (alive) setGradApp(a || null) })
+      .catch(e => console.warn('[Xét tốt nghiệp]', e.message))
+    return () => { alive = false }
+  }, [user?.uid, user?.role, page])
+
   // ── Thông báo: deadline sắp tới/quá hạn, lịch thi, thông báo giáo viên, học phí ──
   const notifications = useMemo(() => {
     if (!user) return []
@@ -355,8 +365,14 @@ function App() {
       ;(tuitionInfo.acc.notices || []).slice(-3).forEach((n, i) => list.push({ id: `fee-notice-${n.at}-${i}-${(n.message || '').length}`, page: 'tuition',
         icon: 'envelope-paper-fill', color: '#e67e22', title: 'Phòng Tài chính thông báo', desc: n.message, sort: -1.5 }))
     }
+    if (gradApp && user.role === 'student') {
+      if (gradApp.status === 'needsFix') list.push({ id: `grad-fix-${gradApp.reviewedAt || ''}`, page: 'graduation', icon: 'mortarboard-fill', color: '#f6c23e',
+        title: 'Phiếu xét tốt nghiệp cần bổ sung', desc: gradApp.review || 'Phòng Đào tạo yêu cầu bổ sung thông tin.', sort: -2.5 })
+      ;(gradApp.notices || []).slice(-3).forEach((n, i) => list.push({ id: `grad-notice-${n.at}-${i}-${(n.message || '').length}`, page: 'graduation',
+        icon: 'envelope-paper-fill', color: '#6f42c1', title: 'Phòng Đào tạo nhắc: xét tốt nghiệp', desc: n.message, sort: -2.4 }))
+    }
     return list.sort((a, b) => a.sort - b.sort)
-  }, [user, myDeadlines, myExams, mySubjects, subjects, tuitionInfo])
+  }, [user, myDeadlines, myExams, mySubjects, subjects, tuitionInfo, gradApp])
 
   const unreadNotif = notifications.filter(n => !notifSeen.includes(n.id)).length
   const markNotifSeen = useCallback(() => {
@@ -405,7 +421,6 @@ function App() {
       const fresh = await withTimeout(loadUserData(uid))
       const saved = { ...(fresh?.profile || clean) }
       setProfile(saved); save('st_profile', saved)
-      save('st_allUsers_cache_ts', 0)
       return
     }
     if (uid) {
@@ -419,7 +434,6 @@ function App() {
         throw new Error('Đã lưu hồ sơ nhưng chưa cập nhật được tên/số điện thoại trong danh bạ: ' + e.message, { cause: e })
       }
       setUser(u => u ? { ...u, name: clean.name || u.name } : u)
-      save('st_allUsers_cache_ts', 0)   // buộc tải lại danh sách người dùng ở lần sau
     }
     setProfile(clean)
     save('st_profile', clean)
@@ -640,7 +654,14 @@ function App() {
     h('div', { className: 'app-layout' },
       h(Sidebar, { user, currentPage: page, onNavigate: navigate, open: sidebarOpen, onClose: () => setSidebarOpen(false), badges: { contact: chatUnread } }),
       h('main', { className: 'app-main' },
-        page === 'dashboard'  && h(Dashboard,  { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks, onNavigate: navigate }),
+        user.role !== 'student' && USER_LIST_PAGES.includes(page) && (page !== 'dashboard' || ['finance', 'admin'].includes(user.role)) && (usersStatus === 'loading' || usersStatus === 'error') &&
+          h('div', { className: `alert alert-${usersStatus === 'error' ? 'danger' : 'info'} small d-flex align-items-center gap-2 mx-3 mt-3 mb-0`, role: 'status' },
+            usersStatus === 'loading'
+              ? h(window.React.Fragment, null, h('span', { className: 'spinner-border spinner-border-sm' }), 'Đang tải danh sách tài khoản…')
+              : h(window.React.Fragment, null, h('i', { className: 'bi bi-exclamation-triangle-fill' }),
+                  h('span', { className: 'flex-grow-1' }, 'Chưa tải được danh sách tài khoản nên số liệu trên trang có thể thiếu.'),
+                  h('button', { className: 'btn btn-sm btn-outline-danger', onClick: () => userList.current.load() }, 'Tải lại'))),
+        page === 'dashboard'  && h(Dashboard,  { user, subjects: mySubjects, allSubjects: subjects, deadlines: myDeadlines, homeworks: myHomeworks, schedule: mySchedule, exams: myExams, quizzes: myQuizzes, submissions, news, allUsers, chatUnread, onNavigate: navigate }),
         page === 'subjects'   && h(Subjects,   { subjects: mySubjects, setSubjects, deadlines: myDeadlines, homeworks: myHomeworks, setHomeworks, materials: myMaterials, setMaterials, role: user.role, subjectTeacherMap, user, quizzes: myQuizzes, submissions, setSubmissions, onNavigate: navigate, onActivity: trackActivity, onSubmitHomework: handleHomeworkSubmit, onUndoHomework: handleHomeworkUndo, usageData: { schedule, exams, deadlines, homeworks, materials, quizzes, users: allUsers }, displayYears }),
         page === 'deadlines'  && h(Deadlines,  { subjects: mySubjects, deadlines: myDeadlines, setDeadlines, filterPreset: dlFilter, role: user.role, displayYears }),
         page === 'statistics' && h(Statistics, { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks }),
@@ -656,9 +677,10 @@ function App() {
         page === 'tuition'    && ['student', 'finance', 'admin'].includes(user.role) && h(Tuition, { user, allUsers, subjects }),
         page === 'grading'    && h(GradingPolicy, { user, subjects: mySubjects, quizzes: myQuizzes, homeworks }),
         page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
-        page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects }),
+        page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects, onNavigate: navigate }),
         page === 'theses'     && h(Theses, { user }),
-        page === 'directory'  && ['admin', 'teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
+        page === 'transcript' && user.role === 'student' && h(Transcript, { user, profile, subjects, mySubjects }),
+        page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
         page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),
         page === 'admin'      && user.role === 'admin' && h(Admin, { subjects, deadlines, homeworks: homeworksView, onUpdateUserSubjects: handleUpdateUserSubjects, allUsers, quizzes, fetchActivities, schedule, exams, materials, displayYears, onDisplayYears: setDisplayYears }),
       )

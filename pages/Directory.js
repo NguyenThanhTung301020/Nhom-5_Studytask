@@ -1,19 +1,30 @@
-// pages/Directory.js – Lưu trữ thông tin Sinh viên & Giáo viên (tách theo phân quyền)
+// pages/Directory.js – Hồ sơ sinh viên: thông tin liên hệ cho giáo viên và phòng ban
+// (Admin đã có Bảng quản trị nên không hiện trang này; không còn tab giáo viên: không ai cần tra danh sách giáo viên ở đây)
 import { ROLES } from '../utils/constants.js'
 
 import { studentInScope } from '../utils/scope.js'
+import { fetchStudentContacts } from '../utils/firebase.js'
 import UserAvatar from '../components/UserAvatar.js'
 import ClassImportModal from '../components/ClassImportModal.js'
 
-const { useState, useMemo, createElement: h } = window.React
+const { useState, useMemo, useEffect, createElement: h } = window.React
 
-const initials = (name) => (name || '?').trim().split(' ').slice(-1)[0].charAt(0).toUpperCase()
 const today = () => new Date().toISOString().split('T')[0]
+const fold = (s) => String(s || '').toLowerCase()
 
-export default function Directory({ allUsers = [], subjects = [], role = 'admin', user }) {
-  const [tab,    setTab]    = useState('student')
+export default function Directory({ allUsers = [], subjects = [], role = 'teacher', user }) {
   const [search, setSearch] = useState('')
   const [limit,  setLimit]  = useState(60)     // hàng nghìn tài khoản: hiện từng đợt, ảnh tải lười (lazy)
+  // Email, số điện thoại, mã số… lấy riêng từ máy chủ (giáo viên không đọc được hồ sơ riêng của sinh viên qua danh sách chung)
+  const [contacts, setContacts] = useState({})
+  const [contactStatus, setContactStatus] = useState('loading')   // loading | ready | error
+  useEffect(() => {
+    let off = false
+    fetchStudentContacts()
+      .then(c => { if (!off) { setContacts(c || {}); setContactStatus('ready') } })
+      .catch(e => { console.warn('[Hồ sơ SV] liên hệ:', e.message); if (!off) setContactStatus('error') })
+    return () => { off = true }
+  }, [])
 
   const subName = (id) => (subjects.find(s => s.id === id) || {}).name
   const subColor = (id) => (subjects.find(s => s.id === id) || {}).color || '#858796'
@@ -24,16 +35,25 @@ export default function Directory({ allUsers = [], subjects = [], role = 'admin'
   const inScope = (u) => isAdmin || studentInScope(user, u)
 
   const students = useMemo(() => allUsers.filter(u => u.role === 'student' && inScope(u)), [allUsers, role, user])
-  const teachers = useMemo(() => allUsers.filter(u => u.role === 'teacher'), [allUsers])
 
-  const list = (tab === 'student' ? students : teachers)
-    .filter(u => !search || (u.name || '').toLowerCase().includes(search.toLowerCase()) || (u.username || '').toLowerCase().includes(search.toLowerCase()))
+  const list = students
+    .filter(u => {
+      if (!search) return true
+      const c = contacts[u.uid] || {}
+      const q = fold(search)
+      return [u.name, u.username, u.className, u.cohort, c.email, c.phone, c.studentId].some(v => fold(v).includes(q))
+    })
     .sort((a, b) => (a.name || a.username || '').localeCompare(b.name || b.username || ''))
 
   const card = (u) => {
     const r = ROLES[u.role] || ROLES.student
+    const c = contacts[u.uid] || {}
+    const phone = c.phone || u.phone
     const expired = u.expiresAt && u.expiresAt < today()
     const subs = (u.subjectIds || []).map(subName).filter(Boolean)
+    const none = h('span', { className: 'text-muted fst-italic' }, 'Chưa cập nhật')
+    const row = (icon, content) => h('div', { className: 'd-flex gap-2 text-break' },
+      h('i', { className: `bi bi-${icon} text-muted flex-shrink-0` }), h('div', { className: 'min-w-0' }, content))
     return h('div', { key: u.uid, className: 'col-12 col-md-6 col-xl-4' },
       h('div', { className: 'card border-0 shadow-sm h-100' },
         h('div', { className: 'card-body' },
@@ -42,14 +62,16 @@ export default function Directory({ allUsers = [], subjects = [], role = 'admin'
             h('div', { className: 'min-w-0 flex-grow-1' },
               h('div', { className: 'fw-bold text-truncate' }, u.name || '(Chưa đặt tên)'),
               h('div', { className: 'small text-muted text-truncate' }, u.username),
-              h('span', { className: `role-badge role-badge-${u.role} mt-1` }, h('i', { className: `bi bi-${r.icon} me-1` }), r.label),
-              u.role === 'student' && u.cohort && h('div', { className: 'small text-muted mt-1' }, h('i', { className: 'bi bi-mortarboard me-1' }), `Khóa ${u.cohort}`, u.className ? ` · lớp ${u.className}` : '')
+              h('span', { className: `role-badge role-badge-${u.role} mt-1` }, h('i', { className: `bi bi-${r.icon} me-1` }), r.label)
             )
           ),
-          h('div', { className: 'dir-info small' },
-            u.phone && h('div', null, h('i', { className: 'bi bi-telephone me-2 text-muted' }), u.phone),
-            h('div', null, h('i', { className: 'bi bi-book me-2 text-muted' }),
-              subs.length ? `${subs.length} môn: ${subs.join(', ')}` : 'Chưa gán môn'),
+          h('div', { className: 'dir-info small d-grid gap-1' },
+            c.studentId && row('person-badge', `MSSV ${c.studentId}`),
+            (u.cohort || u.className) && row('mortarboard', [u.cohort && `Khóa ${u.cohort}`, u.className && `lớp ${u.className}`].filter(Boolean).join(' · ')),
+            (c.faculty || c.major) && row('building', [c.faculty, c.major].filter(Boolean).join(' · ')),
+            row('telephone', phone || none),
+            row('envelope', c.email ? h('a', { href: `mailto:${c.email}`, className: 'text-decoration-none' }, c.email) : none),
+            row('book', subs.length ? `${subs.length} môn: ${subs.join(', ')}` : 'Chưa gán môn'),
             u.expiresAt && h('div', { className: expired ? 'text-danger' : 'text-muted' },
               h('i', { className: `bi bi-${expired ? 'exclamation-circle' : 'calendar-check'} me-2` }),
               expired ? `Hết hạn ${new Date(u.expiresAt).toLocaleDateString('vi-VN')}` : `Hiệu lực đến ${new Date(u.expiresAt).toLocaleDateString('vi-VN')}`)
@@ -66,25 +88,22 @@ export default function Directory({ allUsers = [], subjects = [], role = 'admin'
   return h('div', { className: 'container-fluid py-4' },
     h('div', { className: 'd-flex flex-wrap justify-content-between align-items-center gap-3 mb-4' },
       h('div', null,
-        h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-person-vcard me-2', style: { color: 'var(--primary)' } }), 'Hồ sơ Sinh viên & Giáo viên'),
-        h('small', { className: 'text-muted' }, isAdmin ? 'Quản lý và theo dõi toàn bộ tài khoản theo phân quyền' : 'Danh sách sinh viên các môn bạn phụ trách')
+        h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-person-vcard me-2', style: { color: 'var(--primary)' } }), 'Hồ sơ sinh viên'),
+        h('small', { className: 'text-muted' }, isAdmin ? 'Thông tin liên hệ của sinh viên theo phân quyền' : 'Thông tin liên hệ sinh viên các lớp học phần bạn phụ trách')
       ),
-      h('div', { className: 'input-group input-group-sm', style: { width: 220 } },
-        h('span', { className: 'input-group-text bg-light border-end-0 text-muted' }, h('i', { className: 'bi bi-search' })),
-        h('input', { className: 'form-control border-start-0', placeholder: 'Tìm tên, tên đăng nhập...', value: search, onChange: e => { setSearch(e.target.value); setLimit(60) } })
+      h('div', { className: 'd-flex flex-wrap align-items-center gap-2' },
+        h('div', { className: 'input-group input-group-sm', style: { width: 260 } },
+          h('span', { className: 'input-group-text bg-light border-end-0 text-muted' }, h('i', { className: 'bi bi-search' })),
+          h('input', { className: 'form-control border-start-0', placeholder: 'Tìm tên, lớp, email, SĐT, MSSV...', value: search, onChange: e => { setSearch(e.target.value); setLimit(60) } })
+        ),
+        // [D3] mục 14: nút nhập danh sách lớp – chỉ Admin và Phòng Đào tạo thấy
+        canImport && h('button', { className: 'btn btn-sm btn-outline-secondary', onClick: () => setImporting(true) },
+          h('i', { className: 'bi bi-file-earmark-arrow-up me-1' }), 'Nhập danh sách lớp')
       )
     ),
-
-    // Tabs SV / GV
-    h('div', { className: 'd-flex gap-2 mb-4' },
-      h('button', { className: `btn btn-sm ${tab === 'student' ? 'btn-success' : 'btn-outline-success'}`, onClick: () => { setTab('student'); setLimit(60) } },
-        h('i', { className: 'bi bi-mortarboard me-1' }), `Sinh viên (${students.length})`),
-      isAdmin && h('button', { className: `btn btn-sm ${tab === 'teacher' ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => { setTab('teacher'); setLimit(60) } },
-        h('i', { className: 'bi bi-person-workspace me-1' }), `Giáo viên (${teachers.length})`),
-      // [D3] mục 14: nút nhập danh sách lớp – chỉ Admin và Phòng Đào tạo thấy
-      canImport && tab === 'student' && h('button', { className: 'btn btn-sm btn-outline-secondary ms-auto', onClick: () => setImporting(true) },
-        h('i', { className: 'bi bi-file-earmark-arrow-up me-1' }), 'Nhập danh sách lớp')
-    ),
+    h('div', { className: 'small text-muted mb-3' }, `${students.length.toLocaleString('vi-VN')} sinh viên`),
+    contactStatus === 'error' && h('div', { className: 'alert alert-warning py-2 small' },
+      'Chưa tải được email và số điện thoại. Hãy tải lại trang; nếu vẫn lỗi, báo quản trị viên.'),
     importing && h(ClassImportModal, { onClose: () => setImporting(false) }),
 
     list.length === 0

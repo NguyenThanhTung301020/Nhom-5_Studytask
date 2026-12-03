@@ -2,6 +2,7 @@
 import { DEFAULT_PROFILE, BLANK_STUDENT_PROFILE, DEFAULT_TEACHER_PROFILE, DEFAULT_ADMIN_PROFILE, ROLES } from '../utils/constants.js'
 import { isFirebaseReady, changeOwnPassword } from '../utils/firebase.js'
 import { AvatarPicker, RecoveryEmailCard } from '../components/AccountCards.js'
+import { useTranscript } from './Transcript.js'
 
 const { useState, useEffect, createElement: h } = window.React
 
@@ -144,7 +145,7 @@ function SyncBadge({ uid }) {
 }
 
 // ─── Card thống kê sidebar ───────────────────────────────────────
-function StatsPanel({ role, subjects, deadlines, homeworks }) {
+function StatsPanel({ role, subjects, deadlines, homeworks, transcript }) {
   const totalDl  = deadlines.length
   const doneDl   = deadlines.filter(d => d.status === 'completed').length
   const overDl   = deadlines.filter(d => d.status !== 'completed' && new Date(d.dueDate) < new Date()).length
@@ -155,8 +156,10 @@ function StatsPanel({ role, subjects, deadlines, homeworks }) {
   const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : null
 
   const studentStats = [
-    { label: 'Môn học', value: subjects.length, icon: 'book', color: 'primary' },
-    { label: 'Tín chỉ', value: credits, icon: 'award', color: 'info' },
+    { label: 'Môn đang học', value: subjects.length, icon: 'book', color: 'primary' },
+    // Tín chỉ tích lũy = học phần đã đạt trong bảng điểm (không phải tổng tín chỉ các môn đang học)
+    { label: 'TC tích lũy', value: transcript ? transcript.earnedCredits : '…', icon: 'award', color: 'success' },
+    { label: 'TC đang học', value: credits, icon: 'hourglass-split', color: 'info' },
     { label: 'Deadline', value: `${doneDl}/${totalDl}`, icon: 'check-circle', color: 'success' },
     { label: 'Quá hạn', value: overDl, icon: 'exclamation-triangle', color: 'danger' },
     { label: 'Bài tập', value: `${doneHw}/${totalHw}`, icon: 'journal-check', color: 'primary' },
@@ -198,6 +201,9 @@ export default function Profile({ profile, setProfile, onSave, subjects, deadlin
   const cfg0     = ROLE_CONFIG[role] || ROLE_CONFIG.student
   // Chế độ demo (không có uid) giữ hồ sơ mẫu; tài khoản thật dùng hồ sơ trống theo vai trò
   const cfg      = (role === 'student' && !user?.uid) ? { ...cfg0, default: DEFAULT_PROFILE } : cfg0
+  // Sinh viên: tín chỉ tích lũy và GPA lấy từ bảng điểm (cùng cách tính với trang Bảng điểm, Xét tốt nghiệp)
+  const { transcript } = useTranscript(role === 'student' ? user : null, subjects, (subjects || []).map(s => s.id))
+  const shownGpa = transcript?.gpa || profile.gpa
   const roleInfo = ROLES[role] || ROLES.student
   const locked   = role === 'student' || role === 'teacher'   // chỉ được sửa email và số điện thoại
   const canEditField = (key) => !locked || SELF_EDIT_KEYS.includes(key)
@@ -279,9 +285,9 @@ export default function Profile({ profile, setProfile, onSave, subjects, deadlin
             h('span', { className: 'badge bg-light text-dark border small mb-2' },
               h('i', { className: 'bi bi-calendar3 me-1' }), profile.semester),
 
-          role === 'student' && profile.gpa && h('div', { className: 'd-flex align-items-center justify-content-center gap-1 mt-1 mb-2' },
-            h('span', { className: 'fw-bold fs-5', style: { color: 'var(--primary)' } }, 'GPA ', profile.gpa),
-            h(GpaBadge, { gpa: profile.gpa })
+          role === 'student' && shownGpa && h('div', { className: 'd-flex align-items-center justify-content-center gap-1 mt-1 mb-2' },
+            h('span', { className: 'fw-bold fs-5', style: { color: 'var(--primary)' } }, 'GPA ', shownGpa),
+            h(GpaBadge, { gpa: shownGpa })
           ),
 
           // Role badge
@@ -295,7 +301,7 @@ export default function Profile({ profile, setProfile, onSave, subjects, deadlin
           )
         ),
 
-        h(StatsPanel, { role, subjects, deadlines, homeworks }),
+        h(StatsPanel, { role, subjects, deadlines, homeworks, transcript }),
 
         // Xác thực email
         user?.uid && isFirebaseReady() && h(RecoveryEmailCard),

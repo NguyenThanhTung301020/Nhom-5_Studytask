@@ -8,6 +8,8 @@ import { todayISO } from '../utils/tuition.js'
 import { classCatalog, semesterLabel, termChoices, defaultTermSel, groupOfferings, groupTitle, inTerm } from '../utils/scope.js'
 import UserAvatar from '../components/UserAvatar.js'
 import OldDataPanel from '../components/OldDataPanel.js'
+import ClassImportModal from '../components/ClassImportModal.js'
+import { filterUsers, filterSubjects, usersToCSV, subjectsToCSV, downloadText } from '../utils/adminFilter.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -158,9 +160,9 @@ function UserList({ subjects, onUpdateSubjects }) {
     users.filter(u => u.role === 'teacher').forEach(u => (u.subjectIds || []).forEach(id => m.set(id, (m.get(id) || 0) + 1)))
     return m
   }, [users])
-  const roleMatch = (k) => (u) => k === 'all' || (k === 'staff' ? ['training', 'finance'].includes(u.role) : u.role === k)
-  const needle = q.trim().toLowerCase()
-  const shown = users.filter(roleMatch(roleF)).filter(u => !needle || (u.name || '').toLowerCase().includes(needle) || (u.username || '').toLowerCase().includes(needle))
+  const [unassigned, setUnassigned] = useState(false)          // chỉ tài khoản chưa được phân học phần
+  const countRole = (k) => filterUsers(users, { role: k }).length
+  const shown = filterUsers(users, { q, role: roleF, status: unassigned ? 'unassigned' : 'all' })
 
   const handleSave = async (targetUid, newSubjectIds, extra = {}) => {
     setSaving(targetUid)
@@ -196,9 +198,15 @@ function UserList({ subjects, onUpdateSubjects }) {
     h('div', { className: 'd-flex flex-wrap align-items-center gap-2' },
       [['teacher', 'Giáo viên'], ['student', 'Sinh viên'], ['staff', 'Phòng ban'], ['all', 'Tất cả']].map(([k, label]) =>
         h('button', { key: k, className: `btn btn-sm ${roleF === k ? 'btn-primary' : 'btn-outline-secondary'}`, onClick: () => { setRoleF(k); setLimit(30) } },
-          `${label} (${users.filter(roleMatch(k)).length.toLocaleString('vi-VN')})`)),
-      h('input', { className: 'form-control form-control-sm', style: { maxWidth: 240 }, placeholder: 'Tìm theo tên hoặc tên đăng nhập…', value: q,
-        onChange: e => { setQ(e.target.value); setLimit(30) } })
+          `${label} (${countRole(k).toLocaleString('vi-VN')})`)),
+      h('input', { className: 'form-control form-control-sm', style: { maxWidth: 240 }, type: 'search', 'aria-label': 'Tìm tài khoản', placeholder: 'Tìm theo tên, tên đăng nhập, email…', value: q,
+        onChange: e => { setQ(e.target.value); setLimit(30) } }),
+      h('label', { className: 'form-check small mb-0' },
+        h('input', { type: 'checkbox', className: 'form-check-input', checked: unassigned, onChange: e => { setUnassigned(e.target.checked); setLimit(30) } }),
+        h('span', { className: 'form-check-label' }, 'Chưa phân môn')),
+      h('button', { className: 'btn btn-sm btn-outline-success ms-auto', disabled: !shown.length,
+        onClick: () => downloadText(`phan-cong-mon-hoc-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects)) },
+        h('i', { className: 'bi bi-download me-1' }), `Xuất CSV (${shown.length.toLocaleString('vi-VN')})`)
     ),
     shown.length === 0 && h('div', { className: 'text-center text-muted py-3 small' }, 'Không có tài khoản phù hợp.'),
     shown.slice(0, limit).map(user => {
@@ -234,10 +242,56 @@ function UserList({ subjects, onUpdateSubjects }) {
   )
 }
 
+// ── Danh sách học phần: tìm kiếm, lọc theo khoa/học kỳ, xuất CSV ──
+function SubjectList({ subjects, allUsers }) {
+  const [q, setQ] = useState('')
+  const [khoa, setKhoa] = useState('all')
+  const [term, setTerm] = useState('all')
+  const [limit, setLimit] = useState(50)
+  const khoaList = useMemo(() => [...new Set(subjects.map(s => s.khoa).filter(Boolean))].sort(), [subjects])
+  const termList = useMemo(() => termChoices(subjects), [subjects])
+  const teachersOf = useMemo(() => {
+    const m = {}
+    allUsers.filter(u => u.role === 'teacher').forEach(u => (u.subjectIds || []).forEach(id => { m[id] = (m[id] || 0) + 1 }))
+    return m
+  }, [allUsers])
+  const shown = filterSubjects(subjects, { q, khoa, term })
+  const reset = () => { setQ(''); setKhoa('all'); setTerm('all'); setLimit(50) }
+  return h('div', { className: 'card border-0 shadow-sm' },
+    h('div', { className: 'card-header bg-transparent border-0 pt-4 pb-2 px-4' },
+      h('h6', { className: 'fw-bold mb-0' }, h('i', { className: 'bi bi-book me-2', style: { color: 'var(--primary)' } }), 'Danh sách học phần'),
+      h('small', { className: 'text-muted' }, 'Tra cứu học phần theo mã, tên, khoa, học kỳ và xuất kết quả đã lọc')),
+    h('div', { className: 'card-body px-4 pb-4 pt-2' },
+      h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-3' },
+        h('input', { className: 'form-control form-control-sm', style: { maxWidth: 260 }, type: 'search', 'aria-label': 'Tìm học phần', placeholder: 'Tìm theo mã, tên học phần…', value: q, onChange: e => { setQ(e.target.value); setLimit(50) } }),
+        h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%' }, 'aria-label': 'Lọc khoa', value: khoa, onChange: e => { setKhoa(e.target.value); setLimit(50) } },
+          h('option', { value: 'all' }, 'Mọi khoa'), khoaList.map(k => h('option', { key: k, value: k }, k))),
+        h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%' }, 'aria-label': 'Lọc học kỳ', value: term, onChange: e => { setTerm(e.target.value); setLimit(50) } },
+          h('option', { value: 'all' }, 'Mọi học kỳ'), termList.map(t => h('option', { key: t.key, value: `${t.namHoc || ''}|${t.ky || ''}` }, t.label))),
+        (q || khoa !== 'all' || term !== 'all') && h('button', { className: 'btn btn-sm btn-link', onClick: reset }, 'Xóa lọc'),
+        h('span', { className: 'small text-muted ms-auto' }, `${shown.length.toLocaleString('vi-VN')}/${subjects.length.toLocaleString('vi-VN')} học phần`),
+        h('button', { className: 'btn btn-sm btn-outline-success', disabled: !shown.length,
+          onClick: () => downloadText(`hoc-phan-${new Date().toISOString().slice(0, 10)}.csv`, subjectsToCSV(shown, teachersOf)) },
+          h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV (đã lọc)')),
+      h('div', { className: 'table-responsive' },
+        h('table', { className: 'table table-hover align-middle mb-0 report-table' },
+          h('thead', null, h('tr', null, ['Mã', 'Học phần', 'TC', 'Khoa', 'Học kỳ', 'GV'].map(t => h('th', { key: t }, t)))),
+          h('tbody', null,
+            shown.length === 0 && h('tr', null, h('td', { colSpan: 6, className: 'text-center text-muted py-4' }, 'Không có học phần phù hợp.')),
+            shown.slice(0, limit).map(s => h('tr', { key: s.id },
+              h('td', null, s.code || '—'), h('td', { className: 'fw-semibold' }, s.name), h('td', null, s.credits ?? '—'), h('td', null, s.khoa || '—'),
+              h('td', null, [s.namHoc, s.ky && `HK${s.ky}`].filter(Boolean).join(' · ') || '—'), h('td', null, teachersOf[s.id] || 0))))
+        )),
+      shown.length > limit && h('div', { className: 'text-center mt-2' },
+        h('button', { className: 'btn btn-outline-primary btn-sm', onClick: () => setLimit(l => l + 100) }, `Hiện thêm (còn ${(shown.length - limit).toLocaleString('vi-VN')} học phần)`))
+    ))
+}
+
 // ── Main Admin page ──────────────────────────────────────────────
 export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubjects, allUsers = [], quizzes = [], fetchActivities,
                                 schedule = [], exams = [], materials = [], displayYears, onDisplayYears }) {
   const [activeTab, setActiveTab] = useState('accounts')
+  const [importing, setImporting] = useState(false)   // [D3] mục 14: nhập danh sách lớp (trước đây nằm ở trang Hồ sơ SV-GV, Admin không còn trang đó)
 
   // Thống kê hệ thống: tải lại danh sách người dùng và nhật ký hoạt động từ máy chủ mỗi lần mở tab (không dùng bản nhớ tạm 5 phút của app)
   const [live, setLive] = useState({ users: null, activities: null, at: null, loading: false })
@@ -297,6 +351,7 @@ export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubj
     { key: 'accounts', label: 'Quản lý tài khoản',       icon: 'person-badge'   },
     { key: 'grades',   label: 'Bảng điểm',               icon: 'card-checklist' },
     { key: 'users',    label: 'Phân công môn học',       icon: 'people-fill'    },
+    { key: 'subjects', label: 'Danh sách học phần',      icon: 'book'           },
     { key: 'perms',    label: 'Ma trận phân quyền',       icon: 'table'          },
     { key: 'stats',    label: 'Thống kê hệ thống',        icon: 'bar-chart-fill' },
     { key: 'olddata',  label: 'Dữ liệu cũ',               icon: 'archive'        },
@@ -331,8 +386,13 @@ export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubj
           h('i', { className: 'bi bi-person-badge me-2', style: { color: 'var(--primary)' } }),
           'Quản lý tài khoản người dùng'
         ),
-        h('small', { className: 'text-muted' }, 'Thêm, sửa, đặt lại mật khẩu, xóa tài khoản & tài khoản quá hạn')
+        h('small', { className: 'text-muted' }, 'Thêm, sửa, đặt lại mật khẩu, xóa tài khoản & tài khoản quá hạn'),
+        h('div', { className: 'mt-2' },
+          h('button', { className: 'btn btn-sm btn-outline-secondary', onClick: () => setImporting(true) },
+            h('i', { className: 'bi bi-file-earmark-arrow-up me-1' }), 'Nhập danh sách lớp')
+        )
       ),
+      importing && h(ClassImportModal, { onClose: () => setImporting(false) }),
       h('div', { className: 'card-body px-4 pb-4 pt-2' },
         h(AccountManager, { subjects })
       )
@@ -367,6 +427,8 @@ export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubj
         )
       )
     ),
+
+    activeTab === 'subjects' && h(SubjectList, { subjects, allUsers }),
 
     // ── Tab: Phân quyền ──
     activeTab === 'perms' && h('div', { className: 'card border-0 shadow-sm' },

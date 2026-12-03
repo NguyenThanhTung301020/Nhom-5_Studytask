@@ -146,14 +146,21 @@ export const changeOwnPassword = async (currentPassword, newPassword) => {
 export const deleteUserData = async (uid) => { if (_ready) await api('DELETE', `/admin/users/${enc(uid)}`) }
 
 // ── Đọc tất cả người dùng (Admin dùng) ─────────────────────────
-export const getAllUsers = async () => {
+// fetchAllUsers ném lỗi, để nơi gọi phân biệt "không tải được" với "không có ai" (utils/userDirectory.js)
+export const fetchAllUsers = async () => {
   if (!_ready) return []
-  try {
-    return (await api('GET', '/doc/user')).docs.map(({ id, ...d }) => ({ uid: id, ...d }))
-  } catch (e) {
-    console.warn('[Server] getAllUsers:', e.message)
-    return []
-  }
+  return (await api('GET', '/doc/user')).docs.map(({ id, ...d }) => ({ uid: id, ...d }))
+}
+export const getAllUsers = () => fetchAllUsers().catch((e) => {
+  console.warn('[Server] getAllUsers:', e.message)
+  return []
+})
+
+// Thông tin liên hệ của sinh viên (email, số điện thoại, mã số, khoa, ngành) cho trang Hồ sơ SV-GV.
+// Máy chủ tự giới hạn theo vai trò: giáo viên chỉ nhận sinh viên lớp mình dạy. Trả { [uid]: { email, phone, … } }.
+export const fetchStudentContacts = async () => {
+  if (!_ready) return {}
+  return (await api('GET', '/directory')).contacts || {}
 }
 
 // Hồ sơ học vụ (mã số, khoa, lớp, học kỳ, GPA…) do Admin cấp; sinh viên/giáo viên chỉ tự sửa email và số điện thoại
@@ -220,6 +227,15 @@ export const importStudents = async (rows) => _ready ? (await api('POST', '/admi
 export const oldDataPreview = (before) => api('GET', '/admin/old-data?before=' + enc(before))
 export const oldDataExport  = (before) => api('GET', '/admin/old-data?export=1&before=' + enc(before))
 export const oldDataPurge   = (before, expect) => api('POST', '/admin/old-data/purge', { before, expect })
+
+// ── Sinh viên tải file minh chứng xét tốt nghiệp (PDF/ảnh, tối đa 3 MB) → { url, name, size } ──
+export const uploadGraduationFile = async (file) => {
+  const res = await fetch('/api/upload?purpose=graduation&filename=' + enc(file.name), { method: 'POST', credentials: 'same-origin', body: file })
+  let data = null
+  try { data = await res.json() } catch { /* không phải JSON */ }
+  if (!res.ok) throw new Error(data?.error?.message || (res.status === 413 ? 'File quá nặng (tối đa 3 MB). Hãy gửi đường link.' : `Tải file lỗi (${res.status})`))
+  return data
+}
 
 // ── Tải file lên server (giáo viên / admin) → { url, name, size } ──
 export const uploadFile = async (file, hwId) => {

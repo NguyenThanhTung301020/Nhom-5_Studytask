@@ -1,0 +1,21 @@
+﻿Kiểm tra cổng từ ngoài - 2026-12-01 06:52:54 UTC
+Mục tiêu: 113.161.166.x | Máy kiểm tra dùng IP: 125.235.125.x (khác mục tiêu)
+
+ Cong KetQua         Danh_gia                
+ ---- ------         --------                
+   22 KHONG PHAN HOI Đạt                     
+   80 MO             LỖI: cổng mở ra Internet
+  443 MO             LỖI: cổng mở ra Internet
+ 8787 KHONG PHAN HOI Đạt                     
+20241 KHONG PHAN HOI Đạt                     
+   21 MO             LỖI: cổng mở ra Internet
+   23 KHONG PHAN HOI Đạt                     
+  135 KHONG PHAN HOI Đạt                     
+  139 KHONG PHAN HOI Đạt                     
+  445 KHONG PHAN HOI Đạt                     
+ 3389 KHONG PHAN HOI Đạt                     
+ 5985 KHONG PHAN HOI Đạt                     
+ 5986 KHONG PHAN HOI Đạt                     
+ 8080 MO             LỖI: cổng mở ra Internet
+Trang web qua Cloudflare (https://sutdytask.io.vn): HTTP 200, 1.06 giây
+KẾT QUẢ: CÓ LỖI
