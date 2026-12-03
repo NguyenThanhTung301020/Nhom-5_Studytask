@@ -50,7 +50,7 @@ export default function Navbar({ user, profile, currentPage, onNavigate, onLogou
             h('i', { className: 'bi bi-list fs-3' })
           ),
           h('button', { className: 'navbar-brand fw-bold fs-5 btn btn-link text-white text-decoration-none p-0 border-0 m-0', onClick: () => onNavigate('dashboard') },
-            h('i', { className: 'bi bi-calendar-check-fill me-2' }), 'StudyTask'
+            h('img', { className: 'navbar-logo me-2', src: 'logo.png', alt: '', width: 34, height: 34 }), 'StudyTask'
           ),
           // Đồng hồ live + ngày (cạnh logo)
           h('span', { className: 'topbar-divider d-none d-md-inline' }),

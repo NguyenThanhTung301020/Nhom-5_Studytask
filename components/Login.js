@@ -96,7 +96,7 @@ export default function Login({ onLogin }) {
       h('div', { className: 'login-card card shadow-lg' },
         h('div', { className: 'card-body p-5' },
           h('div', { className: 'text-center mb-4' },
-            h('div', { className: 'app-logo mx-auto mb-3' }, h('i', { className: 'bi bi-calendar-check-fill' })),
+            h('img', { className: 'app-logo mx-auto mb-3 d-block', src: 'logo.png', alt: 'Logo StudyTask', width: 96, height: 96 }),
             h('h2', { className: 'fw-bold mb-1', style: { color: 'var(--primary)' } }, 'StudyTask'),
             h('p', { className: 'text-muted mb-0' }, 'Hệ thống quản lý học tập sinh viên'),
             h('div', { className: 'mt-2' },
