@@ -10,6 +10,10 @@ Việc 12 kế hoạch tuần 9. Người làm: Nguyễn Thanh Tùng (Trần Đ�
 
 Kết quả cần đạt là có PR và thử trên điện thoại thật, hoặc ghi lý do dời.
 
+**Kết quả: Đạt một phần.**
+- **Đạt:** có PR (manifest, cài lên màn hình, nhắc deadline khi trang đang mở); kiểm thử trên máy đạt (mục 4); lý do dời thông báo đẩy khi đóng ứng dụng đã ghi (mục 5).
+- **Còn lại:** ảnh thử trên điện thoại thật, làm sau khi máy chủ được đồng bộ (mục 6).
+
 ## 1. Phạm vi
 
 | Phần | Làm trong PR này | Ghi chú |
@@ -81,7 +85,7 @@ Mã nguồn:
 | 8 | Bảng Tùy chỉnh | Có mục "Ứng dụng trên điện thoại", nút cài, công tắc nhắc, dòng "Đã cho phép thông báo." ([ảnh 02](anh/pwa/02-bang-tuy-chinh-390px.jpg)). Tắt/bật công tắc lưu đúng vào `st_settings` |
 | 9 | Giáo viên `gvllct01` | Không có công tắc nhắc, không có ô nổi; trang không cuộn ngang (390 / 390) |
 
-Chưa kiểm được trên máy, phải thử trên điện thoại thật (mục 6):
+Các phần sau kiểm trên điện thoại thật (mục 6):
 - giao diện thông báo của hệ điều hành;
 - bấm thông báo khi ứng dụng ở nền;
 - cài thật lên màn hình;
@@ -106,7 +110,7 @@ Khi làm phần này, service worker vẫn **không** cần lưu đệm: chỉ t
 
 ## 6. Thử trên điện thoại thật
 
-**Tình trạng (tối 03/12/2026): chờ đồng bộ máy chủ, phần thử trên điện thoại làm sau.**
+**Tình trạng (tối 03/12/2026): Đạt một phần.** Đã có PR và kiểm thử trên máy đạt (mục 4). Phần thử trên điện thoại thật chờ đồng bộ máy chủ.
 - Kiểm tra lúc này: web thật vẫn chạy `/assets/index-k62D2FeE.js` (bản PR #124), trang chưa có `<link rel="manifest">`, `sw.js` trả 404.
 - Đã thử mở trên Android: bảng Tùy chỉnh chưa có mục "Ứng dụng trên điện thoại", đúng với bản cũ.
 - Người thực hiện không có quyền vào máy chủ, nên các hạng mục kiểm tra trực tiếp trên web thật và điện thoại sẽ làm **sau khi PR được gộp và máy chủ được đồng bộ** với `master`.
