@@ -1,0 +1,22 @@
+# So hash sau khi cai master 5d1208c (03/12/2026 04:18 UTC = 11:18 gio Viet Nam)
+# So tren may chu (studytask@192.168.2.187): goi ~/studytask-deploy-5d1208c (dung tu master 5d1208c) voi tep dang chay.
+# Hash goi: studytask-deploy-5d1208c.tar.gz SHA256 c09d1184965cc31281a38fb3fc27d328b1be269fa63f7a64e0ba8ff721c25d54 (khop o hai dau)
+# Hash API trong goi bang `git show origin/master:server/studytask_api.py | sha256sum`: 9ddac62c88b615c739d7999f45508c677fac86f2208407e7b5dbba41b34a7a47
+# Truoc khi cai (cbb35db), API dang chay: db9bc1bc559ac19c3a89ec5eefe075929a6f4dcb11ef6c445e165009916afa77
+
+KHOP  /opt/studytask/studytask_api.py  9ddac62c88b615c7
+KHOP  /var/www/studytask/assets/index-BqiCPZh8.js  057ae06d949dfbce
+KHOP  /var/www/studytask/assets/index-Buw0UmK3.css  99f98f1d1caa670f
+KHOP  /var/www/studytask/index.html  da98372e379c8466
+KHOP  /var/www/studytask/logo-full.png  5255d20794ee59cf
+KHOP  /var/www/studytask/logo.png  1d0b9d485fcd3d07
+KHOP  /etc/systemd/system/studytask-api.service  646a68bced7eaa3b  (repo = server)
+KHOP  /etc/nginx/sites-available/studytask  bfdc45a41fad3f74  (repo = server)
+DICH VU studytask-api: active
+DICH VU nginx: active
+DICH VU cloudflared: active
+API san sang: 1 (GET /api/auth/me tra loi)
+NGINX trang chu: 200
+WEB qua Internet (https://sutdytask.io.vn/): 200
+studytask-api bat dau chay 2026-12-03 04:17:48 UTC; 0 dong ma 500 hoac Traceback trong nhat ky tu 04:17:00 UTC
+Ban giao dien truoc giu o /var/www/studytask.prev (dung de lui)

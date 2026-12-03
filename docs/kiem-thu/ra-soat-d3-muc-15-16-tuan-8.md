@@ -85,7 +85,7 @@ T1–T4 cũng là ô còn trống ở biên bản 05 mục 4 (đã ghi kết qu�
 
 Ghi chú cách thử: khung trình duyệt dùng để thử không có chế độ ẩn danh, nên T2 dùng hai cách tương đương là đăng xuất rồi mở lại liên kết, và gọi từ `curl` không cookie. Tệp ở T1 và T5 được đưa vào ô chọn tệp của khung nộp bài bằng script trên trang (giao diện xử lý như khi người dùng chọn tệp).
 
-**Lỗi tìm thấy khi dọn bài nộp thử (ngoài 7 ca):** "Hủy nộp" của sinh viên không có tác dụng trên máy chủ.
+**Lỗi tìm thấy khi dọn bài nộp thử (ngoài 7 ca):** "Hủy nộp" của sinh viên không có tác dụng trên máy chủ. **Đã sửa ở [PR119], đã cài và kiểm lại ở mục 4.**
 
 | | |
 |---|---|
@@ -94,18 +94,43 @@ Ghi chú cách thử: khung trình duyệt dùng để thử không có chế đ
 | Phần còn lại sau "Hủy nộp" (kể cả khi sửa lỗi trên) | Tệp trong `uploads/submissions/`, dòng `submission_files`, sự kiện `homework` trong `activities/<uid>` (giáo viên vẫn thấy "Tải bài" ở Quản lý lớp học; trình duyệt không được ghi `activities`). "Cập nhật bài nộp" cũng để lại tệp cũ. Không có tuyến API nào xóa bài nộp |
 | Đề xuất (PR riêng) | Thêm tuyến hủy nộp ở máy chủ, vd `DELETE /api/homework/<id>/submission`: chỉ chủ bài, xóa khóa trong `homeworkSubs`, tệp, dòng `submission_files` và ghi sự kiện hủy (hoặc bỏ sự kiện nộp) trong `activities`; giao diện gọi tuyến này thay cho `saveUserKey`. Thêm ca vào `tests/server/test_submit.sh`: nộp → hủy → tải lại vẫn "chưa nộp", liên kết cũ trả 404 |
 
-**Dọn bài nộp thử:** hoãn tới khi máy chủ cập nhật mã có bản sửa lỗi trên (nhánh `fix/tuan9-huy-nop-bai-xoa-that`), vì hiện không dọn được từ giao diện và nhóm chưa có quyền vào máy chủ. Còn trên web thật: tệp `82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`, dòng `submission_files`, khóa `homeworkSubs["500007"]` của `sv2610019` và sự kiện nộp tương ứng trong `activities`. T5 không tạo tệp nào nên không cần dọn.
+## 4. Dọn bài nộp thử và thử lại T1–T7 (03/12/2026)
 
-**Việc kiểm tra lại sau khi đồng bộ máy chủ:**
+Máy chủ đã cài `master` `5d1208c` (có bản sửa "Hủy nộp" của [PR119], xem [biên bản 18](../van-hanh/18-bien-ban-trien-khai-5d1208c-03-12.md)). Trương Thanh Vui thử trên https://sutdytask.io.vn thay Nguyễn Thanh Tùng (không kết nối được máy chủ); thao tác trong khung trình duyệt của ứng dụng Claude Code (AI chạy thao tác, Trương Thanh Vui tự đăng nhập từng tài khoản).
 
-1. Đăng nhập `sv2610019`, mở "Tiểu luận cuối học phần" (Giải tích 1), bấm "Hủy nộp". Tải lại trang: bài vẫn "chưa nộp", tiến độ bài tập 14/22.
-2. Vẫn bằng `sv2610019`, mở liên kết `/uploads/submissions/82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf`: 404.
-3. Đăng nhập `gvtoan05`, "Quản lý lớp học" → Giải tích 1 → "Bài tập": không còn dòng "Bùi Anh Cường · thu-T1-viec8-tuan8.pdf".
-4. Nếu máy chủ chưa có bản sửa mà vẫn cần dọn: dọn tay trên máy chủ 4 mục ở trên (sao lưu `studytask.db` trước).
-5. Chạy lại nhanh T1–T7 trên mã mới (cùng cách thử ở trên) và ghi ngày thử lại vào bảng.
+### 4.1. Dọn bài nộp thử của lần thử 01/12
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `sv2610019` bấm "Hủy nộp" bài "Tiểu luận cuối học phần"; tải lại trang | **Đạt.** Vẫn "chưa nộp", tiến độ 15/22 về 14/22. `GET /api/doc/userData/<uid>` không còn `homeworkSubs["500007"]` (còn 14 khóa) |
+| Mở `/uploads/submissions/82e134bf0f6f4956_thu-T1-viec8-tuan8.pdf` | **Đạt.** 404 |
+| `gvtoan05`, Quản lý lớp học → Theo dõi hoạt động → Giải tích 1 → Bài tập | **Đạt.** Không còn dòng "Bùi Anh Cường" và không có "Tải bài"; mục "Tiểu luận cuối học phần" hiện 70/102 đã nộp |
+
+Lỗi "Hủy nộp" không còn tái hiện: bài nộp không quay lại sau khi tải lại trang.
+
+### 4.2. Thử lại T1–T7 trên mã mới
+
+Bài thử: "Tiểu luận cuối học phần" (id 500007), tệp `thu-T1-lan2-viec4-tuan9.pdf` (193 byte).
+
+| # | Kết quả |
+|---|---|
+| T1 | **Đạt.** Nộp xong, tiến độ 14/22 lên 15/22, tải lại vẫn còn. Mở liên kết bằng chính `sv2610019`: 200, `application/pdf`, `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff` |
+| T2 | **Đạt.** `curl` không cookie (thay cho cửa sổ ẩn danh) tới `/uploads/submissions/…` và `/api/files/submissions/…`: 401 "Chưa đăng nhập." |
+| T3 | **Đạt.** `sv2610004` mở liên kết ở cả hai đường: 403 "Bạn không có quyền xem bài nộp này." Tên tệp không tồn tại: 404 |
+| T4 | **Đạt.** `gvtoan05` thấy dòng "Bùi Anh Cường · 3/12/2026 · thu-T1-lan2-viec4-tuan9.pdf · Tải bài"; số bài nộp từ 70/102 lên 71/102; mở tệp: 200, `application/pdf` |
+| T5 | **Đạt.** Chọn `.exe` trong khung nộp bài: "File .exe không hợp lệ. Bài tập này chỉ nhận: .pdf, .doc, .docx, .txt, .zip, .jpg, .jpeg, .png", bài nộp cũ vẫn giữ. Gửi thẳng `POST /api/upload`: `.exe` 400 `bad-file-type`; tệp nội dung không phải PDF đặt tên `.pdf` 400 `bad-file-content`; bài nộp và tệp cũ không đổi (200) |
+| T6 | **Đạt.** Tháng 12/2026: 15 buổi học, 5 lịch thi. Tuần 30/11–06/12 (1/12: 2 buổi, 3/12: 3 buổi) và tuần 14–20/12 (15/12: 2 buổi, 17/12: 3 buổi) khớp trang Lịch học theo tuần; 5 ngày thi (21, 23, 25, 28, 29/12) khớp tab Lịch thi |
+| T7 | **Đạt.** Tháng 2/2027: 28 ô, 4 hàng, ô đầu 1/2, ô cuối 28/2, không có ô thuộc tháng 3 |
+
+### 4.3. Dọn bài nộp thử lần hai
+
+`sv2610019` bấm "Hủy nộp" bài `thu-T1-lan2-viec4-tuan9.pdf`; tải lại trang rồi đo từ máy chủ: không còn `homeworkSubs["500007"]` (14 khóa), không còn sự kiện `homework` cho bài 500007 trong `activities/<uid>` (nguồn mà giáo viên đọc), tiến độ 14/22, cả hai tệp `…thu-T1-lan2-viec4-tuan9.pdf` và `…thu-T1-viec8-tuan8.pdf` trả 404. T5 không tạo tệp nên không cần dọn. Không còn dữ liệu thử của việc này trên web thật.
+
+**Chưa kiểm:** sau lần dọn thứ hai, tôi không đăng nhập lại `gvtoan05` để xem trang Quản lý lớp học. Số bài nộp trong trang này đọc từ cùng `activities` đã kiểm (0 sự kiện). Lần dọn thứ nhất đã kiểm trực tiếp trên trang giáo viên (mục 4.1).
 
 [PR9]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/9
 [PR26]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/26
 [PR39]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/39
 [PR63]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/63
 [PR88]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/88
+[PR119]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/119
