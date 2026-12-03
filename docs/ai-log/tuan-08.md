@@ -156,4 +156,6 @@ Các chỗ đã sửa hoặc bổ sung so với bản nháp của từng ngườ
 | Trương Thanh Vui | Cập nhật file Studytask | `0aa6550b` | Opus 5.5 | 22/11 15:52 – 26/11 11:04 |
 | Trương Thanh Vui | Bảng phân công công việc nhóm | `df51de15` | Sonnet 5.5 | 26/11 14:13 – 27/11 |
 | Trương Thanh Vui | Nâng cấp Ghi chú nhanh và Kế hoạch ôn thi | `8e249f9e` | Sonnet 5.5 | 27/11 07:39 – 08:46 |
-| Trần Đức Tùng | Không ghi mã phiên | | Opus 5.5 | 23/11 – 27/11 |
+| Trần Đức Tùng | Việc 3, việc 7 | `e1091cea` | Opus 5.5 | 23/11 10:31 – 24/11 14:24 |
+| Trần Đức Tùng | Việc 7 (tiếp: bước 8, thử giao diện) | `6147a2c5` | Opus 5.5 | 23/11 19:14 – 27/11 08:34 |
+| Trần Đức Tùng | Việc 10 (sơ đồ, ghi chú D05) | `679a446d` | Opus 5.5 | 26/11 10:17 – 27/11 18:14 |
