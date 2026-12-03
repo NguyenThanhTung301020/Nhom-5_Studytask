@@ -830,8 +830,9 @@ export default function Subjects({ subjects, setSubjects, deadlines, homeworks, 
             totalMaterials > 0 && h('small', { className: 'text-muted' }, h('i', { className: 'bi bi-file-earmark-text me-1' }), `${totalMaterials} tài liệu`)
           )
         ),
-        // G4: ở khổ hẹp các ô lọc, ô tìm và nút Thêm xuống dòng thay vì đẩy trang rộng ra (gây cuộn ngang)
-        h('div', { className: 'd-flex flex-wrap gap-2' },
+        // G4: ở khổ hẹp các ô lọc, ô tìm và nút Thêm xuống dòng thay vì đẩy trang rộng ra (gây cuộn ngang).
+        // minWidth 0: khối này là phần tử flex, mặc định không co nhỏ hơn ô chọn dài nhất nên maxWidth 100% của ô chọn vô hiệu
+        h('div', { className: 'd-flex flex-wrap gap-2', style: { minWidth: 0, maxWidth: '100%' } },
           khoaOpts.length > 1 && h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%' }, value: fKhoa, onChange: (e) => setFKhoa(e.target.value), 'aria-label': 'Lọc theo khóa' },
             h('option', { value: '' }, 'Tất cả khóa'),
             khoaOpts.map((k) => h('option', { key: k, value: k }, `Khóa ${k}`))

@@ -195,7 +195,8 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
 
   return h('div', null,
     h('div', { className: 'd-flex justify-content-between align-items-center flex-wrap gap-2 mb-3' },
-      h('div', { className: 'd-flex align-items-center gap-2 flex-wrap' },
+      // G4: minWidth 0 để khối co theo màn hình, khi đó maxWidth 100% của ô chọn học phần (tên dài) mới có tác dụng
+      h('div', { className: 'd-flex align-items-center gap-2 flex-wrap', style: { minWidth: 0, maxWidth: '100%' } },
         h('div', { className: 'btn-group btn-group-sm' },
           [['class', 'people', 'Nhập theo lớp'], ['student', 'person', 'Từng sinh viên']].map(([k, ic, l]) =>
             h('button', { key: k, className: `btn ${mode === k ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setMode(k) }, h('i', { className: `bi bi-${ic} me-1` }), l))),
