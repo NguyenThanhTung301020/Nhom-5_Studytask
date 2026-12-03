@@ -30,13 +30,6 @@ export default function SettingsDrawer({ settings, onChange, onClose }) {
           h('div', { className: 'd-flex gap-2 mb-4' },
             h('button', { className: `settings-mode-btn ${settings.fontSize === 'normal' ? 'active' : ''}`, onClick: () => onChange({ ...settings, fontSize: 'normal' }) }, h('i', { className: 'bi bi-type me-2' }), 'Thường'),
             h('button', { className: `settings-mode-btn ${settings.fontSize === 'large' ? 'active' : ''}`, onClick: () => onChange({ ...settings, fontSize: 'large' }) }, h('i', { className: 'bi bi-type-bold me-2' }), 'Lớn')
-          ),
-          h('div', { className: 'border-top pt-3 mt-2' },
-            h('p', { className: 'settings-section-label' }, 'Lưu trữ dữ liệu'),
-            h('div', { className: 'settings-storage-info mb-3' }, h('i', { className: 'bi bi-database me-2' }), 'Lưu cục bộ – localStorage'),
-            h('div', { className: 'settings-storage-info', style: { backgroundColor: 'rgba(78,115,223,.08)', color: 'var(--primary)' } },
-              h('i', { className: 'bi bi-cloud me-2' }), 'Nâng cấp: kết nối Supabase'
-            )
           )
         ),
         h('div', { className: 'settings-drawer-footer' },

@@ -136,14 +136,6 @@ function Avatar({ name, role }) {
     style: { background: `linear-gradient(135deg, ${color}dd, ${color}88)` } }, initials)
 }
 
-// ─── Sync badge ──────────────────────────────────────────────────
-function SyncBadge({ uid }) {
-  if (!uid) return h('span', { className: 'badge bg-secondary-subtle text-secondary small' },
-    h('i', { className: 'bi bi-hdd me-1' }), 'Lưu cục bộ')
-  return h('span', { className: 'badge small', style: { backgroundColor: 'rgba(255,160,0,.15)', color: '#f6a623' } },
-    h('i', { className: 'bi bi-hdd-network me-1' }), 'Máy chủ')
-}
-
 // ─── Card thống kê sidebar ───────────────────────────────────────
 function StatsPanel({ role, subjects, deadlines, homeworks, transcript }) {
   const totalDl  = deadlines.length
@@ -296,9 +288,6 @@ export default function Profile({ profile, setProfile, onSave, subjects, deadlin
               h('i', { className: `bi bi-${roleInfo.icon} me-1` }), roleInfo.label)
           ),
 
-          h('div', { className: 'mt-3 border-top pt-3' },
-            h(SyncBadge, { uid: user?.uid })
-          )
         ),
 
         h(StatsPanel, { role, subjects, deadlines, homeworks, transcript }),

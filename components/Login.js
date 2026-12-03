@@ -99,15 +99,6 @@ export default function Login({ onLogin }) {
             h('img', { className: 'app-logo mx-auto mb-3 d-block', src: 'logo.png', alt: 'Logo StudyTask', width: 96, height: 96 }),
             h('h2', { className: 'fw-bold mb-1', style: { color: 'var(--primary)' } }, 'StudyTask'),
             h('p', { className: 'text-muted mb-0' }, 'Hệ thống quản lý học tập sinh viên'),
-            h('div', { className: 'mt-2' },
-              usingFirebase
-                ? h('span', { className: 'badge', style: { backgroundColor: 'rgba(255,160,0,.15)', color: '#f6a623', fontSize: '0.7rem' } },
-                    h('i', { className: 'bi bi-fire me-1' }), 'Kết nối máy chủ'
-                  )
-                : h('span', { className: 'badge bg-secondary-subtle text-secondary', style: { fontSize: '0.7rem' } },
-                    h('i', { className: 'bi bi-hdd me-1' }), 'Chế độ cục bộ'
-                  )
-            )
           ),
 
           // ── 3 Role tiles (demo) ──
@@ -146,10 +137,7 @@ export default function Login({ onLogin }) {
                 onChange: (e) => { setUsername(e.target.value); setError(''); setSelected(null) } })
             ),
             h('div', { className: 'mb-3' },
-              h('div', { className: 'd-flex justify-content-between align-items-center' },
-                h('label', { className: 'form-label fw-semibold mb-1' }, 'Mật khẩu'),
-                h('button', { type: 'button', className: 'btn btn-link btn-sm p-0 text-decoration-none', onClick: () => { setForgotOpen(o => !o); setForgotEmail(username); setForgotMsg(null) } }, 'Quên mật khẩu?')
-              ),
+              h('label', { className: 'form-label fw-semibold mb-1' }, 'Mật khẩu'),
               h('div', { className: 'input-group' },
                 h('input', { type: showPass ? 'text' : 'password', className: 'form-control form-control-lg', placeholder: 'Nhập mật khẩu', value: password, required: true,
                   onChange: (e) => { setPassword(e.target.value); setError('') } }),
@@ -159,9 +147,20 @@ export default function Login({ onLogin }) {
               )
             ),
 
-            // ── Panel quên mật khẩu ──
             resetDone && h('div', { className: 'alert alert-success py-2 small' }, h('i', { className: 'bi bi-check-circle me-1' }), 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.'),
-            forgotOpen && h('div', { className: 'p-3 mb-3 rounded-3', style: { background: 'rgba(78,115,223,.06)', border: '1px solid rgba(78,115,223,.2)' } },
+            error && h('div', { className: 'alert alert-danger py-2 small d-flex align-items-center gap-2' },
+              h('i', { className: 'bi bi-exclamation-circle-fill flex-shrink-0' }), error
+            ),
+            h('button', { type: 'submit', className: 'btn btn-primary btn-lg w-100 mt-1', disabled: loading },
+              loading
+                ? h(window.React.Fragment, null, h('span', { className: 'spinner-border spinner-border-sm me-2' }), 'Đang đăng nhập…')
+                : h(window.React.Fragment, null, h('i', { className: 'bi bi-box-arrow-in-right me-2' }), 'Đăng nhập')
+            ),
+            // Quên mật khẩu đặt sau nút đăng nhập để thứ tự Tab là: tài khoản, mật khẩu, nút xem mật khẩu, đăng nhập, quên mật khẩu
+            h('div', { className: 'text-center mt-3' },
+              h('button', { type: 'button', className: 'btn btn-link btn-sm p-0 text-decoration-none', 'aria-expanded': forgotOpen, onClick: () => { setForgotOpen(o => !o); setForgotEmail(username); setForgotMsg(null) } }, 'Quên mật khẩu?')),
+            // ── Panel quên mật khẩu ──
+            forgotOpen && h('div', { className: 'p-3 mt-3 rounded-3', style: { background: 'rgba(78,115,223,.06)', border: '1px solid rgba(78,115,223,.2)' } },
               h('div', { className: 'fw-semibold small mb-2' }, h('i', { className: 'bi bi-shield-lock me-1' }), 'Đặt lại mật khẩu qua email cá nhân'),
               h('input', { type: 'text', className: 'form-control form-control-sm mb-2', placeholder: 'Tên đăng nhập hoặc email cá nhân đã liên kết', autoCapitalize: 'none', value: forgotEmail, disabled: forgotStep === 2, onChange: e => setForgotEmail(e.target.value) }),
               forgotStep === 2 && h(window.React.Fragment, null,
@@ -175,19 +174,7 @@ export default function Login({ onLogin }) {
               forgotMsg && h('div', { className: `small mt-2 text-${forgotMsg.type === 'ok' ? 'success' : 'danger'}` },
                 h('i', { className: `bi bi-${forgotMsg.type === 'ok' ? 'check-circle' : 'exclamation-circle'} me-1` }), forgotMsg.text),
               h('div', { className: 'form-text' }, 'Chỉ dùng được khi bạn đã liên kết email cá nhân trong Hồ sơ. Nếu chưa, hãy nhờ quản trị viên đặt lại mật khẩu.')
-            ),
-            error && h('div', { className: 'alert alert-danger py-2 small d-flex align-items-center gap-2' },
-              h('i', { className: 'bi bi-exclamation-circle-fill flex-shrink-0' }), error
-            ),
-            h('button', { type: 'submit', className: 'btn btn-primary btn-lg w-100 mt-1', disabled: loading },
-              loading
-                ? h(window.React.Fragment, null, h('span', { className: 'spinner-border spinner-border-sm me-2' }), 'Đang đăng nhập…')
-                : h(window.React.Fragment, null, h('i', { className: 'bi bi-box-arrow-in-right me-2' }), 'Đăng nhập')
             )
-          ),
-
-          h('div', { className: 'text-center mt-4 pt-3 border-top' },
-            h('small', { className: 'text-muted' }, 'StudyTask v3.0 – Phân quyền 3 vai trò')
           )
         )
       )
