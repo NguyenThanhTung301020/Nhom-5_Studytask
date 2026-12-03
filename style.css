@@ -38,14 +38,8 @@ body {
   width: 100%; max-width: 420px;
   border-radius: 20px !important; border: none !important;
 }
-.app-logo {
-  width: 72px; height: 72px;
-  background: linear-gradient(135deg, var(--primary), #224abe);
-  border-radius: 20px;
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 2rem; color: #fff;
-  box-shadow: 0 8px 24px rgba(78,115,223,.4);
-}
+.app-logo { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.18)); }
+.navbar-logo { width: 34px; height: 34px; object-fit: contain; vertical-align: middle; }
 .demo-info {
   border-radius: 10px;
   border: 1px dashed rgba(13,110,253,.4) !important;
