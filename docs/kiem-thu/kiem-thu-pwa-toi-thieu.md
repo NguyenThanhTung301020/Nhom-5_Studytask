@@ -106,7 +106,13 @@ Khi làm phần này, service worker vẫn **không** cần lưu đệm: chỉ t
 
 ## 6. Thử trên điện thoại thật
 
-**Tình trạng (03/12/2026): chờ triển khai.** Sau khi gộp PR, người có quyền máy chủ chạy:
+**Tình trạng (tối 03/12/2026): chờ đồng bộ máy chủ, phần thử trên điện thoại làm sau.**
+- Kiểm tra lúc này: web thật vẫn chạy `/assets/index-k62D2FeE.js` (bản PR #124), trang chưa có `<link rel="manifest">`, `sw.js` trả 404.
+- Đã thử mở trên Android: bảng Tùy chỉnh chưa có mục "Ứng dụng trên điện thoại", đúng với bản cũ.
+- Người thực hiện không có quyền vào máy chủ, nên các hạng mục kiểm tra trực tiếp trên web thật và điện thoại sẽ làm **sau khi PR được gộp và máy chủ được đồng bộ** với `master`.
+- Thử trước lúc đó không có ý nghĩa: mục "Ứng dụng trên điện thoại" chưa có. Lệnh "Thêm vào màn hình chính" trong menu Chrome lúc này chỉ tạo lối tắt mở trang web, không phải ứng dụng.
+
+Sau khi gộp PR, người có quyền máy chủ chạy:
 
 ```bash
 git pull origin master && sudo bash deploy/deploy.sh
@@ -144,6 +150,19 @@ Từ máy tính, kiểm tra web thật đã có PWA chưa. Lệnh phải in ra `
 ### 6.3. Bảng kết quả
 
 Ảnh đặt tên `pwa-dt-<máy>-<bước>.jpg`, bỏ vào `docs/kiem-thu/anh/pwa/`.
+
+Kết quả cần đạt không bắt buộc thử cả hai dòng máy. Nếu chỉ có một máy, **ưu tiên Android**: một máy thử được cả cài đặt lẫn thông báo. Máy nào không thử thì ghi rõ "chưa thử" và lý do vào dòng tương ứng.
+
+Trước khi thử, đóng hẳn tab StudyTask cũ trên điện thoại rồi mở tab mới. Mở bảng Tùy chỉnh: phải thấy mục **"ỨNG DỤNG TRÊN ĐIỆN THOẠI"** dưới "Cỡ chữ". Không thấy thì máy chủ chưa cập nhật, quay lại lệnh kiểm tra ở trên.
+
+Lỗi thường gặp:
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Không thấy nút cài, menu ⋮ cũng không có "Cài đặt ứng dụng" | Chạy lại lệnh kiểm tra ở trên; nếu vẫn không được, ghi chú và chụp màn hình menu |
+| Đã cho phép nhưng không có thông báo | Android: Cài đặt › Ứng dụng › Chrome › Thông báo phải bật. Cả hai máy: tắt Không làm phiền / Tập trung. Trong ứng dụng, kiểm tra công tắc "Nhắc deadline…" đang bật |
+| Lần mở thứ hai không nhắc nữa | Đúng thiết kế, mỗi mốc chỉ nhắc một lần. Muốn thử lại thì giáo viên sửa hạn deadline |
+| Không có hộp thoại hỏi quyền | Có thể đã từ chối trước đó. Android: biểu tượng ổ khóa › Quyền › Thông báo. iPhone: Cài đặt › Thông báo › StudyTask |
 
 | Máy (tên, trình duyệt, phiên bản hệ điều hành) | Kiểm tra | Kết quả | Ảnh | Ghi chú |
 |---|---|---|---|---|
