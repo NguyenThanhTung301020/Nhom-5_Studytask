@@ -59,6 +59,57 @@ grep -qi '^x-content-type-options: nosniff' /tmp/hdr && echo "PASS bài nộp tr
 check "giáo viên mở bài nộp" 200 "$(get x t)"
 code=$(curl -s -o /tmp/resp -w "%{http_code}" -b /tmp/ck_s "$B/api/files/submissions/..%2F..%2Fstudytask.db"); check "đường dẫn thoát thư mục (../) bị từ chối" 404 "$code"
 code=$(curl -s -o /tmp/resp -w "%{http_code}" -b /tmp/ck_t "$B/api/files/submissions/0000000000000000_khong_co.pdf"); check "tên hợp lệ nhưng không có tệp" 404 "$code"
+
+# ── hủy nộp và cập nhật bài nộp (lỗi thử tay T1–T7 ngày 01/12: hủy nộp xong tải lại trang thì bài nộp quay lại) ──
+# req NGƯỜI PHƯƠNG_THỨC ĐƯỜNG_DẪN [JSON] → in mã HTTP, thân trả về ở /tmp/resp
+req() { curl -s -o /tmp/resp -w "%{http_code}" -b /tmp/ck_$1 -X $2 ${4:+-H 'Content-Type: application/json' -d "$4"} "$B/api$3"; }
+SV1=$(curl -s -b /tmp/ck_s "$B/api/auth/me" | python3 -c 'import sys,json; print(json.load(sys.stdin)["user"]["uid"])')
+# json_of BIỂU_THỨC: chạy biểu thức Python trên d = JSON trong /tmp/resp
+json_of() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)" < /tmp/resp; }
+subs_has() { req s GET "/doc/userData/$SV1" >/dev/null; json_of "'$1' in ((d.get('data') or {}).get('homeworkSubs') or {})"; }
+hw_events() { req s GET "/doc/activities/$SV1" >/dev/null; json_of "sum(1 for e in (d.get('data') or {}).get('events') or [] if e.get('type')=='homework' and str(e.get('refId'))=='$1')"; }
+files_left() { ls "$STUDYTASK_DATA/uploads/submissions" 2>/dev/null | wc -l | tr -d ' '; }
+# Giao diện nộp bài = tải tệp lên + ghi homeworkSubs (merge) + thêm sự kiện homework vào nhật ký
+submit() {   # submit MÃ_BÀI URL
+  req s PUT "/doc/userData/$SV1" "{\"data\":{\"homeworkSubs\":{\"$1\":{\"status\":\"completed\",\"url\":\"$2\",\"fileName\":\"bai.pdf\",\"note\":\"\",\"at\":\"2026-12-01\"}}},\"merge\":true}" >/dev/null
+  req s POST "/doc/activities/$SV1/append" "{\"field\":\"events\",\"value\":{\"type\":\"homework\",\"at\":\"2026-12-01\",\"subjectId\":1,\"refId\":$1,\"refTitle\":\"BT $1\",\"url\":\"$2\",\"fileName\":\"bai.pdf\",\"note\":\"\"},\"set\":{\"uid\":\"$SV1\",\"name\":\"SV Test\",\"username\":\"sv01\"}}"
+}
+check "SV ghi nộp bài 7 (homeworkSubs + nhật ký)" 200 "$(submit 7 "$URL")"
+check "sau khi nộp, userData có khóa homeworkSubs[7]" True "$(subs_has 7)"
+check "sau khi nộp, nhật ký có sự kiện homework của bài 7" 1 "$(hw_events 7)"
+# Cập nhật bài nộp bằng tệp mới: chỉ dọn tệp KHÁC của chính sinh viên cho bài này, giữ tệp đang nộp
+URL2=$(curl -s -b /tmp/ck_s -X POST --data-binary @/tmp/ok.pdf "$B/api/upload?filename=moi.pdf&hw=7" | python3 -c 'import sys,json; print(json.load(sys.stdin)["url"])')
+check "dọn tệp cũ với keep sai (không phải tệp của mình) bị từ chối" 400 "$(req s POST /homework/7/submission/prune '{"keep":"/uploads/submissions/0000000000000000_khong_co.pdf"}')"
+check "keep sai thì không xóa tệp nào (còn 3 tệp: bai, rieng, moi)" 3 "$(files_left)"
+check "SV môn khác dọn tệp bài 7" 403 "$(req o POST /homework/7/submission/prune "{\"keep\":\"$URL2\"}")"
+check "SV cập nhật bài nộp → dọn tệp cũ" 200 "$(req s POST /homework/7/submission/prune "{\"keep\":\"$URL2\"}")"
+check "dọn xong chỉ còn tệp vừa nộp" 1 "$(files_left)"
+check "tệp cũ sau khi cập nhật: chủ bài mở" 404 "$(get x s)"
+check "tệp cũ sau khi cập nhật: giáo viên mở" 404 "$(get x t)"
+API_URL="$B/api/files/submissions/${URL2##*/}"
+check "tệp mới sau khi cập nhật: chủ bài mở" 200 "$(get x s)"
+check "SV cập nhật bài 7 sang tệp mới" 200 "$(submit 7 "$URL2")"
+# Hủy nộp: chỉ sinh viên, chỉ dữ liệu của chính mình
+check "SV khác (môn khác) hủy nộp bài 7" 403 "$(req o DELETE /homework/7/submission)"
+check "giáo viên gọi hủy nộp" 403 "$(req t DELETE /homework/7/submission)"
+check "chưa đăng nhập gọi hủy nộp" 401 "$(curl -s -o /tmp/resp -w "%{http_code}" -X DELETE "$B/api/homework/7/submission")"
+check "sau khi người khác thử hủy, bài nộp vẫn còn" True "$(subs_has 7)"
+check "sau khi người khác thử hủy, tệp vẫn mở được" 200 "$(get x s)"
+check "SV hủy nộp bài 7" 200 "$(req s DELETE /homework/7/submission)"
+check "hủy nộp báo đã xóa khóa, 2 sự kiện, 1 tệp" "True 2 1" "$(json_of "d['removed']['homeworkSubs'], d['removed']['events'], d['removed']['files']")"
+check "GET userData sau khi hủy không còn khóa 7" False "$(subs_has 7)"
+check "nhật ký không còn sự kiện homework của bài 7 (Bảng điểm, Báo cáo lớp)" 0 "$(hw_events 7)"
+check "liên kết bài nộp cũ: chủ bài mở" 404 "$(get x s)"
+check "liên kết bài nộp cũ: giáo viên mở" 404 "$(get x t)"
+check "tệp bài nộp đã bị xóa khỏi đĩa" 0 "$(files_left)"
+# Giao diện vẫn lưu homeworkSubs bằng merge sau khi hủy: không được làm bài nộp quay lại
+check "lưu merge homeworkSubs còn lại sau khi hủy" 200 "$(req s PUT "/doc/userData/$SV1" '{"data":{"homeworkSubs":{}},"merge":true}')"
+check "sau lần lưu merge, khóa 7 vẫn không quay lại" False "$(subs_has 7)"
+check "hủy lần nữa (không còn gì) vẫn trả 200" 200 "$(req s DELETE /homework/7/submission)"
+# Bỏ đánh dấu hoàn thành ở bài không nộp tệp (bài 8)
+check "SV đánh dấu hoàn thành bài 8" 200 "$(req s PUT "/doc/userData/$SV1" '{"data":{"homeworkSubs":{"8":{"status":"completed","url":"","fileName":"","note":"","at":"2026-12-01"}}},"merge":true}')"
+check "SV bỏ đánh dấu bài 8" 200 "$(req s DELETE /homework/8/submission)"
+check "GET userData sau khi bỏ đánh dấu không còn khóa 8" False "$(subs_has 8)"
 kill $PID; rm -rf /tmp/hdr $STUDYTASK_DATA /tmp/ck_* /tmp/ok.pdf /tmp/fake.pdf /tmp/a.txt /tmp/a.exe /tmp/resp
 [ $fail = 0 ] && echo "KẾT QUẢ: ĐẠT" || echo "KẾT QUẢ: CÓ LỖI"
 exit $fail

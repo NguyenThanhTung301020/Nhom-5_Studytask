@@ -44,6 +44,7 @@ Không cần khởi động lại dịch vụ. Lỗi gửi được ghi dòng `M
 | Dữ liệu | `GET /api/doc/{collection}`, `GET/PUT/DELETE /api/doc/{collection}/{id}`, `POST /api/doc/{collection}/{id}/append` |
 | Quản trị | `POST /api/admin/users`, `POST /api/admin/users/{uid}/password`, `DELETE /api/admin/users/{uid}` |
 | File | `POST /api/upload?filename=` (giáo viên/admin), `POST /api/upload?filename=&hw=` (sinh viên nộp bài) |
+| Bài nộp | `DELETE /api/homework/{id}/submission` (sinh viên hủy nộp / bỏ đánh dấu: xóa `homeworkSubs[id]`, sự kiện `homework` trong `activities`, tệp và dòng `submission_files` của chính mình); `POST /api/homework/{id}/submission/prune` `{keep}` (cập nhật bài nộp: xóa các tệp bài nộp khác của chính mình cho bài này, giữ tệp `keep`) |
 | Hỗ trợ | `GET /api/chat/status`, `/threads`, `/messages`; `POST /api/chat/messages`, `/read`; `GET /api/events` (Server-Sent Events) |
 
 Phân quyền theo vai trò nằm trong hàm `can()`, chuyển từ `firestore.rules`.

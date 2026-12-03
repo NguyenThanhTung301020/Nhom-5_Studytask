@@ -1540,6 +1540,67 @@ def drop_avatar_file(url):
             pass
 
 
+# ── Bài nộp của sinh viên: hủy nộp và dọn tệp cũ (lỗi thử tay T1–T7 ngày 01/12) ──
+# Trước đây "Hủy nộp" chỉ ghi lại userData bằng merge, mà deep_merge không xóa khóa con, nên tải lại trang bài nộp quay lại;
+# tệp, dòng submission_files và sự kiện `homework` trong activities (trình duyệt không xóa được) cũng nằm lại.
+def submission_rows(uid, hw_id):
+    return [r[0] for r in db().execute('SELECT stored FROM submission_files WHERE uid=? AND hw=?', (uid, hw_id)).fetchall()]
+
+
+def remove_submission_files(stored_names):
+    """Xóa tệp bài nộp trên đĩa (gọi SAU khi đã xóa dòng submission_files). Tên lạ bị bỏ qua để không thoát thư mục."""
+    for stored in stored_names:
+        if SUBMISSION_NAME.fullmatch(stored):
+            try:
+                os.remove(os.path.join(UPLOAD_DIR, 'submissions', stored))
+            except OSError:
+                pass
+
+
+def homework_for_student(u, hw_id):
+    """Kiểm tra quyền trước khi hủy / dọn bài nộp hw_id (chuỗi). Chỉ sinh viên, và chỉ trên dữ liệu của chính mình.
+    Bài còn trong sharedData mà sinh viên không học môn đó → 403, giống /api/upload. Bài đã bị xóa thì vẫn cho dọn dữ liệu của mình."""
+    if role_of(u) != 'student':
+        raise ApiError(403, 'permission-denied', 'Chỉ sinh viên hủy hoặc cập nhật bài nộp của chính mình.')
+    if not hw_id or len(hw_id) > ACTIVITY_REF_MAX:
+        raise ApiError(404, 'not-found', 'Không tìm thấy bài tập.')
+    hw = next((h for h in (doc_get('sharedData', 'global') or {}).get('homeworks') or []
+               if isinstance(h, dict) and str(h.get('id')) == hw_id), None)
+    prof = doc_get('user', u['uid']) or {}
+    if hw and prof.get('subjectIds') is not None and hw.get('subjectId') not in prof['subjectIds']:
+        raise ApiError(403, 'permission-denied', 'Bạn không học môn này.')
+    return hw
+
+
+def cancel_submission(uid, hw_id):
+    """Hủy nộp / bỏ đánh dấu hoàn thành bài hw_id của sinh viên uid: bỏ homeworkSubs[hw_id], bỏ các sự kiện `homework`
+    cùng refId trong activities (Bảng điểm, Báo cáo lớp và nút "Tải bài" của giáo viên đọc ở đây), xóa dòng submission_files
+    và tệp bài nộp. Xóa khóa trực tiếp ở máy chủ thay vì đổi deep_merge cho mọi tài liệu. Gọi lại khi không còn gì vẫn trả 200."""
+    db().execute('BEGIN')
+    try:
+        ud = doc_get('userData', uid)
+        subs = ud.get('homeworkSubs') if isinstance(ud, dict) else None
+        had = isinstance(subs, dict) and hw_id in subs
+        if had:
+            doc_put('userData', uid, {**ud, 'homeworkSubs': {k: v for k, v in subs.items() if k != hw_id}})
+        act = doc_get('activities', uid)
+        evs = act.get('events') if isinstance(act, dict) else None
+        events = 0
+        if isinstance(evs, list):
+            keep = [e for e in evs if not (isinstance(e, dict) and e.get('type') == 'homework' and str(e.get('refId')) == hw_id)]
+            events = len(evs) - len(keep)
+            if events:
+                doc_put('activities', uid, {**act, 'events': keep})
+        files = submission_rows(uid, hw_id)
+        db().execute('DELETE FROM submission_files WHERE uid=? AND hw=?', (uid, hw_id))
+        db().execute('COMMIT')
+    except Exception:
+        db().execute('ROLLBACK')
+        raise
+    remove_submission_files(files)
+    return {'homeworkSubs': had, 'events': events, 'files': len(files)}
+
+
 # ── Kho đề (quizBank): nơi lưu riêng các bộ câu hỏi kèm đáp án để dùng lại cho đề mới ──
 # Chỉ Admin và giáo viên; giáo viên thấy mục của chính mình và của các môn mình dạy. Sinh viên không có quyền.
 BANK_MAX_QUESTIONS, BANK_MAX_ITEMS_PER_USER = 500, 200
@@ -2429,6 +2490,34 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
+        # ── sinh viên hủy nộp / bỏ đánh dấu hoàn thành: DELETE /api/homework/<id>/submission ──
+        if len(p) == 3 and p[0] == 'homework' and p[2] == 'submission' and method == 'DELETE':
+            u = self.need_user()
+            homework_for_student(u, p[1])
+            return self.send(200, {'ok': True, 'removed': cancel_submission(u['uid'], p[1])})
+
+        # ── sinh viên "Cập nhật bài nộp" bằng tệp mới: POST /api/homework/<id>/submission/prune {keep: url tệp đang nộp}.
+        #    Xóa các tệp bài nộp KHÁC của chính sinh viên cho bài này (bản cũ, tệp đã chọn nhưng không nộp). Không xóa ngay lúc
+        #    tải lên, vì sinh viên có thể chọn tệp rồi đóng khung mà không bấm cập nhật: khi đó bài nộp cũ vẫn phải mở được. ──
+        if len(p) == 4 and p[0] == 'homework' and p[2:] == ['submission', 'prune'] and method == 'POST':
+            u = self.need_user()
+            homework_for_student(u, p[1])
+            keep = str(self.json_body().get('keep') or '').rsplit('/', 1)[-1]
+            files = submission_rows(u['uid'], p[1])
+            if keep not in files:      # không đoán tệp nào đang nộp: thiếu hoặc sai `keep` thì không xóa gì
+                raise ApiError(400, 'bad-keep', 'Không tìm thấy tệp bài nộp cần giữ.')
+            gone = [s for s in files if s != keep]
+            db().execute('BEGIN')
+            try:
+                for s in gone:
+                    db().execute('DELETE FROM submission_files WHERE stored=?', (s,))
+                db().execute('COMMIT')
+            except Exception:
+                db().execute('ROLLBACK')
+                raise
+            remove_submission_files(gone)
+            return self.send(200, {'ok': True, 'removed': len(gone)})
+
         # ── tải bài nộp về: chỉ người nộp và nhân viên (nginx chuyển /uploads/submissions/* về đây); minh chứng xét tốt nghiệp: chỉ người nộp, Đào tạo, Admin ──
         if len(p) == 3 and p[:1] == ['files'] and p[1] in ('submissions', 'graduation') and method == 'GET':
             u = self.need_user()
@@ -2437,7 +2526,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404, 'not-found', 'Không tìm thấy.')
             owner = db().execute('SELECT uid FROM submission_files WHERE stored=?', (stored,)).fetchone()
             who = ('admin', 'training') if p[1] == 'graduation' else STAFF
-            if role_of(u) not in who and not (owner and owner[0] == u['uid']):
+            if owner is None and role_of(u) not in who:     # bài đã hủy nộp hoặc đã thay bằng tệp mới: liên kết cũ là 404, không phải 403
+                raise ApiError(404, 'not-found', 'Không tìm thấy.')
+            if role_of(u) not in who and owner[0] != u['uid']:
                 raise ApiError(403, 'permission-denied', 'Bạn không có quyền xem bài nộp này.')
             path = os.path.join(UPLOAD_DIR, p[1], stored)
             if not os.path.isfile(path):
