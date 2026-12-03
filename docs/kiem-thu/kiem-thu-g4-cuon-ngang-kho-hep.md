@@ -67,7 +67,7 @@ Hai số "trước khi sửa" ở 320 và 375 px đo khi dữ liệu mới có m
 
 | # | Nội dung | Tình trạng (03/12/2026) |
 |---|---|---|
-| 1 | Thử bằng giả lập khổ màn hình trên trình duyệt máy tính, chưa thử trên điện thoại thật. Sau khi gộp và triển khai, mở trang Môn học trên một điện thoại thật để xác nhận | Chờ thử: PR #124 đã gộp nhưng **chưa triển khai** lên web thật (03/12). Cách thử và bảng ghi kết quả ở [mục 7](#7-thử-trên-điện-thoại-thật) |
+| 1 | Thử bằng giả lập khổ màn hình trên trình duyệt máy tính, chưa thử trên điện thoại thật. Sau khi gộp và triển khai, mở trang Môn học trên một điện thoại thật để xác nhận | **Đã thử** trên Android và iPhone (03/12, 18 ảnh). 7 trên 9 mục đạt. Chương trình ĐT và Quản trị › Bảng điểm còn tràn, nhưng ảnh chụp khi máy còn chạy mã cũ, trước bản sửa PR #124. **Còn chụp lại 2 trang này** ([mục 7](#7-thử-trên-điện-thoại-thật), 7.6) |
 | 2 | Chỉ rà các trang của vai trò Phòng Đào tạo với dữ liệu mẫu ít. Các trang chỉ sinh viên, giáo viên hoặc Admin thấy (Trắc nghiệm, Học phí, Quản trị...) chưa rà ở khổ hẹp | **Đã rà** cả 5 vai trò, tìm thấy và sửa 3 chỗ tràn ([mục 6](#6-rà-tiếp-các-vai-trò-còn-lại-0312)) |
 | 3 | Thay đổi chỉ ở giao diện (`pages/`, `components/`, `style.css`): cần chép giao diện lên máy chủ khi triển khai, không đổi `studytask_api.py` | Giữ nguyên, áp dụng cả cho PR sửa ở mục 6 |
 
@@ -135,7 +135,7 @@ Không trạng thái nào còn cuộn ngang cả trang. `npm run test:logic`: 26
 
 ## 7. Thử trên điện thoại thật
 
-**Tình trạng (03/12/2026): chờ triển khai.** PR #124 (sửa G4-4, G4-5, G4-6) đã gộp vào `master`, nhưng web thật chưa chạy bản này: bản đang chạy (`/assets/index-BqiCPZh8.js`) không có chỗ sửa nào. Người thực hiện việc 12 không có quyền vào máy chủ, nên phần thử trên điện thoại sẽ làm sau khi người có quyền đồng bộ máy chủ với `master`. Thử trước lúc đó chỉ thấy lại 3 lỗi cũ.
+**Tình trạng (tối 03/12/2026): đã thử trên 2 máy, còn chụp lại 2 trang.** PR #124 (sửa G4-4, G4-5, G4-6) đã gộp vào `master`. Buổi chiều, web thật vẫn chạy bản cũ (`/assets/index-BqiCPZh8.js`, không có chỗ sửa nào). Người thực hiện việc 12 không có quyền vào máy chủ, nên phải chờ người có quyền đồng bộ. Đến tối, web thật đã chạy bản có sửa (`index-k62D2FeE.js`). Đã chụp 18 ảnh trên một máy Android và một iPhone (kết quả ở 7.5). Hai trang Admin còn tràn được chụp khi điện thoại vẫn chạy mã cũ (7.6), nên cần chụp lại hai trang này.
 
 ### 7.1. Triển khai và kiểm tra web thật đã có bản sửa
 
@@ -179,16 +179,35 @@ $h=(iwr -UseBasicParsing https://sutdytask.io.vn/).Content; $f=([regex]::Match($
 
 | Máy (tên, trình duyệt, bề rộng*) | Vai trò | Trang | Có cuộn ngang? | Ảnh | Ghi chú |
 |---|---|---|---|---|---|
-| | Sinh viên | Môn học (mở Bài tập, Tài liệu) | | | |
-| | Sinh viên | Trắc nghiệm › Làm bài | | | |
-| | Sinh viên | Học phí | | | |
-| | Giáo viên | Môn học (có ô lọc học kỳ) | | | G4-4 |
-| | Giáo viên | Quản lý lớp học › Bảng điểm & Chấm điểm | | | G4-6 |
-| | Admin | Chương trình ĐT | | | G4-5 |
-| | Admin | Quản trị (tài khoản, Bảng điểm) | | | G4-6 |
-| | Admin | Thanh trên cùng ở mọi trang | | | G4 (PR90) |
+| A: Android, Chrome, khoảng 393 px · I: iPhone (ảnh 1170×2532, dòng iPhone 12–14), Safari, 390 px | Sinh viên | Môn học (mở Bài tập) | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-sv-mon-hoc.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-sv-mon-hoc.jpg) | |
+| A, I | Sinh viên | Trắc nghiệm | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-sv-trac-nghiem.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-sv-trac-nghiem.jpg) | Tài khoản không còn đề chưa làm ("Chưa làm: 0"), nên chỉ thử trang danh sách đề. Màn hình Làm bài đã thử bằng giả lập (ảnh 13) |
+| A, I | Sinh viên | Học phí | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-sv-hoc-phi.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-sv-hoc-phi.jpg) | Bảng chi tiết nằm gọn. Số tiền dài ở cột cuối xuống hai dòng ("8.000.000" / "đ") và nút đổi giao diện nổi che một phần. Chỉ là hình thức, không cuộn ngang |
+| A, I | Giáo viên | Môn học (có ô lọc học kỳ) | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-gv-mon-hoc.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-gv-mon-hoc.jpg) | G4-4: ô lọc học kỳ, ô tìm, nút Thêm xuống dòng gọn |
+| A, I | Giáo viên | Môn học, xoay ngang | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-gv-mon-hoc-xoay-ngang.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-gv-mon-hoc-xoay-ngang.jpg) | |
+| A, I | Giáo viên | Quản lý lớp học › Bảng điểm & Chấm điểm | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-gv-bang-diem.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-gv-bang-diem.jpg) | G4-6. Tên học phần ngắn nên ô chọn vừa màn hình. Bảng điểm cuộn trong khung |
+| A, I | Admin | Chương trình ĐT | **Có (A, I), trên bản cũ** | [A](anh/g4-cuon-ngang/16-dt-android-admin-ctdt-ban-cu.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-admin-ctdt-ban-cu.jpg) | G4-5: đúng lỗi đã sửa ở PR #124 (xem 7.6). **Cần chụp lại** |
+| A, I | Admin | Quản trị › Quản lý tài khoản | Không (A, I) | [A](anh/g4-cuon-ngang/16-dt-android-admin-quan-tri.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-admin-quan-tri.jpg) | |
+| A, I | Admin | Quản trị › Bảng điểm | **Có (A, I), trên bản cũ** | [A](anh/g4-cuon-ngang/16-dt-android-admin-bang-diem-ban-cu.jpg) · [I](anh/g4-cuon-ngang/16-dt-iphone-admin-bang-diem-ban-cu.jpg) | G4-6: ô chọn học phần lòi ra mép phải, thanh trên cùng ngắn hơn trang. Đúng lỗi đã sửa ở PR #124. **Cần chụp lại** |
+| A, I | Admin | Thanh trên cùng ở mọi trang | Không, trừ hai trang trên | (trong các ảnh trên) | G4 (PR90). Thanh trên cùng chỉ ngắn hơn trang ở hai trang G4-5, G4-6 vì trang bị kéo rộng |
 
-\* Bề rộng màn hình theo CSS px, tra theo tên máy (phần lớn Android 360–412, iPhone 375–430). Nên có ít nhất một máy Android và một iPhone; máy hẹp nhất có được là quan trọng nhất.
+\* Bề rộng màn hình theo CSS px. Máy Android không ghi tên: ước tính từ ảnh, so cỡ chữ với ảnh iPhone (tỉ lệ khoảng 2,75), ra khoảng 393 px.
+
+Ảnh chụp ngày 03/12/2026 từ 19:31 đến 19:54. Dữ liệu trên web thật là dữ liệu kiểm tải sinh tự động (tài khoản `sv26…`, `gvllct01`; xem `docs/van-hanh/10-du-lieu-kiem-tai-tu-khung-dao-tao.md`), không phải người thật, nên không che tên.
+
+### 7.6. Nhận xét: hai trang còn tràn được chụp trên bản cũ
+
+Ảnh Chương trình ĐT và Quản trị › Bảng điểm có **cùng bố cục với ảnh "trước" ở mục 6**. Ô chọn CTĐT cao bất thường, và nút "CTĐT mới" nằm cùng hàng, bị cắt ở mép phải (so ảnh 07 với ảnh 10). Ở bản đã sửa, ô chọn có chiều cao bình thường và nút "CTĐT mới" xuống dòng.
+
+Kiểm tra tối 03/12 (khoảng 21:30) cho thấy web thật đang chạy `/assets/index-k62D2FeE.js`. Tệp này **trùng tên băm và dung lượng** với bản dựng `master` sau PR #124 trên máy. Bản dựng đó chính là bản đã rà ở mục 6, không còn trang nào cuộn ngang. Lệnh ở 7.1 cũng ra `2` và `1`.
+
+Như vậy, lúc chụp, điện thoại vẫn chạy mã cũ. Có hai khả năng: máy chủ được cập nhật sau khi chụp, hoặc tab đã mở từ trước khi cập nhật. Trang web chạy một lần rồi giữ mã trong bộ nhớ, nên không tự lấy bản mới khi chưa tải lại trang. Đây **không phải lỗi mới**, không cần PR sửa.
+
+Việc còn lại:
+1. Mở **tab mới** (tốt nhất là tab ẩn danh), chạy lệnh ở 7.1 để chắc chắn ra `2` và `1`.
+2. Đăng nhập Admin và chụp lại hai trang trên cả hai máy:
+   - `16-dt-android-admin-ctdt.jpg`, `16-dt-iphone-admin-ctdt.jpg`
+   - `16-dt-android-admin-bang-diem.jpg`, `16-dt-iphone-admin-bang-diem.jpg`
+3. Cập nhật hai dòng tương ứng ở 7.5. Nếu đạt, chuyển dòng 1 mục 5 thành "Đã thử". Giữ ảnh `-ban-cu` làm ảnh "trước" trên điện thoại thật.
 
 [PR56]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/56
 [PR89]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/89
