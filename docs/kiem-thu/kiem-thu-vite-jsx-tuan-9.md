@@ -2,7 +2,7 @@
 
 Người thực hiện: Trương Thanh Vui (có dùng Claude Code). Ngày: 01/12/2026. Bản cũ để so sánh: `master` tại `f2cd5ce` (chép tệp nguồn, React bản development từ unpkg). Bước này làm sau [bước 1, ESLint](kiem-thu-eslint-tuan-9.md) và gồm cả thay đổi của bước 1.
 
-**Trạng thái:** đã bật và kiểm thử trên máy cá nhân. **Chưa cài lên máy chủ**, web https://sutdytask.io.vn không đổi.
+**Trạng thái (cập nhật 03/12/2026):** [PR104] đã gộp và **đã cài lên máy chủ từ 01/12/2026** (xem mục 9). Các mục 1–8 giữ nguyên như lúc viết (01/12), phần "chưa kiểm chứng" ở mục 7 đã được cập nhật.
 
 ## 1. Thay đổi
 
@@ -87,12 +87,19 @@ Tính từ kích thước tệp trên máy. **Chưa đo lại LCP và Lighthouse
 
 ## 7. Chưa kiểm chứng
 
-- CI trên GitHub chưa chạy vì nhánh chưa đẩy. Trên máy chỉ chạy Node 26, CI dùng Node 24; chưa chạy trên Linux.
-- `npm run test:rules` (cần Java), `test_backup_library.sh` (cần `rsync`).
-- **Máy chủ:** chưa biết đã có Node 20.19+/22.12+ chưa; `deploy.sh` thật, `nginx -t` với cấu hình mới, `kiem-chung-master.sh` mục 6, `evidence-check.sh`, đoạn `scp`/`ssh` của script triển khai đều chưa chạy.
-- Điện thoại thật, Safari/iOS, Firefox.
-- Các thao tác ghi dữ liệu ngoài những ca nêu ở mục 4 (nộp bài, làm trắc nghiệm, nhập danh sách lớp trên giao diện) chưa bấm thử trên bản dựng; logic máy chủ không đổi.
-- Vite cảnh báo tệp JavaScript lớn hơn 500 kB; chưa tách theo trang.
+Cập nhật 03/12/2026:
+
+| Mục chưa kiểm chứng khi viết (01/12) | Hiện nay |
+|---|---|
+| CI trên GitHub chưa chạy; chưa chạy trên Linux, Node 24 | **Đã chạy, cả ba (`test`, `server-tests`, `PR guard`) xanh** trên [PR104]; CI chạy trên Linux, Node 24 |
+| `npm run test:rules` (cần Java), `test_backup_library.sh` (cần `rsync`) | **Đã chạy trên CI**, xanh (xem [kiểm thử ESLint](kiem-thu-eslint-tuan-9.md) mục 4) |
+| Máy chủ có Node 20.19+ hay 22.12+ chưa | **Không có Node** (`node: command not found`, kiểm 03/12). Giải pháp dùng: dựng ở máy cá nhân, cài bằng `deploy.sh --prebuilt` |
+| `deploy.sh` thật, `nginx -t` với cấu hình mới, đoạn `scp`/`ssh` của script triển khai | **Đã chạy thật** từ 01/12 (xem mục 9). Script `trien-khai-tu-may-ca-nhan.ps1` hỏng trên PowerShell 5.1 (rơi dấu ngoặc kép khi gửi qua `ssh`), nên các lần cài dùng `scp` và `ssh` tay theo cùng các bước; **chưa sửa script** |
+| `kiem-chung-master.sh` mục 6 | **Không dùng được trên máy chủ** vì cần Node để dựng lại giao diện. Thay bằng so SHA256 từng tệp của `dist/` (dựng trên máy cá nhân từ đúng commit) với tệp đang chạy; không độc lập bằng script nên chưa chứng minh được bản dựng khớp byte với bản dựng ở máy khác |
+| `evidence-check.sh` | Chưa chạy |
+| Điện thoại thật, Safari/iOS, Firefox | Chưa thử |
+| Các thao tác ghi dữ liệu trên bản dựng (nộp bài, làm trắc nghiệm, nhập danh sách lớp) | **Nộp bài đã thử trên web thật** (03/12: nộp tệp, hủy nộp, nộp sai định dạng, xem bài nộp, lịch tháng; xem [biên bản T1–T7](ra-soat-d3-muc-15-16-tuan-8.md) mục 4); làm trắc nghiệm chưa có biên bản thử sau khi chuyển Vite; nhập danh sách lớp đã thử trên web thật ngày 01/12 ([PR108], sau khi cài bản Vite) |
+| Vite cảnh báo tệp JavaScript lớn hơn 500 kB; chưa tách theo trang | Chưa tách; xem mục 9 |
 
 ## 8. Khi cài lên máy chủ
 
@@ -101,3 +108,21 @@ Tính từ kích thước tệp trên máy. **Chưa đo lại LCP và Lighthouse
 3. Nếu làm gần mốc kiểm tra T+30, chạy thử `evidence-check.sh` ngay sau khi cài.
 4. Sau khi cài: `bash deploy/kiem-chung-master.sh`, `python3 tests/server/smoke_live.py`, đăng nhập thử từng vai trò. Người đang mở web từ trước, nếu gặp trang trắng thì tải lại trang.
 5. Lùi giao diện: `sudo mv /var/www/studytask /var/www/studytask.loi && sudo mv /var/www/studytask.prev /var/www/studytask`. Lùi trọn bản: revert PR bước 2 (PR bước 1 giữ được) rồi chạy lại `deploy.sh`.
+
+## 9. Sau khi cài lên máy chủ (cập nhật 03/12/2026)
+
+**Các lần cài** (từ `~/deploy-log.txt` trên máy chủ): `c2d33fb` 01/12 03:29 UTC (lần đầu có Vite), `2f22752` 01/12 06:36, `09b2518` 02/12 03:12, `984701a` 02/12 06:39, `5064c73` 03/12 02:20, `cbb35db` 03/12 02:21 (nhánh logo), `5d1208c` 03/12 04:17. Tất cả bằng `deploy.sh --prebuilt`, bản dựng từ máy cá nhân; giao diện trước giữ ở `/var/www/studytask.prev`.
+
+**Kiểm tra bản `5d1208c`** (xem [biên bản triển khai 18](../van-hanh/18-bien-ban-trien-khai-5d1208c-03-12.md)): hash 5 tệp giao diện và API khớp bản dựng, `smoke_live.py` 18/18, 0 mã 500 sau khi cài.
+
+**Lỗi sau khi cài:** ngày 01/12 trang Hồ sơ SV-GV hiện 0/0 và Bảng điểm thiếu sinh viên. Bản cũ và bản Vite cho HTML trùng nhau trên cùng dữ liệu; nguyên nhân là bộ nhớ đệm 5 phút của danh sách tài khoản trong `app.js`, **có từ trước khi chuyển Vite**; sửa ở [PR105] (xem [sửa lỗi 06](../sua-loi/06-danh-sach-tai-khoan-trong-sau-cap-nhat.md)). Không có lỗi nào khác buộc phải lùi về bản cũ.
+
+**Dung lượng bản dựng hiện tại** (`5d1208c`): JS 709,77 kB (gzip 202,9 kB) trong 1 tệp, CSS 40,80 kB (gzip 7,84 kB), `index.html` 1,26 kB. JS lớn hơn lúc viết (628 kB) vì từ đó có thêm nhiều trang và chức năng; so với bản cũ (JS dự án 826 kB, gzip từng tệp 252 kB, cộng React development 1190 kB, gzip 263 kB) vẫn nhỏ hơn rõ rệt.
+
+**LCP và Lighthouse: vẫn chưa đo lại** (số cũ 2,9 s và 72/100). Dung lượng tải giảm nhưng chưa có số đo trong cùng điều kiện nên chưa kết luận mục tiêu "cải thiện LCP, Lighthouse" của [D3] mục 9 đã đạt.
+
+**JSX:** 5 tệp (`ConfirmModal.jsx`, `ChatNotifier.jsx`, `Sidebar.jsx`, `ToolCard.jsx`, `Library.jsx`); còn 41 tệp `components/` và `pages/` dùng `createElement`. Quyết định: chuyển dần khi sửa tới, không chuyển hàng loạt trong đợt này.
+
+[PR104]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/104
+[PR105]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/105
+[PR108]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/108

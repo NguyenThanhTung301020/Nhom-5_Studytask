@@ -37,6 +37,15 @@ Kiểm tra cổng lint có chặn lỗi thật: đưa một đoạn mã dùng bi
 
 ## 4. Chưa kiểm chứng
 
-- CI trên GitHub (`test`, `server-tests`, `PR guard`) chưa chạy vì nhánh chưa đẩy.
-- `npm run test:rules` (cần Java) và `test_backup_library.sh` (cần `rsync`).
-- Chạy trên Node 24 như CI: trên máy chỉ chạy Node 26.
+Cập nhật 03/12/2026, sau khi [PR103] đã gộp (01/12):
+
+| Mục chưa kiểm chứng khi viết (01/12) | Hiện nay |
+|---|---|
+| CI trên GitHub (`test`, `server-tests`, `PR guard`) chưa chạy vì nhánh chưa đẩy | **Đã chạy, cả ba xanh** trên [PR103] (kết quả check của GitHub) |
+| Chạy trên Node 24 như CI | **Đã chạy trên CI** (job dùng Node 24) |
+| `npm run test:rules` (cần Java) | **Đã chạy trên CI** (`npm run test:rules` nằm trong job `test`, xanh). Vẫn không chạy được trên máy Windows của người làm |
+| `test_backup_library.sh` (cần `rsync`) | **Đã chạy trên CI** (nằm trong job `server-tests`, xanh) |
+
+Còn lại: 42 cảnh báo chưa sửa (mục 3).
+
+[PR103]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/103
