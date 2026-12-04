@@ -16,7 +16,15 @@
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="logo.png" />
-  <link rel="apple-touch-icon" href="logo.png" />
+
+  <!-- PWA ([D3] mục 17): cài lên màn hình điện thoại. iPhone đọc apple-touch-icon và các thẻ apple-* -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4e73df" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="StudyTask" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 <body>
   <div id="root"></div>

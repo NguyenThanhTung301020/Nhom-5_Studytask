@@ -22,6 +22,7 @@ import Login          from './components/Login.js'
 import Navbar         from './components/Navbar.js'
 import ChatNotifier   from './components/ChatNotifier.jsx'
 import { startRealtime, stopRealtime, subscribe as subscribeChat, chatStatus, desktopNotify, beep } from './utils/chat.js'
+import { dueReminders, reminderMessage, pruneSent, showSystemNotification, CHECK_EVERY_MS } from './utils/pwa.js'
 import Sidebar        from './components/Sidebar.jsx'
 import SettingsDrawer from './components/SettingsDrawer.js'
 
@@ -636,6 +637,57 @@ function App() {
     document.title = chatUnread > 0 ? `(${chatUnread}) ${base}` : base
   }, [chatUnread])
   const closeToast = useCallback((id) => setChatToasts(ts => ts.filter(t => t.id !== id)), [])
+
+  // ── Nhắc deadline khi trang đang mở ([D3] mục 17) ──
+  // Chỉ sinh viên; cùng danh sách với chuông thông báo, nhắc deadline đến hạn hôm nay/ngày mai, mỗi mốc một lần.
+  // Có quyền thông báo thì hiện thông báo của hệ điều hành (qua service worker), chưa có thì hiện ô nổi trong trang.
+  // Không có thông báo đẩy từ máy chủ: đóng hẳn trang/ứng dụng thì không nhắc.
+  const remindData = useRef(null)
+  remindData.current = { deadlines: myDeadlines, subjects, on: settings.deadlineReminder !== false }
+  const remindCheck = useRef(() => {})
+  useEffect(() => {
+    if (!user?.uid || user.role !== 'student') { remindCheck.current = () => {}; return }
+    const storeKey = 'st_dl_remind_' + user.uid
+    let busy = false
+    const check = async () => {
+      const { deadlines: dls, subjects: subs, on } = remindData.current
+      if (!on || busy || !dataReady.current) return
+      busy = true
+      try {
+        const sent = pruneSent(load(storeKey, []), dls)
+        const items = dueReminders(dls, subs, sent, getDaysUntil)
+        let shown = false
+        if (items.length) {
+          const msg = reminderMessage(items)
+          shown = await showSystemNotification(msg.title, msg.body, { tag: 'studytask-deadline', page: 'deadlines' })
+          if (!shown && !document.hidden) {
+            setChatToasts(ts => [...ts.slice(-2), { id: 'dl-' + Date.now(), icon: 'alarm-fill', name: msg.title, text: msg.body, page: 'deadlines' }])
+            shown = true
+          }
+        }
+        save(storeKey, shown ? [...sent, ...items.map(i => i.key)] : sent)
+      } finally { busy = false }
+    }
+    remindCheck.current = check
+    const timer = setInterval(check, CHECK_EVERY_MS)
+    const onVisible = () => { if (!document.hidden) check() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); remindCheck.current = () => {} }
+  }, [user?.uid, user?.role])
+  // Kiểm lại ngay khi dữ liệu deadline tải xong/thay đổi hoặc vừa bật nhắc (đợi 2 giây cho dữ liệu ổn định)
+  useEffect(() => {
+    const id = setTimeout(() => remindCheck.current(), 2000)
+    return () => clearTimeout(id)
+  }, [myDeadlines, settings.deadlineReminder, user?.uid])
+  // Bấm vào thông báo: service worker (hoặc thông báo trên máy tính) yêu cầu mở trang Deadline
+  useEffect(() => {
+    const open = (page) => { if (page) { setPage(page); if (page === 'deadlines') setDlFilter({ _ts: Date.now() }) } }
+    const fromSw = (e) => { if (e.data?.type === 'studytask-open') open(e.data.page) }
+    const fromPage = (e) => open(e.detail?.page)
+    navigator.serviceWorker?.addEventListener('message', fromSw)
+    window.addEventListener('studytask-open', fromPage)
+    return () => { navigator.serviceWorker?.removeEventListener('message', fromSw); window.removeEventListener('studytask-open', fromPage) }
+  }, [])
   const handleAvatarChange = useCallback((url) => setUser(u => u ? { ...u, avatar: url } : u), [])
 
   if (!authChecked) {
@@ -690,8 +742,8 @@ function App() {
       h('i', { className: 'bi bi-exclamation-triangle-fill me-2' }), syncError,
       h('button', { className: 'btn-close', 'aria-label': 'Đóng', onClick: () => setSyncError(null) })),
     NAV_ITEMS.find(n => n.key === 'tools').roles.includes(user.role) && h(QuickNote, { key: ownerOf(user), owner: ownerOf(user) }),
-    h(ChatNotifier, { toasts: chatToasts, onClose: closeToast, onOpen: (t) => { closeToast(t.id); navigate('contact') } }),
-    showSettings && h(SettingsDrawer, { settings, onChange: (s) => setSettings(s), onClose: () => setShowSettings(false) }),
+    h(ChatNotifier, { toasts: chatToasts, onClose: closeToast, onOpen: (t) => { closeToast(t.id); navigate(t.page || 'contact') } }),
+    showSettings && h(SettingsDrawer, { settings, role: user.role, onChange: (s) => setSettings(s), onClose: () => setShowSettings(false) }),
     !showSettings && h('button', { className: 'fab-settings', title: 'Tùy chỉnh giao diện', onClick: () => setShowSettings(true) },
       h('i', { className: 'bi bi-palette-fill' })
     )

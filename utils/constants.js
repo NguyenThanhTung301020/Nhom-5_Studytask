@@ -122,7 +122,8 @@ export const DEFAULT_LIBRARY = [
   { id: 21, title: 'Bookboon',             url: 'https://bookboon.com',              category: 'book',     note: 'Giáo trình đại học & sách kỹ năng miễn phí' },
 ]
 
-export const DEFAULT_SETTINGS = { accentColor: '#4e73df', darkMode: false, fontSize: 'normal' }
+// deadlineReminder: nhắc deadline (hôm nay, ngày mai) khi trang đang mở, chỉ sinh viên ([D3] mục 17)
+export const DEFAULT_SETTINGS = { accentColor: '#4e73df', darkMode: false, fontSize: 'normal', deadlineReminder: true }
 
 export const QUOTES = [
   'Thành công là tổng hợp của những nỗ lực nhỏ được lặp đi lặp lại mỗi ngày.',
