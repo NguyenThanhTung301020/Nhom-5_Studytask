@@ -620,12 +620,27 @@ Hai điểm cần nêu thẳng: (1) **không sửa mã**, nên không có PR s�
 
 **Gợi ý để lần sau truy vết nhanh:** `smoke_live.py` đã tự khai `StudyTask-smoke/1.0` nên lọc được. Nếu muốn phân biệt hẳn "chưa đăng nhập" với "phiên hết hạn", cần ghi `uid` hoặc lý do từ chối vào nhật ký API (chưa làm).
 
+#### Cập nhật 8 gói chờ (việc 13 tuần 9, 05/12/2026)
+
+Trương Thanh Vui chạy `~/nang-cap-goi.sh` lúc **05/12 01:58–01:59 UTC** (08:58 giờ Việt Nam, sáng thứ Bảy). Kết quả đầy đủ: [nang-cap-8-goi-0512.txt](bang-chung/2026-12-05/nang-cap-8-goi-0512.txt). Kế hoạch ghi 6 gói, lúc nâng cấp thực tế có **8** (thêm hai gói so với kế hoạch).
+
+| Mục | Kết quả |
+|---|---|
+| Trước khi nâng cấp | 8 gói chờ; 3 dịch vụ `active`; web 200; API băm `9ddac62c88b615c7`. Bản sao lưu mới `2026-12-05_015816` thành công |
+| Gói đã nâng | `cloudflared` 2026.11.1 → 2026.12.0; `libdrm-common`, `libdrm2`, `libdrm-amdgpu1` 2.4.131 → 2.4.134; `qemu-system-common`, `qemu-system-data`, `qemu-system-x86`, `ubuntu-virt` 10.2.1 `ubuntu3.3` → `ubuntu3.4` |
+| Sau khi nâng cấp | **0 gói chờ**; 3 dịch vụ `active`; web 200, `/api/auth/me` 200 (ba lần liên tiếp); API vẫn băm `9ddac62c88b615c7` (API không đổi, không khởi động lại); 0 mã 5xx và 0 `Traceback` trong 3 phút sau; không có `reboot-required`; nhân `7.0.0-44` đúng bản mong đợi |
+| Gián đoạn | Chỉ khi khởi động lại `cloudflared`: dừng 01:59:01, đăng ký lại kết nối tunnel 01:59:02, **khoảng 1–2 giây**. Một yêu cầu đang xử lý lúc đó bị hủy (`stream canceled by remote`) |
+| Bản cũ để quay lại | `~/cloudflared-2026.11.1.bak` trên máy chủ (chưa dùng) |
+
+Điều kiện của việc 13 ("không còn gói chờ; web chạy bình thường sau khi cài") **đạt**. Còn một ghi chú: `needrestart` báo 6 dịch vụ cần khởi động lại để dùng thư viện mới nhất: `cloudflared` và `fwupd` (hai dịch vụ này không dùng `studytask`; `cloudflared` đã được khởi động lại bằng tay), và `dbus`, `getty@tty1`, `networkd-dispatcher`, `systemd-logind`, `unattended-upgrades` bị hoãn có chủ ý. Chưa khởi động lại các dịch vụ hệ thống đó (khởi động lại `dbus` và `logind` có thể ảnh hưởng phiên đăng nhập), nên chúng sẽ dùng thư viện mới sau lần khởi động lại máy kế tiếp. Chưa xác minh `fwupd` đã dùng bản mới.
+
 #### Việc còn mở sau mốc T+30
 
 - **Giám sát truy cập từ ngoài** (điều kiện của giảng viên: có sẵn ở T+30, không dời tiếp): **đã đăng ký ngày 03/12** (UptimeRobot, 5 phút/lần), nhưng **chưa có tỷ lệ uptime**. Trang trạng thái công khai đã tạo (địa chỉ ở trên). Việc còn lại: sau ít nhất 3 đến 7 ngày đọc tỷ lệ uptime và ghi vào điều kiện 4 ở 8.6. Thông báo email đã kiểm tra, gửi được.
 - Đo lại RSS của API sau vài ngày chạy liên tục để xem có tăng đều không.
 - Theo dõi chỉ số 193 (≈ 77–87 lần/giờ), đọc lại SMART theo quy ước 02 (S2) và so với bảng trên.
 - Theo dõi mã 500 thêm vài ngày để xác nhận bản sửa #106 (hiện 27 giờ không có).
+- Gói chờ: **đã nâng 8 gói ngày 05/12**, còn 0 gói chờ (xem trên). Chưa khởi động lại 5 dịch vụ hệ thống mà `needrestart` hoãn.
 - 10 lượt `GET sharedData/global` trả 403 từ 30/11: **đã điều tra ngày 05/12**, xem "Nguyên nhân các lượt 403" ngay dưới. Cả 10 lượt do script kiểm thử, không phải lỗi mã.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
