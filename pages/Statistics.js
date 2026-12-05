@@ -1,10 +1,43 @@
 // pages/Statistics.js – Thống kê
 import { HW_TYPES } from '../utils/constants.js'
 import { isOverdue } from '../utils/helpers.js'
+import { termChoices, defaultTermSel, currentTerm, termKey, inTerm } from '../utils/scope.js'
 
-const { useEffect, useRef, createElement: h } = window.React
+const { useEffect, useMemo, useRef, useState, createElement: h } = window.React
 
-export default function Statistics({ subjects, deadlines, homeworks }) {
+const TOP_ROWS = 12          // số môn hiện sẵn trong mỗi biểu đồ; còn lại bấm "Hiện tất cả"
+const ROW_PX = 30            // chiều cao mỗi hàng của biểu đồ ngang
+const shortName = (t, n = 36) => (t.length > n ? t.slice(0, n - 1) + '…' : t)
+
+// Tên môn trong biểu đồ: các lần mở của cùng một môn (khác khóa/lớp) trong cùng danh sách được thêm khóa hoặc mã để phân biệt
+function chartLabels(list) {
+  const count = {}
+  list.forEach((s) => { count[s.name] = (count[s.name] || 0) + 1 })
+  const seen = {}
+  return new Map(list.map((s) => {
+    if (count[s.name] < 2) return [s.id, shortName(s.name)]
+    const tag = s.khoa || s.code || `#${s.id}`
+    const key = s.name + '|' + tag
+    seen[key] = (seen[key] || 0) + 1
+    return [s.id, `${shortName(s.name, 28)} · ${tag}${seen[key] > 1 ? ` (${seen[key]})` : ''}`]
+  }))
+}
+
+export default function Statistics({ subjects: allSubjects, deadlines: allDeadlines, homeworks: allHomeworks }) {
+  // ── Bộ lọc: mặc định học kỳ hiện tại (không có dữ liệu thì học kỳ gần nhất có dữ liệu); môn đã kết thúc ẩn khi xem học kỳ hiện tại ──
+  const termOpts = useMemo(() => termChoices(allSubjects), [allSubjects])
+  const [termSel, setTermSel] = useState(() => defaultTermSel(allSubjects) || (termChoices(allSubjects)[0]?.key ?? ''))
+  const [hideClosed, setHideClosed] = useState(true)
+  const [showAll, setShowAll] = useState(false)
+  const isCurrent = !!termSel && termSel === termKey(currentTerm())
+  const closedCount = isCurrent ? allSubjects.filter((s) => inTerm(s, termSel) && s.trangThai === 'da-ket-thuc').length : 0
+
+  const subjects = useMemo(() => allSubjects.filter((s) => inTerm(s, termSel) && !(isCurrent && hideClosed && s.trangThai === 'da-ket-thuc')),
+    [allSubjects, termSel, isCurrent, hideClosed])
+  const subjectIds = useMemo(() => new Set(subjects.map((s) => s.id)), [subjects])
+  const deadlines = useMemo(() => allDeadlines.filter((d) => subjectIds.has(d.subjectId)), [allDeadlines, subjectIds])
+  const homeworks = useMemo(() => allHomeworks.filter((hw) => subjectIds.has(hw.subjectId)), [allHomeworks, subjectIds])
+  const labels = useMemo(() => chartLabels(subjects), [subjects])
   const doughnutRef  = useRef(null), barRef      = useRef(null)
   const hwBarRef     = useRef(null)
   const doughnutInst = useRef(null), barInst     = useRef(null)
@@ -19,6 +52,17 @@ export default function Statistics({ subjects, deadlines, homeworks }) {
   const hwDone    = homeworks.filter((hw) => hw.status === 'completed').length
   const hwRate    = hwTotal ? Math.round((hwDone / hwTotal) * 100) : 0
 
+  const dlRows = useMemo(() => subjects.map((s) => {
+    const mine = deadlines.filter((d) => d.subjectId === s.id)
+    return { s, total: mine.length, pending: mine.filter((d) => d.status === 'pending').length, progress: mine.filter((d) => d.status === 'in_progress').length, done: mine.filter((d) => d.status === 'completed').length }
+  }).filter((r) => r.total > 0).sort((a, b) => b.total - a.total), [subjects, deadlines])
+  const hwRows = useMemo(() => subjects.map((s) => {
+    const byType = {}
+    let total = 0
+    homeworks.forEach((hw) => { if (hw.subjectId === s.id) { byType[hw.type] = (byType[hw.type] || 0) + 1; total++ } })
+    return { s, total, byType }
+  }).filter((r) => r.total > 0).sort((a, b) => b.total - a.total), [subjects, homeworks])
+
   useEffect(() => {
     [doughnutInst, barInst, hwBarInst].forEach((ref) => { if (ref.current) { ref.current.destroy(); ref.current = null } })
 
@@ -32,51 +76,59 @@ export default function Statistics({ subjects, deadlines, homeworks }) {
         options: { responsive: true, cutout: '65%', plugins: { legend: { position: 'bottom' } } },
       })
     }
-    if (barRef.current && subjects.length > 0) {
-      barInst.current = new window.Chart(barRef.current, {
+    // Biểu đồ ngang: mỗi môn một hàng, chỉ môn có dữ liệu, môn nhiều nhất lên đầu; mặc định TOP_ROWS môn đầu
+    const hbar = (canvas, inst, rows, datasets) => {
+      const shown = showAll ? rows : rows.slice(0, TOP_ROWS)
+      canvas.parentElement.style.height = `${Math.max(180, shown.length * ROW_PX + 90)}px`
+      inst.current = new window.Chart(canvas, {
         type: 'bar',
-        data: {
-          labels: subjects.map((s) => s.name),
-          datasets: [
-            { label: 'Chưa làm',   backgroundColor: '#858796', data: subjects.map((s) => deadlines.filter((d) => d.subjectId===s.id&&d.status==='pending').length),     borderRadius: 4 },
-            { label: 'Đang làm',   backgroundColor: '#4e73df', data: subjects.map((s) => deadlines.filter((d) => d.subjectId===s.id&&d.status==='in_progress').length), borderRadius: 4 },
-            { label: 'Hoàn thành', backgroundColor: '#1cc88a', data: subjects.map((s) => deadlines.filter((d) => d.subjectId===s.id&&d.status==='completed').length),   borderRadius: 4 },
-          ],
+        data: { labels: shown.map((r) => labels.get(r.s.id) || r.s.name), datasets: datasets(shown) },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' }, tooltip: { callbacks: { title: (items) => { const r = shown[items[0]?.dataIndex]; return r ? `${r.s.name}${r.s.khoa ? ` · Khóa ${r.s.khoa}` : ''}${r.s.namHoc ? ` · HK${r.s.ky} ${r.s.namHoc}` : ''}` : '' } } } },
+          scales: { x: { stacked: true, beginAtZero: true, ticks: { stepSize: 1, precision: 0 } }, y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } } },
         },
-        options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } } } },
       })
     }
-    if (hwBarRef.current && homeworks.length > 0) {
-      const types = Object.entries(HW_TYPES)
-      hwBarInst.current = new window.Chart(hwBarRef.current, {
-        type: 'bar',
-        data: {
-          labels: subjects.map((s) => s.name),
-          datasets: types.map(([k, v]) => ({
-            label: v.label,
-            backgroundColor: v.color + 'cc',
-            borderColor: v.color,
-            borderWidth: 1,
-            data: subjects.map((s) => homeworks.filter((hw) => hw.subjectId === s.id && hw.type === k).length),
-            borderRadius: 4,
-          })),
-        },
-        options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { stepSize: 1 } } } },
-      })
+    if (barRef.current && dlRows.length > 0) {
+      hbar(barRef.current, barInst, dlRows, (shown) => [
+        { label: 'Chưa làm',   backgroundColor: '#858796', data: shown.map((r) => r.pending), borderRadius: 3 },
+        { label: 'Đang làm',   backgroundColor: '#4e73df', data: shown.map((r) => r.progress), borderRadius: 3 },
+        { label: 'Hoàn thành', backgroundColor: '#1cc88a', data: shown.map((r) => r.done), borderRadius: 3 },
+      ])
+    }
+    if (hwBarRef.current && hwRows.length > 0) {
+      hbar(hwBarRef.current, hwBarInst, hwRows, (shown) => Object.entries(HW_TYPES).map(([k, v]) => ({
+        label: v.label, backgroundColor: v.color + 'cc', borderColor: v.color, borderWidth: 1, borderRadius: 3, data: shown.map((r) => r.byType[k] || 0),
+      })))
     }
 
     return () => { [doughnutInst, barInst, hwBarInst].forEach((ref) => { if (ref.current) { ref.current.destroy(); ref.current = null } }) }
-  }, [subjects, deadlines, homeworks])
+  }, [subjects, deadlines, homeworks, dlRows, hwRows, labels, showAll])
 
   // Điểm trung bình quiz per subject
   const quizAvgs = subjects.map((s) => {
     const scores = homeworks.filter((hw) => hw.subjectId === s.id && hw.type === 'quiz' && hw.score != null).map((hw) => hw.score)
-    return { name: s.name, color: s.color, avg: scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : null, count: scores.length }
+    return { key: s.id, name: labels.get(s.id) || s.name, color: s.color, avg: scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : null, count: scores.length }
   }).filter((x) => x.avg)
+
+  const moreBtn = (n) => n > TOP_ROWS && h('div', { className: 'text-center mt-2' },
+    h('button', { className: 'btn btn-sm btn-outline-secondary', onClick: () => setShowAll((v) => !v) }, showAll ? `Chỉ hiện ${TOP_ROWS} môn nhiều nhất` : `Hiện tất cả ${n} môn`))
 
   return (
     h('div', { className: 'container-fluid py-4' },
       h('h4', { className: 'fw-bold mb-4' }, h('i', { className: 'bi bi-bar-chart me-2', style: { color: 'var(--primary)' } }), 'Thống kê học tập'),
+
+      // ── Bộ lọc học kỳ ──
+      h('div', { className: 'd-flex flex-wrap align-items-center gap-3 mb-4' },
+        h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%' }, value: termSel, 'aria-label': 'Lọc theo học kỳ',
+          onChange: (e) => { setTermSel(e.target.value); setShowAll(false) } },
+          termOpts.map((t) => h('option', { key: t.key, value: t.key }, t.label)),
+          h('option', { value: '' }, 'Tất cả học kỳ')),
+        isCurrent && closedCount > 0 && h('div', { className: 'form-check mb-0' },
+          h('input', { className: 'form-check-input', type: 'checkbox', id: 'st-hide-closed', checked: hideClosed, onChange: (e) => setHideClosed(e.target.checked) }),
+          h('label', { className: 'form-check-label small', htmlFor: 'st-hide-closed' }, `Ẩn môn đã kết thúc (${closedCount})`)),
+        h('span', { className: 'text-muted small' }, `${subjects.length} môn học`)),
 
       // ── Tổng quan ──
       h('div', { className: 'row g-3 mb-4' },
@@ -110,7 +162,8 @@ export default function Statistics({ subjects, deadlines, homeworks }) {
         h('div', { className: 'col-12 col-lg-7' },
           h('div', { className: 'card border-0 shadow-sm h-100' },
             h('div', { className: 'card-header bg-transparent border-0 pt-3 pb-2' }, h('h6', { className: 'fw-bold mb-0' }, h('i', { className: 'bi bi-bar-chart-line me-2', style: { color: 'var(--primary)' } }), 'Deadline theo Môn học')),
-            h('div', { className: 'card-body' }, subjects.length > 0 ? h('canvas', { ref: barRef }) : h('p', { className: 'text-muted text-center' }, 'Chưa có dữ liệu'))
+            h('div', { className: 'card-body' }, dlRows.length > 0 ? h('div', { style: { position: 'relative' } }, h('canvas', { ref: barRef })) : h('p', { className: 'text-muted text-center' }, 'Chưa có dữ liệu'),
+              moreBtn(dlRows.length))
           )
         )
       ),
@@ -118,7 +171,8 @@ export default function Statistics({ subjects, deadlines, homeworks }) {
       // ── Bài tập theo môn ──
       h('div', { className: 'card border-0 shadow-sm mb-4' },
         h('div', { className: 'card-header bg-transparent border-0 pt-3 pb-2' }, h('h6', { className: 'fw-bold mb-0' }, h('i', { className: 'bi bi-journal-text me-2', style: { color: 'var(--primary)' } }), 'Bài tập theo Môn học & Loại')),
-        h('div', { className: 'card-body' }, homeworks.length > 0 && subjects.length > 0 ? h('canvas', { ref: hwBarRef }) : h('p', { className: 'text-muted text-center py-3' }, 'Chưa có dữ liệu bài tập'))
+        h('div', { className: 'card-body' }, hwRows.length > 0 ? h('div', { style: { position: 'relative' } }, h('canvas', { ref: hwBarRef })) : h('p', { className: 'text-muted text-center py-3' }, 'Chưa có dữ liệu bài tập'),
+          moreBtn(hwRows.length))
       ),
 
       // ── Bài tập theo loại ──
@@ -153,7 +207,7 @@ export default function Statistics({ subjects, deadlines, homeworks }) {
         h('div', { className: 'card-body' },
           h('div', { className: 'row g-3' },
             quizAvgs.map((q) =>
-              h('div', { key: q.name, className: 'col-12 col-sm-6 col-md-4' },
+              h('div', { key: q.key, className: 'col-12 col-sm-6 col-md-4' },
                 h('div', { className: 'd-flex align-items-center gap-3' },
                   h('div', { className: 'subject-color-dot flex-shrink-0', style: { backgroundColor: q.color, width: 36, height: 36 } },
                     h('i', { className: 'bi bi-star-fill text-white', style: { fontSize: 14 } })
