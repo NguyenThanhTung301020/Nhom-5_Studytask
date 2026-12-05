@@ -632,7 +632,7 @@ Trương Thanh Vui chạy `~/nang-cap-goi.sh` lúc **05/12 01:58–01:59 UTC** (
 | Gián đoạn | Chỉ khi khởi động lại `cloudflared`: dừng 01:59:01, đăng ký lại kết nối tunnel 01:59:02, **khoảng 1–2 giây**. Một yêu cầu đang xử lý lúc đó bị hủy (`stream canceled by remote`) |
 | Bản cũ để quay lại | `~/cloudflared-2026.11.1.bak` trên máy chủ (chưa dùng) |
 
-Điều kiện của việc 13 ("không còn gói chờ; web chạy bình thường sau khi cài") **đạt**. Còn một ghi chú: `needrestart` báo 6 dịch vụ cần khởi động lại để dùng thư viện mới nhất: `cloudflared` và `fwupd` (hai dịch vụ này không dùng `studytask`; `cloudflared` đã được khởi động lại bằng tay), và `dbus`, `getty@tty1`, `networkd-dispatcher`, `systemd-logind`, `unattended-upgrades` bị hoãn có chủ ý. Chưa khởi động lại các dịch vụ hệ thống đó (khởi động lại `dbus` và `logind` có thể ảnh hưởng phiên đăng nhập), nên chúng sẽ dùng thư viện mới sau lần khởi động lại máy kế tiếp. Chưa xác minh `fwupd` đã dùng bản mới.
+Điều kiện của việc 13 ("không còn gói chờ; web chạy bình thường sau khi cài") **đạt**. Còn một ghi chú: `needrestart` báo 7 dịch vụ cần khởi động lại để dùng thư viện mới nhất: `cloudflared` (đã khởi động lại bằng tay), `fwupd` và `dbus`, `getty@tty1`, `networkd-dispatcher`, `systemd-logind`, `unattended-upgrades` bị hoãn có chủ ý. Chưa khởi động lại các dịch vụ hệ thống đó (khởi động lại `dbus` và `logind` có thể ảnh hưởng phiên đăng nhập), nên chúng sẽ dùng thư viện mới sau lần khởi động lại máy kế tiếp. Chưa xác minh `fwupd` đã dùng bản mới.
 
 #### Việc còn mở sau mốc T+30
 
