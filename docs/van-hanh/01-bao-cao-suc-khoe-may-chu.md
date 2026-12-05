@@ -605,13 +605,28 @@ Nhật ký lỗi ATA: "No Errors Logged". Nhật ký tự kiểm tra có 4 dòng
 
 Sau đó, ngày 03/12 khoảng 06:30–06:35 UTC (13:30–13:35 giờ Việt Nam), Trương Thanh Vui đăng ký dịch vụ **UptimeRobot** (gói miễn phí): một monitor loại HTTP(s) cho `https://sutdytask.io.vn/`, kiểm tra mỗi **5 phút**. Ảnh chụp màn hình lúc đăng ký: `Up`, "Last 24 hours" 100% (mới chạy khoảng 1 phút, **chưa phải số liệu uptime**). Email thông báo từ UptimeRobot đã đến hộp thư của Thanh Vui lúc 13:36 giờ Việt Nam cùng ngày ("sutdytask.io.vn is up", điểm kiểm tra ở **châu Âu**, tức bên ngoài mạng LAN và bên ngoài Việt Nam); thư này xác nhận gửi thông báo hoạt động, chưa phải thông báo sự cố thật. Trang trạng thái công khai (xem được không cần đăng nhập, đã mở thử lúc 13:39 giờ Việt Nam, hiện "All systems Operational"): <https://stats.uptimerobot.com/dlgxipBe6x>. Tỷ lệ truy cập thành công theo điều kiện 4 chỉ đọc được khi giám sát đã chạy ít nhất vài ngày; ghi sau khi có số liệu.
 
+#### Nguyên nhân các lượt 403 `GET sharedData/global` (việc 4 tuần 9, đọc 05/12/2026)
+
+Nguồn: nhật ký nginx `access.log*` (có `User-Agent` và `Referer`, khác nhật ký API), đọc qua SSH không dùng `sudo` ([trích](bang-chung/2026-12-05/403-sharedData-nginx.txt)). Từ 30/11 đến 05/12 có **12** lượt, không phải 10: 2 lượt xảy ra sau lúc đo T+30.
+
+| Nhóm | Số lượt | Dấu hiệu | Giải thích |
+|---|---|---|---|
+| Script kiểm thử | **10** (01/12: 3; 02/12: 3; 03/12 04:18: 4) | `User-Agent: StudyTask-smoke/1.0`, không `Referer`, không cookie | `tests/server/smoke_live.py` có ca "chưa đăng nhập không đọc được dữ liệu dùng chung" và chấp nhận 401 hoặc 403. Bốn trong số này sát các lần cài (01/12 03:29 và 06:36, 03/12 04:18); các lượt 02/12 (05:32, 07:36, 07:38) là lần chạy kiểm tra khác, chưa đối chiếu từng lần với phiên làm việc |
+| Điện thoại mất phiên | 2 (03/12 11:16:45 iPhone; 11:45:44 Android) | Có `Referer`, trình duyệt di động | Trang tải với `/api/auth/me` trả 200 nhưng **không còn phiên hợp lệ**: cùng giây, các lệnh đọc `settings`, `financeConfig`, `graduationApps`, `tuition` và ghi `userData` đều 403, `chat/status` và `events` 401. Lượt iPhone kết thúc bằng `POST /api/auth/logout` sau 5 giây. Trùng ngày thử trên điện thoại thật của việc 12 tuần 8 (tài khoản thử, đăng xuất rồi đăng nhập lại) |
+
+Cả hai nhóm đúng thiết kế: `sharedData` cho đọc khi đã đăng nhập (`can('read', 'sharedData', …)` trả `signed`), người chưa đăng nhập nhận 403. Không có lượt nào của người dùng đang đăng nhập bị từ chối, và **không liên quan phân quyền đọc theo môn** ([D3] mục 7): bản đọc theo môn chỉ lọc nội dung trả về (`project_shared`), không trả 403. Cùng cơ chế với 14 lượt 403 của một tab mất phiên ngày 09/11 (8.4b).
+
+Hai điểm cần nêu thẳng: (1) **không sửa mã**, nên không có PR sửa kèm ca kiểm thử; (2) với hai lượt điện thoại, chỉ chứng minh được là phiên không hợp lệ lúc tải trang, **chưa biết vì sao** (phiên hết hạn, hay cookie bị xóa, hay mở tab ẩn danh còn dữ liệu cục bộ). Nhật ký nginx không ghi tài khoản. Việc giao diện vẫn gửi các lệnh đọc và ghi khi `auth/me` không trả người dùng là hành vi của giao diện, ghi nhận ở đây, chưa đánh giá thành lỗi. Lượt 24/11 và 27/11 (7 lượt, trình duyệt Windows) trước 30/11 chưa xác minh.
+
+**Gợi ý để lần sau truy vết nhanh:** `smoke_live.py` đã tự khai `StudyTask-smoke/1.0` nên lọc được. Nếu muốn phân biệt hẳn "chưa đăng nhập" với "phiên hết hạn", cần ghi `uid` hoặc lý do từ chối vào nhật ký API (chưa làm).
+
 #### Việc còn mở sau mốc T+30
 
 - **Giám sát truy cập từ ngoài** (điều kiện của giảng viên: có sẵn ở T+30, không dời tiếp): **đã đăng ký ngày 03/12** (UptimeRobot, 5 phút/lần), nhưng **chưa có tỷ lệ uptime**. Trang trạng thái công khai đã tạo (địa chỉ ở trên). Việc còn lại: sau ít nhất 3 đến 7 ngày đọc tỷ lệ uptime và ghi vào điều kiện 4 ở 8.6. Thông báo email đã kiểm tra, gửi được.
 - Đo lại RSS của API sau vài ngày chạy liên tục để xem có tăng đều không.
 - Theo dõi chỉ số 193 (≈ 77–87 lần/giờ), đọc lại SMART theo quy ước 02 (S2) và so với bảng trên.
 - Theo dõi mã 500 thêm vài ngày để xác nhận bản sửa #106 (hiện 27 giờ không có).
-- Chưa điều tra 10 lượt `GET sharedData/global` trả 403 từ 30/11 (không phải do việc 4).
+- 10 lượt `GET sharedData/global` trả 403 từ 30/11: **đã điều tra ngày 05/12**, xem "Nguyên nhân các lượt 403" ngay dưới. Cả 10 lượt do script kiểm thử, không phải lỗi mã.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
