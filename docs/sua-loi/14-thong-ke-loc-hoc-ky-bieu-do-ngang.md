@@ -1,6 +1,6 @@
 # 14 – Trang Thống kê: lọc theo học kỳ, biểu đồ theo môn dạng thanh ngang
 
-Việc ngoài kế hoạch tuần 9 (05/12/2026). Nhánh `fix/thong-ke-bieu-do-bai-tap`, commit `06d8c51`.
+Việc ngoài kế hoạch tuần 10 (05/12/2026). Nhánh `fix/thong-ke-bieu-do-bai-tap`, commit `06d8c51`.
 
 ## Vấn đề
 Hai biểu đồ "Deadline theo Môn học" và "Bài tập theo Môn học & Loại" vẽ mọi môn trên một trục ngang. Hệ thống nay có rất nhiều học phần: một giáo viên dạy cùng một môn ở nhiều khóa và nhiều học kỳ, cộng với các môn đã kết thúc. Kết quả là hàng chục cột dính nhau, nhãn xoay nghiêng khó đọc, nhiều tên môn trùng nhau, phần lớn cột bằng 0.
