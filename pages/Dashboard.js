@@ -271,7 +271,7 @@ export default function Dashboard({ user, subjects, allSubjects, deadlines, home
         : h('div', { className: 'list-group list-group-flush' }, list.map(t => h(Item, { key: t.id, icon: 'journal-richtext', color: '#6f42c1', title: t.title, sub: [t.studentName, t.year].filter(Boolean).join(' · '), onClick: go('theses') })))
     }))
 
-  B.news = () => h(Panel, { title: 'Tin tức nhà trường', icon: 'newspaper', color: '#e74a3b', action: 'Xem tin', onAction: go('news') },
+  B.news = () => h(Panel, { title: 'Tin tức và Thông báo', icon: 'newspaper', color: '#e74a3b', action: 'Xem tin', onAction: go('news') },
     newsTop.length === 0 ? h(Empty, { icon: 'inbox', text: 'Chưa có tin tức nào.' })
       : h('div', { className: 'list-group list-group-flush' }, newsTop.map(n => {
           const c = NEWS_CATEGORIES[n.category] || NEWS_CATEGORIES.khac

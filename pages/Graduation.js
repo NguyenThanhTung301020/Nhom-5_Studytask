@@ -75,7 +75,7 @@ function SupportBlock({ onNavigate }) {
       h('li', null, h('strong', null, 'Học bổ sung, thiếu tín chỉ, đối chiếu điểm, chuẩn đầu ra: '), 'Phòng Đào tạo (nhắn qua trang Liên hệ, hoặc đến phòng trong giờ hành chính).'),
       h('li', null, h('strong', null, 'Học phí, công nợ: '), 'Phòng Tài chính.'),
       h('li', null, h('strong', null, 'Tài khoản, hồ sơ sai thông tin: '), 'Quản trị viên (Admin) qua trang Liên hệ.'),
-      h('li', null, 'Biểu mẫu, hướng dẫn thủ tục: xem mục Biểu mẫu và Tin tức của nhà trường.')),
+      h('li', null, 'Biểu mẫu, hướng dẫn thủ tục: xem mục Biểu mẫu và mục Tin tức và Thông báo.')),
     h('div', { className: 'd-flex flex-wrap gap-2' }, go('contact', 'chat-dots', 'Nhắn Phòng Đào tạo / Admin'), go('forms', 'file-earmark-ruled', 'Biểu mẫu'), go('tuition', 'cash-coin', 'Học phí'), go('news', 'newspaper', 'Tin tức'))))
 }
 

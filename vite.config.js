@@ -4,7 +4,9 @@ import react from '@vitejs/plugin-react'
 
 // Chạy trên máy cá nhân cùng API Python (server/studytask_api.py serve): chuyển /api tới cổng 8787.
 // changeOrigin: false để giữ header Host như nginx; nếu đổi, API từ chối với "Origin không hợp lệ".
-const server = { host: '127.0.0.1', proxy: { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false } } }
+const server = { host: '127.0.0.1', proxy: { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false },
+  // tệp đính kèm tin tức: giống location /uploads/notices/ của nginx
+  '/uploads/notices': { target: 'http://127.0.0.1:8787', changeOrigin: false, rewrite: p => p.replace('/uploads/notices', '/api/files/notices') } } }
 
 export default defineConfig({
   base: './',                 // đường dẫn tương đối, như bản chạy trước khi có bước build

@@ -36,6 +36,12 @@ SUBMIT_EXTS = UPLOAD_EXTS - {'mp4', 'mp3'}
 GRAD_EXTS = {'pdf', 'jpg', 'jpeg', 'png'}       # minh chứng xét tốt nghiệp sinh viên tải lên: file nhẹ, đúng định dạng
 MAX_GRAD_FILE = 3 * 1024 * 1024
 GRAD_FILES_MAX = 10                              # số file minh chứng tối đa mỗi sinh viên
+NOTICE_EXTS = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png'}   # công văn, minh chứng đính kèm Tin tức/Biểu mẫu
+MAX_NOTICE_FILE = 10 * 1024 * 1024
+NOTICE_FILES_MAX = 5                               # số tệp đính kèm tối đa mỗi tin
+NOTICE_SCOPES = ('school', 'training', 'finance')  # khớp SCOPES trong utils/notices.js
+UNIT_NAMES = {'training': 'Phòng Đào tạo', 'finance': 'Phòng Tài chính'}
+NOTICE_KEYS = (('news', 'author'), ('forms', 'uploadedBy'))     # (khóa trong sharedData/global, trường ghi đơn vị đăng)
 MAGIC = {'pdf': (b'%PDF',), 'docx': (b'PK',), 'xlsx': (b'PK',), 'pptx': (b'PK',), 'zip': (b'PK',), 'rar': (b'Rar!',), '7z': (b'7z\xbc\xaf',),
          'png': (b'\x89PNG',), 'jpg': (b'\xff\xd8',), 'jpeg': (b'\xff\xd8',), 'gif': (b'GIF8',), 'webp': (b'RIFF',),
          'doc': (b'\xd0\xcf\x11\xe0',), 'xls': (b'\xd0\xcf\x11\xe0',), 'ppt': (b'\xd0\xcf\x11\xe0',)}
@@ -764,6 +770,103 @@ def purge_old_data(plan, uid):
     return name, removed
 
 
+# ── Tin tức, thông báo, biểu mẫu: ai được đăng/sửa/xóa mục nào ──
+NOTICE_URL = re.compile(r'/uploads/notices/([0-9a-f]{16}_[A-Za-z0-9._-]{1,70}\.[a-z0-9]{1,5})')
+
+
+def post_scopes(user, role):
+    """Lĩnh vực người này được đăng. Giáo viên chỉ có khi Admin ghi postScopes vào hồ sơ (người dùng không tự sửa được trường này)."""
+    if role == 'admin':
+        return set(NOTICE_SCOPES)
+    if role in ('training', 'finance'):
+        return {role}
+    if role == 'teacher':
+        given = (doc_get('user', user['uid']) or {}).get('postScopes')
+        return {s for s in NOTICE_SCOPES if s in given} if isinstance(given, list) else set()
+    return set()
+
+
+def notice_scope(item):
+    return item.get('scope') if item.get('scope') in NOTICE_SCOPES else 'school'     # mục cũ chưa gắn lĩnh vực
+
+
+def _notice_file_ok(url):
+    m = NOTICE_URL.fullmatch(url) if isinstance(url, str) else None
+    return bool(m and db().execute("SELECT 1 FROM submission_files WHERE stored=? AND hw='notice'", (m.group(1),)).fetchone())
+
+
+def _notice_content_ok(item, before):
+    """Kiểm tra đường dẫn của mục vừa thêm/sửa; phần không đổi so với bản cũ giữ nguyên."""
+    att = item.get('attachments')
+    if att != before.get('attachments') and att is not None:
+        if not isinstance(att, list) or len(att) > NOTICE_FILES_MAX:
+            return False
+        if not all(isinstance(a, dict) and _notice_file_ok(a.get('url')) and isinstance(a.get('name'), str) and len(a['name']) <= 200 for a in att):
+            return False
+    url = item.get('url')
+    if url != before.get('url') and url:
+        return isinstance(url, str) and (url.startswith(('http://', 'https://')) or _notice_file_ok(url))
+    return True
+
+
+def notice_list_ok(user, role, old_list, new_list, author_key):
+    """So bản cũ và bản mới của `news`/`forms`. Giao diện ghi cả danh sách nên chỉ các mục khác đi mới bị kiểm tra:
+    mục bị bỏ hoặc bản cũ của mục bị sửa, và mục thêm mới hoặc bản mới của mục bị sửa, đều phải thuộc quyền của người ghi."""
+    if old_list == new_list:
+        return True
+    scopes = post_scopes(user, role)
+    if not scopes or not isinstance(new_list, list) or not all(isinstance(x, dict) for x in new_list):
+        return False
+    old_list = old_list if isinstance(old_list, list) else []
+    dump = lambda x: json.dumps(x, sort_keys=True, ensure_ascii=False)
+    remaining = {}
+    for x in old_list:
+        remaining.setdefault(dump(x), []).append(x)
+    changed = []
+    for x in new_list:
+        same = remaining.get(dump(x))
+        if same:
+            same.pop()
+        else:
+            changed.append(x)
+    removed = [x for group in remaining.values() for x in group if isinstance(x, dict)]
+    ids = [dump(x.get('id')) for x in new_list]
+    before_by_id = {dump(x.get('id')): x for x in removed}
+    for x in changed:
+        if ids.count(dump(x.get('id'))) > 1 or not _notice_content_ok(x, before_by_id.get(dump(x.get('id')), {})):
+            return False
+    if role == 'admin':
+        return True
+
+    def mine(x):
+        return notice_scope(x) in scopes and (role != 'teacher' or x.get('authorUid') == user['uid'])
+
+    if not all(mine(x) for x in removed + changed):
+        return False
+    label = UNIT_NAMES.get(role) or (doc_get('user', user['uid']) or {}).get('name')
+    for x in changed:
+        before = before_by_id.get(dump(x.get('id')))
+        if x.get('scope') not in scopes:
+            return False
+        if x.get('authorUid') != (before.get('authorUid') if before else user['uid']):
+            return False
+        if x.get(author_key) != label and not (before and x.get(author_key) == before.get(author_key)):
+            return False
+    return True
+
+
+def shared_write_ok(user, role, old, new):
+    """Ghi sharedData/global."""
+    if not all(notice_list_ok(user, role, old.get(k, []), new.get(k, []), who) for k, who in NOTICE_KEYS):
+        return False
+    if role == 'teacher':
+        return teacher_shared_ok(user, old, new)
+    if role == 'finance':      # Phòng Tài chính chỉ ghi được tin và biểu mẫu
+        keys = (set(old) | set(new)) - {k for k, _ in NOTICE_KEYS}
+        return all(old.get(k) == new.get(k) for k in keys)
+    return role in STAFF
+
+
 def can(op, col, id_, user, old=None, new=None):
     """Chuyển từ firestore.rules. op: read | create | update | delete."""
     signed = user is not None
@@ -800,8 +903,8 @@ def can(op, col, id_, user, old=None, new=None):
         return admin or (owner and activity_write_ok(id_, old, new))
     if col == 'sharedData':
         if op == 'read': return signed
-        if role == 'teacher' and id_ == 'global' and op in ('create', 'update'):
-            return teacher_shared_ok(user, old or {}, new or {})
+        if id_ == 'global' and op in ('create', 'update'):
+            return signed and shared_write_ok(user, role, old or {}, new or {})
         return role in STAFF
     if col in ('gradingPolicies', 'curriculum', 'theses'):
         return signed if op == 'read' else role in ('admin', 'training')
@@ -2519,13 +2622,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {'ok': True, 'removed': len(gone)})
 
         # ── tải bài nộp về: chỉ người nộp và nhân viên (nginx chuyển /uploads/submissions/* về đây); minh chứng xét tốt nghiệp: chỉ người nộp, Đào tạo, Admin ──
-        if len(p) == 3 and p[:1] == ['files'] and p[1] in ('submissions', 'graduation') and method == 'GET':
+        if len(p) == 3 and p[:1] == ['files'] and p[1] in ('submissions', 'graduation', 'notices') and method == 'GET':
             u = self.need_user()
             stored = p[2]
             if not SUBMISSION_NAME.fullmatch(stored):
                 raise ApiError(404, 'not-found', 'Không tìm thấy.')
             owner = db().execute('SELECT uid FROM submission_files WHERE stored=?', (stored,)).fetchone()
             who = ('admin', 'training') if p[1] == 'graduation' else STAFF
+            if p[1] == 'notices':      # công văn, minh chứng của tin: mọi tài khoản đã đăng nhập
+                who = (role_of(u),)
             if owner is None and role_of(u) not in who:     # bài đã hủy nộp hoặc đã thay bằng tệp mới: liên kết cũ là 404, không phải 403
                 raise ApiError(404, 'not-found', 'Không tìm thấy.')
             if role_of(u) not in who and owner[0] != u['uid']:
@@ -2556,7 +2661,14 @@ class Handler(BaseHTTPRequestHandler):
             hw_id = (q.get('hw') or [''])[0]
             sub_dir, limit = '', MAX_UPLOAD
             grad = (q.get('purpose') or [''])[0] == 'graduation'
-            if grad:       # minh chứng xét tốt nghiệp: chỉ sinh viên, file nhẹ, đúng định dạng
+            notice = (q.get('purpose') or [''])[0] == 'notice'
+            if notice:     # công văn, minh chứng, biểu mẫu: chỉ người được đăng
+                if not post_scopes(u, role):
+                    raise ApiError(403, 'permission-denied', 'Bạn không được phân công đăng tin, biểu mẫu.')
+                if ext not in NOTICE_EXTS:
+                    raise ApiError(400, 'bad-file-type', 'Tệp đính kèm chỉ nhận: ' + ', '.join('.' + x for x in sorted(NOTICE_EXTS)) + '.')
+                sub_dir, limit, hw_id = 'notices', MAX_NOTICE_FILE, 'notice'
+            elif grad:       # minh chứng xét tốt nghiệp: chỉ sinh viên, file nhẹ, đúng định dạng
                 if role != 'student':
                     raise ApiError(403, 'permission-denied', 'Chỉ sinh viên tải minh chứng xét tốt nghiệp.')
                 if ext not in GRAD_EXTS:
@@ -2586,7 +2698,7 @@ class Handler(BaseHTTPRequestHandler):
             if not data:
                 raise ApiError(400, 'empty', 'File rỗng.')
             sig = MAGIC.get(ext)
-            if (hw_id or grad) and sig and not data.startswith(sig):
+            if (hw_id or grad or notice) and sig and not data.startswith(sig):
                 raise ApiError(400, 'bad-file-content', f'Nội dung file không đúng định dạng .{ext}.')
             stem = re.sub(r'[^A-Za-z0-9._-]+', '_', name.rsplit('.', 1)[0])[:60] or 'file'
             stored = f'{secrets.token_hex(8)}_{stem}.{ext}'

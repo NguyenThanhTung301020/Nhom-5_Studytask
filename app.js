@@ -16,6 +16,7 @@ import { initFirebase, isFirebaseReady, onAuth, fbLogout,
          cancelHomeworkSubmission, pruneHomeworkFiles } from './utils/firebase.js'
 import { loadOfficialActivities } from './utils/quizScores.js'
 import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
+import { postScopes } from './utils/notices.js'
 import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
 
 import Login          from './components/Login.js'
@@ -218,6 +219,7 @@ function App() {
           role:       userDoc?.role  || 'student',
           subjectIds: userDoc?.subjectIds !== undefined ? userDoc.subjectIds : null,
           sections:   userDoc?.sections,                 // giáo viên: lớp học phần đang dạy [{ classId, subjectId }]
+          postScopes: userDoc?.postScopes,               // giáo viên được phân công đăng tin, biểu mẫu (utils/notices.js)
           classId:    userDoc?.classId,                  // sinh viên: lớp
           className:  userDoc?.className,
           avatar:     userDoc?.avatar || '',
@@ -515,20 +517,23 @@ function App() {
   // Lỗi L1 (kiểm thử PR56 trên web thật): trước đây lỗi lưu bị bỏ qua. Máy chủ từ chối (vd. 409 bớt môn còn dữ liệu
   // mà trang chưa biết) thì giao diện vẫn giữ bản bị từ chối, và mọi lần lưu khóa đó sau này cũng bị từ chối theo.
   // Nay: báo lỗi, tải lại khóa đó (và dữ liệu đang chặn) từ máy chủ, đặt lại state; echo bỏ qua lần lưu ngược của bản vừa tải.
+  const mayPost = postScopes(user).length > 0
   const sharedSetters = { subjects: setSubjects, deadlines: setDeadlines, quizzes: setQuizzes, materials: setMaterials,
     homeworks: setHomeworks, schedule: setSchedule, exams: setExams, news: setNews, forms: setForms }
   const echo = useRef(null)
   if (!echo.current) echo.current = echoGuard()
   const persistShared = useCallback((key, value) => {
     save(`st_${key}`, value)
-    if (!canWriteShared || echo.current.skip(key, value)) return
+    // tin và biểu mẫu: theo quyền đăng (Phòng Tài chính, giáo viên được phân công); các khóa khác theo vai trò
+    const allowed = key === 'news' || key === 'forms' ? mayPost : canWriteShared
+    if (!allowed || echo.current.skip(key, value)) return
     saveSharedKey(key, value).catch(async (e) => {
       console.warn(`[Server] lưu ${key}:`, e.message)
       setSyncError(await recoverFromSaveError(key, e, {
         loadShared: loadSharedData, setters: sharedSetters, echo: echo.current, store: (k, v) => save(`st_${k}`, v),
       }))
     })
-  }, [canWriteShared])   // eslint-disable-line -- sharedSetters chỉ gồm hàm set của useState, không đổi giữa các lần render
+  }, [canWriteShared, mayPost])   // eslint-disable-line -- sharedSetters chỉ gồm hàm set của useState, không đổi giữa các lần render
 
   useEffect(() => {
     if (!dataReady.current) return
@@ -726,8 +731,8 @@ function App() {
         page === 'quiz'       && h(Quiz,       { quizzes: myQuizzes, setQuizzes, submissions, setSubmissions, subjects: mySubjects, user, role: user.role, onActivity: trackActivity, exams: myExams, onNavigate: navigate }),
         page === 'schedule'   && h(Schedule,   { schedule: mySchedule, setSchedule, exams: myExams, setExams, subjects: mySubjects, subjectTeacherMap, role: user.role, user, allUsers, quizzes: myQuizzes, submissions, setSubmissions, displayYears }),
         page === 'tools'      && h(Tools,      { user, deadlines: myDeadlines, exams: myExams, subjects: mySubjects, materials: myMaterials, quizzes: myQuizzes, homeworks: myHomeworks, submissions }),
-        page === 'news'       && h(News,       { news, setNews, role: user.role }),
-        page === 'forms'      && h(Forms,      { forms, setForms, role: user.role }),
+        page === 'news'       && h(News,       { news, setNews, user }),
+        page === 'forms'      && h(Forms,      { forms, setForms, user }),
         page === 'calendar'   && h(MonthCalendar, { schedule: mySchedule, exams: myExams, subjects: mySubjects, onNavigate: navigate, role: user.role }),
         page === 'tuition'    && ['student', 'finance', 'admin'].includes(user.role) && h(Tuition, { user, allUsers, subjects }),
         page === 'grading'    && h(GradingPolicy, { user, subjects: mySubjects, quizzes: myQuizzes, homeworks }),

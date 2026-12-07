@@ -1,5 +1,6 @@
 // pages/Admin.js – Bảng quản trị (chỉ Admin)
 import { DEMO_ACCOUNTS, ROLES, PERMS } from '../utils/constants.js'
+import { SCOPES } from '../utils/notices.js'
 import { isFirebaseReady, getAllUsers, adminUpdateUser } from '../utils/firebase.js'
 import AccountManager from '../components/AccountManager.js'
 import GradeBook      from '../components/GradeBook.js'
@@ -128,6 +129,19 @@ function SubjectAssignPanel({ user, subjects, classes = [], countOf = () => 0, o
   )
 }
 
+// ── Phân công giáo viên đăng tin, thông báo, biểu mẫu ─────────────
+function PostScopePanel({ user, onSave, saving }) {
+  const given = Array.isArray(user.postScopes) ? user.postScopes : []
+  return h('div', { className: 'mt-3 p-3 rounded-3', style: { background: 'rgba(0,0,0,.02)' } },
+    h('div', { className: 'fw-semibold small mb-1', style: { color: 'var(--primary)' } }, h('i', { className: 'bi bi-megaphone me-1' }), 'Được đăng Tin tức, Thông báo, Biểu mẫu'),
+    h('div', { className: 'small text-muted mb-2' }, 'Bỏ trống: không được đăng. Giáo viên được phân công chỉ sửa, xóa bài do mình đăng.'),
+    h('div', { className: 'd-flex flex-wrap gap-3' }, Object.entries(SCOPES).map(([k, label]) =>
+      h('label', { key: k, className: 'form-check small mb-0' },
+        h('input', { type: 'checkbox', className: 'form-check-input', checked: given.includes(k), disabled: saving,
+          onChange: e => onSave(user.uid, e.target.checked ? [...given, k] : given.filter(x => x !== k)) }),
+        h('span', { className: 'form-check-label' }, label)))))
+}
+
 // ── Danh sách người dùng ─────────────────────────────────────────
 function UserList({ subjects, onUpdateSubjects }) {
   const [users,    setUsers]    = useState([])
@@ -176,6 +190,17 @@ function UserList({ subjects, onUpdateSubjects }) {
     }
     setSaving(null)
     if (onUpdateSubjects) onUpdateSubjects(targetUid, newSubjectIds)
+  }
+
+  const handleSaveScopes = async (targetUid, scopes) => {
+    setSaving(targetUid)
+    try {
+      if (isFirebaseReady()) await adminUpdateUser(targetUid, { postScopes: scopes })
+      setUsers(prev => prev.map(u => u.uid === targetUid ? { ...u, postScopes: scopes } : u))
+    } catch (e) {
+      alert('Lưu thất bại: ' + e.message)
+    }
+    setSaving(null)
   }
 
   if (loading) return h('div', { className: 'text-center py-4' },
@@ -233,6 +258,7 @@ function UserList({ subjects, onUpdateSubjects }) {
           h('i', { className: `bi bi-chevron-${isOpen ? 'up' : 'down'} text-muted flex-shrink-0` })
         ),
         isOpen && h('div', { className: 'border-top px-3 pb-3' },
+          user.role === 'teacher' && h(PostScopePanel, { user, onSave: handleSaveScopes, saving: isSaving }),
           h(SubjectAssignPanel, { user, subjects, classes: classList, countOf: (id) => (teacherCount.get(id) || 0) - ((user.subjectIds || []).includes(id) ? 1 : 0), onSave: handleSave, saving: isSaving })
         )
       )

@@ -4,14 +4,17 @@ import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 import { uploadFile } from '../utils/firebase.js'
+import { SCOPES, scopeOf, postScopes, canEditItem, authorLabel, attachmentError } from '../utils/notices.js'
 
 const { useState, createElement: h } = window.React
 const fmtDate = (d) => new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-function FormModal({ item, onSave, onClose }) {
+function FormModal({ item, user, onSave, onClose }) {
+  const isAdmin = user.role === 'admin'
+  const scopes = postScopes(user)
   const [form, setForm] = useState(item
-    ? { ...item }
-    : { title: '', category: 'donTu', description: '', url: '', uploadedBy: 'Nhà trường' })
+    ? { ...item, scope: scopeOf(item) }
+    : { title: '', category: user.role === 'finance' ? 'taiChinh' : 'donTu', description: '', url: '', uploadedBy: isAdmin ? 'Nhà trường' : authorLabel(user), scope: scopes[0], authorUid: user.uid })
   const valid = form.title.trim()
   return h('div', { className: 'modal show d-block', style: { backgroundColor: 'rgba(0,0,0,0.5)' } },
     h('div', { className: 'modal-dialog modal-dialog-centered' },
@@ -34,7 +37,12 @@ function FormModal({ item, onSave, onClose }) {
             ),
             h('div', { className: 'col-md-6' },
               h('label', { className: 'form-label fw-semibold' }, 'Đơn vị ban hành'),
-              h('input', { className: 'form-control', placeholder: 'VD: Phòng Đào tạo', value: form.uploadedBy, onChange: e => setForm({ ...form, uploadedBy: e.target.value }) })
+              h('input', { className: 'form-control', placeholder: 'VD: Phòng Đào tạo', value: form.uploadedBy, disabled: !isAdmin, onChange: e => setForm({ ...form, uploadedBy: e.target.value }) })
+            ),
+            h('div', { className: 'col-md-6' },
+              h('label', { className: 'form-label fw-semibold' }, 'Lĩnh vực'),
+              h('select', { className: 'form-select', 'aria-label': 'Lĩnh vực', value: form.scope, disabled: scopes.length < 2, onChange: e => setForm({ ...form, scope: e.target.value }) },
+                scopes.map(s => h('option', { key: s, value: s }, SCOPES[s])))
             )
           ),
           h('div', { className: 'mb-3' },
@@ -43,11 +51,13 @@ function FormModal({ item, onSave, onClose }) {
           ),
           h('div', null,
             h('label', { className: 'form-label fw-semibold' }, h('i', { className: 'bi bi-cloud-upload me-1' }), 'File biểu mẫu'),
-            h('input', { type: 'file', className: 'form-control mb-2', accept: '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip',
+            h('input', { type: 'file', className: 'form-control mb-2', accept: '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png',
               onChange: async (e) => {
                 const file = e.target.files && e.target.files[0]
                 if (!file) return
-                try { const r = await uploadFile(file); setForm(f => ({ ...f, url: r.url, fileName: r.name })) }
+                const bad = attachmentError(file)
+                if (bad) { alert(bad); return }
+                try { const r = await uploadFile(file, null, 'notice'); setForm(f => ({ ...f, url: r.url, fileName: r.name })) }
                 catch (err) { alert(err.message || 'Tải lên thất bại') }
               } }),
             h('input', { className: 'form-control', placeholder: 'Hoặc đường dẫn tới file biểu mẫu...', value: form.url, onChange: e => setForm({ ...form, url: e.target.value }) })
@@ -62,13 +72,13 @@ function FormModal({ item, onSave, onClose }) {
   )
 }
 
-export default function Forms({ forms = [], setForms, role = 'student' }) {
+export default function Forms({ forms = [], setForms, user }) {
   const [filter,  setFilter]  = useState('all')
   const [search,  setSearch]  = useState('')
   const [modal,   setModal]   = useState(null)
   const [editItem,setEditItem]= useState(null)
   const [confirm, setConfirm] = useState(null)
-  const canManage = role === 'admin' || role === 'teacher'
+  const canPost = postScopes(user).length > 0
 
   const handleSave = (form) => {
     if (modal === 'edit') setForms(prev => prev.map(f => f.id === editItem.id ? { ...f, ...form } : f))
@@ -89,12 +99,12 @@ export default function Forms({ forms = [], setForms, role = 'student' }) {
         h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-file-earmark-ruled me-2', style: { color: 'var(--primary)' } }), 'Biểu mẫu chung'),
         h('small', { className: 'text-muted' }, `${forms.length} biểu mẫu, văn bản của nhà trường`)
       ),
-      h('div', { className: 'd-flex gap-2' },
+      h('div', { className: 'd-flex flex-wrap gap-2' },
         h('div', { className: 'input-group input-group-sm', style: { width: 200 } },
           h('span', { className: 'input-group-text bg-light border-end-0 text-muted' }, h('i', { className: 'bi bi-search' })),
           h('input', { className: 'form-control border-start-0', placeholder: 'Tìm biểu mẫu...', value: search, onChange: e => setSearch(e.target.value) })
         ),
-        canManage && h('button', { className: 'btn btn-primary btn-sm', onClick: () => { setEditItem(null); setModal('add') } },
+        canPost && h('button', { className: 'btn btn-primary btn-sm', onClick: () => { setEditItem(null); setModal('add') } },
           h('i', { className: 'bi bi-plus-lg me-1' }), 'Thêm')
       )
     ),
@@ -114,7 +124,7 @@ export default function Forms({ forms = [], setForms, role = 'student' }) {
                 h('div', { className: 'card-body d-flex flex-column' },
                   h('div', { className: 'd-flex align-items-start justify-content-between gap-2 mb-2' },
                     h('div', { className: 'form-file-icon', style: { backgroundColor: cat.color + '22', color: cat.color } }, h('i', { className: `bi bi-${cat.icon}` })),
-                    canManage && h(ActionMenu, { icon: 'three-dots', btnClass: 'btn btn-sm btn-light rounded-circle border-0', items: [
+                    canEditItem(user, f) && h(ActionMenu, { icon: 'three-dots', btnClass: 'btn btn-sm btn-light rounded-circle border-0', items: [
                       { label: 'Sửa', icon: 'pencil', iconClass: 'text-primary', onClick: () => { setEditItem(f); setModal('edit') } },
                       { divider: true },
                       { label: 'Xóa', icon: 'trash', danger: true, onClick: () => setConfirm(f.id) },
@@ -134,7 +144,7 @@ export default function Forms({ forms = [], setForms, role = 'student' }) {
         ),
 
     (modal || confirm) && h(Portal, null,
-      modal && h(FormModal, { item: modal === 'edit' ? editItem : null, onSave: handleSave, onClose: () => setModal(null) }),
+      modal && h(FormModal, { item: modal === 'edit' ? editItem : null, user, onSave: handleSave, onClose: () => setModal(null) }),
       confirm && h(ConfirmModal, { message: 'Xóa biểu mẫu này?', onConfirm: () => { setForms(prev => prev.filter(f => f.id !== confirm)); setConfirm(null) }, onClose: () => setConfirm(null) })
     )
   )
