@@ -25,7 +25,7 @@ Người thực hiện: Trương Thanh Vui. Ngày: 07/12/2026. Nguồn: kế ho�
 ## Giới hạn
 
 - Giao diện mới thử ở chế độ demo (`?offline=1`), chưa thử chat, đồng hồ làm bài trắc nghiệm và dữ liệu máy chủ.
-- LCP và Lighthouse **chưa đo lại**.
+- LCP và Lighthouse đo ngày 07/12: xem [kết quả đo](../kiem-thu/kiem-thu-lighthouse-tuan-10.md); LCP di động (3,46 s) chưa tốt hơn số cũ 2,9 s.
 
 ## Kiểm tra
 
