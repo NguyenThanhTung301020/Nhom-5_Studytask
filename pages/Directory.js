@@ -32,9 +32,8 @@ export default function Directory({ allUsers = [], subjects = [], role = 'teache
   const canImport = role === 'admin' || role === 'training'   // [D3] mục 14: chỉ Admin và Phòng Đào tạo nhập; giáo viên chỉ xem
   const [importing, setImporting] = useState(false)
   // Giáo viên chỉ xem SV thuộc lớp học phần mình dạy (cùng môn nhưng lớp khác thì không); admin và phòng ban xem tất cả
-  const inScope = (u) => isAdmin || studentInScope(user, u)
 
-  const students = useMemo(() => allUsers.filter(u => u.role === 'student' && inScope(u)), [allUsers, role, user])
+  const students = useMemo(() => allUsers.filter(u => u.role === 'student' && (isAdmin || studentInScope(user, u))), [allUsers, isAdmin, user])
 
   const list = students
     .filter(u => {
