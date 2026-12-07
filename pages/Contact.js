@@ -105,7 +105,7 @@ function UserChat({ user }) {
       else if (ev.type === 'read' && ev.by === 'staff') setMsgs(p => p.map(m => (m.fromStaff ? m : { ...m, read: true })))
       else if (ev.type === 'conn' && ev.connected) pull()    // rớt mạng rồi nối lại → lấy phần còn thiếu
     })
-  }, [])
+  }, [pull, user.uid])
 
   const send = async () => {
     const t = text.trim()
@@ -171,7 +171,7 @@ function AdminInbox() {
       } else if (ev.type === 'read') refreshSoon()
       else if (ev.type === 'conn' && ev.connected) { loadThreads(); if (selRef.current) chatMessages(selRef.current, 0).then(r => setMsgs(r.messages)).catch(() => {}) }
     })
-  }, [])
+  }, [loadThreads, refreshSoon])
 
   const send = async () => {
     const t = text.trim()
