@@ -47,6 +47,7 @@ function FloatingNote({ owner }) {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- cố ý đo sau mỗi lần vẽ; chỉ setSize khi kích thước đổi nên không lặp vô hạn
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
