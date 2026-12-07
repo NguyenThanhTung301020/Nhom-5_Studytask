@@ -5,7 +5,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['node_modules/', 'dist/', 'reset-worker/', 'du-lieu-thu/', 'docs/', '.claude/'] },
+   { ignores: ['node_modules/', 'dist/', 'reset-worker/', 'du-lieu-thu/', 'docs/', '.claude/', 'playwright-report/', 'test-results/'] },
 
   js.configs.recommended,
 
@@ -43,7 +43,7 @@ export default [
 
   // Kiểm thử và script chạy bằng Node
   {
-    files: ['tests/**/*.mjs', 'scripts/**/*.mjs', '*.config.js'],
+    files:  ['tests/**/*.mjs', 'scripts/**/*.mjs', '*.config.js', '*.config.mjs'],
     languageOptions: { globals: { ...globals.node } },
   },
 ]

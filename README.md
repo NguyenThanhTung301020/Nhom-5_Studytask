@@ -93,6 +93,7 @@ npm run preview             # xem thử dist/ tại http://127.0.0.1:4173
 npm run lint                # ESLint (cấu hình: eslint.config.js); lỗi thì CI đỏ, cảnh báo thì không
 npm run test:logic          # tính điểm, học phí, chương trình đào tạo (không cần Emulator)
 npm run test:rules          # Security Rules: tự bật Firestore Emulator, chạy, rồi tắt
+npm run test:e2e            # Playwright: tự bật API tạm + vite preview, chạy 3 luồng chính trên Chromium (cần build trước)
 ```
 
 #### Kiểm thử tự động trên GitHub (CI)
@@ -105,6 +106,8 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên Git
 4. `npm run test:logic`
 5. `npm run build`
 6. `npm run test:rules` (tự bật Firestore Emulator project `demo-studytask`, không cần tài khoản Firebase hay secret)
+
+Job `e2e` chạy song song: cài Node.js 24, Python 3.12 và Chromium (`npx playwright install --with-deps chromium`), rồi `npm run build` và `npm run test:e2e`. Lần đầu chạy trên máy cần `npx playwright install chromium`.
 
 Xem kết quả: tab **Checks** của PR, hoặc tab **Actions** của repo. Dấu tích xanh là đạt. Nếu có dấu X đỏ, bấm vào bước bị lỗi để xem log, sửa trên máy, chạy lại đúng lệnh đó rồi push. CI sẽ tự chạy lại.
 
