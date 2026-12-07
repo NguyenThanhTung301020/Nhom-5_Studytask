@@ -124,6 +124,7 @@ function StudentGraduation({ user, profile, subjects, onNavigate }) {
         setCtx({ requiredCredits: Number(prog?.totalCredits) || 0, programName: prog?.name, debt: sum.status === 'unset' ? null : sum.debt })
       } catch (e) { setMsg({ type: 'danger', text: errorText(e) }) }
     })()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- nạp phiếu một lần theo uid; chạy lại sẽ ghi đè nội dung đang nhập
   }, [uid])
 
   if (app === undefined || !form) return h('div', { className: 'text-center py-5' }, h('div', { className: 'spinner-border text-primary' }))
