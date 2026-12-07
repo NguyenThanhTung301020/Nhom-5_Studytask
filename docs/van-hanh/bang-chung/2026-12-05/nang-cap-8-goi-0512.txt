@@ -1,0 +1,141 @@
+== Truoc: 2026-12-05 01:58:10 UTC
+cloudflared/unknown 2026.12.0 amd64 [upgradable from: 2026.11.1]
+libdrm-amdgpu1/resolute-updates 2.4.134-3~ubuntu0.26.04.1 amd64 [upgradable from: 2.4.131-1]
+libdrm-common/resolute-updates 2.4.134-3~ubuntu0.26.04.1 all [upgradable from: 2.4.131-1]
+libdrm2/resolute-updates 2.4.134-3~ubuntu0.26.04.1 amd64 [upgradable from: 2.4.131-1]
+qemu-system-common/resolute-updates 1:10.2.1+ds-1ubuntu3.4 amd64 [upgradable from: 1:10.2.1+ds-1ubuntu3.3]
+qemu-system-data/resolute-updates 1:10.2.1+ds-1ubuntu3.4 all [upgradable from: 1:10.2.1+ds-1ubuntu3.3]
+qemu-system-x86/resolute-updates 1:10.2.1+ds-1ubuntu3.4 amd64 [upgradable from: 1:10.2.1+ds-1ubuntu3.3]
+ubuntu-virt/resolute-updates 1:10.2.1+ds-1ubuntu3.4 amd64 [upgradable from: 1:10.2.1+ds-1ubuntu3.3]
+-- dich vu:
+active
+active
+active
+-- API truoc: 9ddac62c88b615c7; web: 200
+da giu ban cloudflared cu: ~/cloudflared-2026.11.1.bak
+Ban sao luu: /mnt/backup/studytask/2026-12-05_015816
+== Nang cap
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following packages were automatically installed and are no longer required:
+  libflashrom1 libftdi1-2 libjcat1 libjson-glib-1.0-0 libjson-glib-1.0-common
+Use 'sudo apt autoremove' to remove them.
+The following packages will be upgraded:
+  cloudflared libdrm-amdgpu1 libdrm-common libdrm2 qemu-system-common
+  qemu-system-data qemu-system-x86 ubuntu-virt
+8 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Need to get 34.9 MB of archives.
+After this operation, 78.8 kB of additional disk space will be used.
+Get:1 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 libdrm-common all 2.4.134-3~ubuntu0.26.04.1 [8,438 B]
+Get:2 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 libdrm2 amd64 2.4.134-3~ubuntu0.26.04.1 [41.0 kB]
+Get:3 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 libdrm-amdgpu1 amd64 2.4.134-3~ubuntu0.26.04.1 [23.2 kB]
+Get:4 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 ubuntu-virt amd64 1:10.2.1+ds-1ubuntu3.4 [41.2 kB]
+Get:5 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 qemu-system-data all 1:10.2.1+ds-1ubuntu3.4 [2,375 kB]
+Get:6 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 qemu-system-x86 amd64 1:10.2.1+ds-1ubuntu3.4 [11.4 MB]
+Get:7 http://vn.archive.ubuntu.com/ubuntu resolute-updates/main amd64 qemu-system-common amd64 1:10.2.1+ds-1ubuntu3.4 [1,032 kB]
+Get:8 https://pkg.cloudflare.com/cloudflared any/main amd64 cloudflared amd64 2026.12.0 [20.0 MB]
+Fetched 34.9 MB in 1s (29.3 MB/s)
+(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 140447 files and directories currently installed.)
+Preparing to unpack …/0-libdrm-common_2.4.134-3~ubuntu0.26.04.1_all.deb…
+Unpacking libdrm-common (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1)…
+Preparing to unpack …/1-libdrm2_2.4.134-3~ubuntu0.26.04.1_amd64.deb…
+Unpacking libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1)…
+Preparing to unpack …/2-cloudflared_2026.12.0_amd64.deb…
+Unpacking cloudflared (2026.12.0) over (2026.11.1)…
+Preparing to unpack …/3-libdrm-amdgpu1_2.4.134-3~ubuntu0.26.04.1_amd64.deb…
+Unpacking libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1)…
+Preparing to unpack …/4-ubuntu-virt_1%3a10.2.1+ds-1ubuntu3.4_amd64.deb…
+Unpacking ubuntu-virt (1:10.2.1+ds-1ubuntu3.4) over (1:10.2.1+ds-1ubuntu3.3)…
+Preparing to unpack …/5-qemu-system-data_1%3a10.2.1+ds-1ubuntu3.4_all.deb…
+Unpacking qemu-system-data (1:10.2.1+ds-1ubuntu3.4) over (1:10.2.1+ds-1ubuntu3.3)…
+Preparing to unpack …/6-qemu-system-x86_1%3a10.2.1+ds-1ubuntu3.4_amd64.deb…
+Unpacking qemu-system-x86 (1:10.2.1+ds-1ubuntu3.4) over (1:10.2.1+ds-1ubuntu3.3)…
+Preparing to unpack …/7-qemu-system-common_1%3a10.2.1+ds-1ubuntu3.4_amd64.deb…
+Unpacking qemu-system-common (1:10.2.1+ds-1ubuntu3.4) over (1:10.2.1+ds-1ubuntu3.3)…
+Setting up ubuntu-virt (1:10.2.1+ds-1ubuntu3.4)…
+Setting up qemu-system-common (1:10.2.1+ds-1ubuntu3.4)…
+Setting up cloudflared (2026.12.0)…
+Setting up qemu-system-data (1:10.2.1+ds-1ubuntu3.4)…
+Setting up libdrm-common (2.4.134-3~ubuntu0.26.04.1)…
+Setting up qemu-system-x86 (1:10.2.1+ds-1ubuntu3.4)…
+Setting up libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1)…
+Setting up libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1)…
+Processing triggers for man-db (2.13.1-1build1)…
+Processing triggers for libc-bin (2.43-2ubuntu2.7)…
+
+Running kernel seems to be up-to-date.
+
+The processor microcode seems to be up-to-date.
+
+Services to be restarted:
+ systemctl restart cloudflared.service
+ systemctl restart fwupd.service
+
+Service restarts being deferred:
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart getty@tty1.service
+ systemctl restart networkd-dispatcher.service
+ systemctl restart systemd-logind.service
+ systemctl restart unattended-upgrades.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+== Khoi dong lai cloudflared (mat ket noi vai giay)
+== Sau: 2026-12-05 01:59:10 UTC
+cloudflared 2026.12.0
+libdrm-amdgpu1:amd64 2.4.134-3~ubuntu0.26.04.1
+libdrm-common 2.4.134-3~ubuntu0.26.04.1
+libdrm2:amd64 2.4.134-3~ubuntu0.26.04.1
+qemu-system-common 1:10.2.1+ds-1ubuntu3.4
+qemu-system-data 1:10.2.1+ds-1ubuntu3.4
+qemu-system-x86 1:10.2.1+ds-1ubuntu3.4
+ubuntu-virt 1:10.2.1+ds-1ubuntu3.4
+cloudflared version 2026.12.0 (built 2026-12-03-14:52 UTC)
+-- con goi cho: 0
+-- dich vu:
+active
+active
+active
+-- reboot-required: ls: cannot access '/var/run/reboot-required': No such file or directory
+-- needrestart:
+NEEDRESTART-VER: 3.11
+NEEDRESTART-KCUR: 7.0.0-44-generic
+NEEDRESTART-KEXP: 7.0.0-44-generic
+NEEDRESTART-KSTA: 1
+NEEDRESTART-UCSTA: 1
+NEEDRESTART-UCCUR: 0x00fa
+NEEDRESTART-UCEXP: 0x00fa
+NEEDRESTART-SVC: dbus.service
+NEEDRESTART-SVC: fwupd.service
+NEEDRESTART-SVC: getty@tty1.service
+NEEDRESTART-SVC: networkd-dispatcher.service
+NEEDRESTART-SVC: systemd-logind.service
+NEEDRESTART-SVC: unattended-upgrades.service
+-- API sau: 9ddac62c88b615c7; web (qua Cloudflare): 200  /api/auth/me: 200
+-- tunnel (nhat ky 2 phut):
+Dec 05 01:59:08 studytask cloudflared[54979]: 2026-12-05T01:59:08Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=a0790af
+Dec 05 01:59:08 studytask cloudflared[54979]: 2026-12-05T01:59:08Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=a0790af
+Dec 05 01:59:08 studytask cloudflared[54979]: 2026-12-05T01:59:08Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=a0790
+Dec 05 01:59:08 studytask cloudflared[54979]: 2026-12-05T01:59:08Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=a0790
+Dec 05 01:59:08 studytask cloudflared[54979]: 2026-12-05T01:59:08Z INF precheck component="Cloudflare API" details="API is reachable" run_id=a0790af5-5e4e-4290-
+Dec 05 01:59:08 studytask cloudflared[54979]: 2026-12-05T01:59:08Z INF precheck complete hard_fail=false run_id=a0790af5-5e4e-4290-8ee7-3320b35ee620 suggested_p
+-- 5xx / Traceback tu luc nang cap:
+0
+XONG
+
+# journalctl -u cloudflared (01:58:50 - 01:59:10 UTC)
+Dec 05 01:59:01 studytask cloudflared[1529]: 2026-12-05T01:59:01Z ERR Request failed error="stream 2741 canceled by remote with error code 0" connIndex=1 dest=https://sut
+Dec 05 01:59:01 studytask cloudflared[1529]: 2026-12-05T01:59:01Z ERR no more connections active and exiting
+Dec 05 01:59:01 studytask cloudflared[1529]: 2026-12-05T01:59:01Z INF Tunnel server stopped
+Dec 05 01:59:01 studytask cloudflared[1529]: 2026-12-05T01:59:01Z INF Metrics server stopped
+Dec 05 01:59:01 studytask systemd[1]: Stopped cloudflared.service - Cloudflare Tunnel client.
+Dec 05 01:59:01 studytask systemd[1]: Starting cloudflared.service - Cloudflare Tunnel client...
+Dec 05 01:59:02 studytask cloudflared[54979]: 2026-12-05T01:59:02Z INF Registered tunnel connection connIndex=0  event=0  location=hkg10 protocol=quic
+Dec 05 01:59:02 studytask cloudflared[54979]: 2026-12-05T01:59:02Z INF Registered tunnel connection connIndex=1  event=0  location=hkg09 protocol=quic
+Dec 05 01:59:03 studytask cloudflared[54979]: 2026-12-05T01:59:03Z INF Registered tunnel connection connIndex=2  event=0  location=hkg09 protocol=quic
+Dec 05 01:59:04 studytask cloudflared[54979]: 2026-12-05T01:59:04Z INF Registered tunnel connection connIndex=3  event=0  location=hkg11 protocol=quic
