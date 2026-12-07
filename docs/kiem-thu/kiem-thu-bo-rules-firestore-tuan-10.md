@@ -91,3 +91,4 @@ npm run build && npm run test:e2e
 
 [PR135]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/135
 [PR137]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/137
+Minh chứng: [test_module_roles.py 37/37 đạt](anh/bo-rules-firestore/1-test-module-roles-dat.png).
