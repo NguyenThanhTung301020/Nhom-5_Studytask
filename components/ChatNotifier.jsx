@@ -7,6 +7,7 @@ function Toast({ t, onClose, onOpen }) {
   useEffect(() => {
     const id = setTimeout(() => onClose(t.id), 9000)
     return () => clearTimeout(id)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- onClose là hàm mới ở mỗi lần vẽ; thêm vào sẽ làm đồng hồ tự đóng chạy lại từ đầu
   }, [t.id])
   return (
     <div className="chat-toast" role="alert" onClick={() => onOpen(t)}>
