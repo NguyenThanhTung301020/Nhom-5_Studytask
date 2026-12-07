@@ -33,24 +33,21 @@ if ($LASTEXITCODE) { throw 'git archive thất bại.' }
 tar -xf "$stage.tar" -C $stage
 if ($LASTEXITCODE) { throw 'Giải nén gói tạm thất bại.' }
 Copy-Item -Recurse (Join-Path $repo 'dist') (Join-Path $stage 'dist')
-$tmp = Join-Path $env:TEMP "studytask-deploy-$commit.tar.gz"
-tar -czf $tmp -C $stage server deploy dist
-if ($LASTEXITCODE) { throw 'Đóng gói thất bại.' }
+# Windows PowerShell 5.1 làm rơi dấu ngoặc kép khi truyền chuỗi lệnh cho ssh, nên không gửi lệnh nhiều dòng
+# qua tham số: ghi thành tệp .sh (UTF-8 không BOM, xuống dòng LF), đóng gói cùng bản dựng rồi chỉ gọi tên tệp.
+function Write-ShellFile([string]$Name, [string]$Text) {
+  [IO.File]::WriteAllText((Join-Path $stage $Name), ($Text -replace "`r", '') + "`n", (New-Object Text.UTF8Encoding $false))
+}
 
-scp $tmp "${Server}:~/studytask-deploy.tar.gz"
-if ($LASTEXITCODE) { throw 'scp thất bại: kiểm tra mạng LAN và khóa SSH.' }
-
-$remote = @"
+$install = @'
 set -e
-rm -rf ~/studytask-deploy && mkdir ~/studytask-deploy && tar -xzf ~/studytask-deploy.tar.gz -C ~/studytask-deploy && rm ~/studytask-deploy.tar.gz
-cd ~/studytask-deploy && find server deploy -type f \( -name '*.py' -o -name '*.js' -o -name '*.sh' -o -name '*.conf' -o -name '*.html' -o -name '*.css' -o -name '*.service' -o -name '*.timer' \) -exec sed -i 's/\r$//' {} + && sudo bash deploy/deploy.sh --prebuilt
-echo "`$(date -u '+%Y-%m-%d %H:%M:%S') UTC | commit $commit | nhanh $branch | tu may ca nhan" >> ~/deploy-log.txt
-"@
-$remote = $remote -replace "`r", ''     # bash trên máy chủ không chấp nhận CRLF
-ssh -t $Server $remote
-if ($LASTEXITCODE) { throw 'Triển khai trên máy chủ thất bại, xem thông báo ở trên (nginx -t lỗi thì nginx vẫn chạy cấu hình cũ).' }
+cd ~/studytask-deploy
+find server deploy -type f \( -name '*.py' -o -name '*.js' -o -name '*.sh' -o -name '*.conf' -o -name '*.html' -o -name '*.css' -o -name '*.service' -o -name '*.timer' \) -exec sed -i 's/\r$//' {} +
+sudo bash deploy/deploy.sh --prebuilt
+echo "$(date -u '+%Y-%m-%d %H:%M:%S') UTC | commit __COMMIT__ | nhanh __BRANCH__ | tu may ca nhan" >> ~/deploy-log.txt
+'@
+Write-ShellFile 'cai-dat.sh' $install.Replace('__COMMIT__', $commit).Replace('__BRANCH__', $branch)
 
-Write-Host 'So hash tệp đang chạy với tệp vừa giải nén (so trên máy chủ, không lệch CRLF)...' -ForegroundColor Cyan
 $check = @'
 cd ~/studytask-deploy; bad=0
 cmp_one() {
@@ -77,7 +74,22 @@ echo "$(date -u '+%Y-%m-%d %H:%M:%S') UTC | commit __COMMIT__ | xac nhan sau tri
 tail -2 ~/deploy-log.txt
 exit $bad
 '@
-$check = $check.Replace('__COMMIT__', $commit) -replace "`r", ''
-ssh $Server $check
+Write-ShellFile 'kiem-tra.sh' $check.Replace('__COMMIT__', $commit)
+
+$tmp = Join-Path $env:TEMP "studytask-deploy-$commit.tar.gz"
+tar -czf $tmp -C $stage server deploy dist cai-dat.sh kiem-tra.sh
+if ($LASTEXITCODE) { throw 'Đóng gói thất bại.' }
+
+scp $tmp "${Server}:~/studytask-deploy.tar.gz"
+if ($LASTEXITCODE) { throw 'scp thất bại: kiểm tra mạng LAN và khóa SSH.' }
+
+ssh $Server 'rm -rf ~/studytask-deploy && mkdir ~/studytask-deploy && tar -xzf ~/studytask-deploy.tar.gz -C ~/studytask-deploy && rm ~/studytask-deploy.tar.gz'
+if ($LASTEXITCODE) { throw 'Giải nén trên máy chủ thất bại; chưa cài gì.' }
+
+ssh -t $Server 'bash ~/studytask-deploy/cai-dat.sh'
+if ($LASTEXITCODE) { throw 'Triển khai trên máy chủ thất bại, xem thông báo ở trên (nginx -t lỗi thì nginx vẫn chạy cấu hình cũ).' }
+
+Write-Host 'So hash tệp đang chạy với tệp vừa giải nén (so trên máy chủ, không lệch CRLF)...' -ForegroundColor Cyan
+ssh $Server 'bash ~/studytask-deploy/kiem-tra.sh'
 if ($LASTEXITCODE) { throw 'KHÔNG ĐẠT: có tệp lệch, dịch vụ không chạy hoặc API/nginx không trả lời. Xem kết quả ở trên; đừng coi là đã triển khai thành công.' }
 Write-Host 'Xong: dịch vụ chạy, API sẵn sàng và tệp trên máy chủ khớp commit đã đóng gói.' -ForegroundColor Green
