@@ -208,7 +208,7 @@ export default function Profile({ profile, setProfile, onSave, subjects, deadlin
 
   // Sync form khi profile thay đổi từ máy chủ
   // Chỉ đồng bộ lại form khi KHÔNG ở chế độ sửa (tránh xóa mất nội dung người dùng đang nhập)
-  useEffect(() => { if (!editing) setForm({ ...cfg.default, ...profile }) }, [profile, editing])
+  useEffect(() => { if (!editing) setForm({ ...cfg.default, ...profile }) }, [profile, editing, cfg.default])
 
   const handleSave = async () => {
     const err = validateProfile(form, locked)
