@@ -605,7 +605,7 @@ Nhật ký lỗi ATA: "No Errors Logged". Nhật ký tự kiểm tra có 4 dòng
 
 Sau đó, ngày 03/12 khoảng 06:30–06:35 UTC (13:30–13:35 giờ Việt Nam), Trương Thanh Vui đăng ký dịch vụ **UptimeRobot** (gói miễn phí): một monitor loại HTTP(s) cho `https://sutdytask.io.vn/`, kiểm tra mỗi **5 phút**. Ảnh chụp màn hình lúc đăng ký: `Up`, "Last 24 hours" 100% (mới chạy khoảng 1 phút, **chưa phải số liệu uptime**). Email thông báo từ UptimeRobot đã đến hộp thư của Thanh Vui lúc 13:36 giờ Việt Nam cùng ngày ("sutdytask.io.vn is up", điểm kiểm tra ở **châu Âu**, tức bên ngoài mạng LAN và bên ngoài Việt Nam); thư này xác nhận gửi thông báo hoạt động, chưa phải thông báo sự cố thật. Trang trạng thái công khai (xem được không cần đăng nhập, đã mở thử lúc 13:39 giờ Việt Nam, hiện "All systems Operational"): <https://stats.uptimerobot.com/dlgxipBe6x>. Tỷ lệ truy cập thành công theo điều kiện 4 chỉ đọc được khi giám sát đã chạy ít nhất vài ngày; ghi sau khi có số liệu.
 
-#### Nguyên nhân các lượt 403 `GET sharedData/global` (việc 4 tuần 9, đọc 05/12/2026)
+#### Nguyên nhân các lượt 403 `GET sharedData/global` (việc 4 tuần 10, đọc 05/12/2026)
 
 Nguồn: nhật ký nginx `access.log*` (có `User-Agent` và `Referer`, khác nhật ký API), đọc qua SSH không dùng `sudo` ([trích](bang-chung/2026-12-05/403-sharedData-nginx.txt)). Từ 30/11 đến 05/12 có **12** lượt, không phải 10: 2 lượt xảy ra sau lúc đo T+30.
 
@@ -620,7 +620,7 @@ Hai điểm cần nêu thẳng: (1) **không sửa mã**, nên không có PR s�
 
 **Gợi ý để lần sau truy vết nhanh:** `smoke_live.py` đã tự khai `StudyTask-smoke/1.0` nên lọc được. Nếu muốn phân biệt hẳn "chưa đăng nhập" với "phiên hết hạn", cần ghi `uid` hoặc lý do từ chối vào nhật ký API (chưa làm).
 
-#### Cập nhật 8 gói chờ (việc 13 tuần 9, 05/12/2026)
+#### Cập nhật 8 gói chờ (việc 13 tuần 10, 05/12/2026)
 
 Trương Thanh Vui chạy `~/nang-cap-goi.sh` lúc **05/12 01:58–01:59 UTC** (08:58 giờ Việt Nam, sáng thứ Bảy). Kết quả đầy đủ: [nang-cap-8-goi-0512.txt](bang-chung/2026-12-05/nang-cap-8-goi-0512.txt). Kế hoạch ghi 6 gói, lúc nâng cấp thực tế có **8** (thêm hai gói so với kế hoạch).
 
