@@ -69,9 +69,9 @@ Minh chứng: [test_module_roles.py 37/37 đạt](anh/bo-rules-firestore/1-test-
 
 | Job | Kết quả |
 |---|---|
-| `test` (lint, test:logic, build; không còn Java, Emulator) | (điền sau khi CI chạy) |
-| `server-tests` (đủ 31 tệp `tests/server/test_*`) | (điền sau khi CI chạy) |
-| `e2e` (3 ca Playwright luồng chính, [PR135]) | (điền sau khi CI chạy) |
+| `test` (lint, test:logic, build; không còn Java, Emulator) | **Đạt** trên [PR137] |
+| `server-tests` (đủ 31 tệp `tests/server/test_*`) | **Đạt** trên [PR137] |
+| `e2e` (3 ca Playwright luồng chính, [PR135]) | **Đạt** trên [PR137] |
 
 Minh chứng: [4 check của PR137 đạt](anh/bo-rules-firestore/2-ci-pr137-dat.png); [3 bước mới của job `server-tests` đạt](anh/bo-rules-firestore/3-server-tests-buoc-moi.png).
 
@@ -91,4 +91,3 @@ npm run build && npm run test:e2e
 
 [PR135]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/135
 [PR137]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/137
-Minh chứng: [test_module_roles.py 37/37 đạt](anh/bo-rules-firestore/1-test-module-roles-dat.png).
