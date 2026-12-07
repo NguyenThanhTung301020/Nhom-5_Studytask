@@ -24,12 +24,12 @@ Người thực hiện: Trương Thanh Vui. Ngày: 07/12/2026. Nguồn: kế ho�
 
 ## Giới hạn
 
-- Script mới chạy thử bằng lệnh giả thay `npm`, `scp`, `ssh`; **chưa chạy thật** với máy chủ.
 - Giao diện mới thử ở chế độ demo (`?offline=1`), chưa thử chat, đồng hồ làm bài trắc nghiệm và dữ liệu máy chủ.
-- LCP và Lighthouse **chưa đo lại**.
+- LCP và Lighthouse đo ngày 07/12: xem [kết quả đo](../kiem-thu/kiem-thu-lighthouse-tuan-10.md); LCP di động (3,46 s) chưa tốt hơn số cũ 2,9 s.
 
 ## Kiểm tra
 
 - `npm run lint`: 0 lỗi, 1 cảnh báo. `npm run test:logic`: 266/266 đạt. `npm run build` đạt.
 - Chạy thử script trên PowerShell 5.1: ba lệnh `ssh` nhận đúng nội dung; hai tệp `.sh` qua `bash -n`, không có ký tự CR.
 - Mở các trang trên thanh bên và trang Hồ sơ với vai trò Admin (không có Hồ sơ), giáo viên, sinh viên: không ghi nhận lỗi trên bảng điều khiển.
+- Chạy thật ngày 07/12 sau khi PR 133 gộp: cài `10786d4` bằng chính script, hỏi mật khẩu `sudo` và kết thúc đạt; `deploy-log.txt` trên máy chủ ghi `xac nhan sau trien khai: DAT`. Giao diện trùng mã băm với bản dựng, `smoke_live.py` đạt, CI `test` và `server-tests` đạt.
