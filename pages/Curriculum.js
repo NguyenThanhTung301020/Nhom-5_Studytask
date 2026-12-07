@@ -6,7 +6,7 @@ import { SAMPLE_CURRICULUM, SUBJECT_COLORS } from '../utils/constants.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
-const Frag = window.React.Fragment
+
 const slug = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'ctdt'
 
 function ModuleModal({ item, onSave, onClose }) {
@@ -68,6 +68,7 @@ export default function Curriculum({ subjects = [], setSubjects, schedule = [], 
       setPid(id); setProg(list.find(p => p.id === id) || null)
     } catch (e) { setMsg({ type: 'danger', text: errorText(e) }); setPrograms([]) }
   }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải một lần khi mở trang
   useEffect(() => { loadPrograms() }, [])
 
   const saveProg = async (next) => {
