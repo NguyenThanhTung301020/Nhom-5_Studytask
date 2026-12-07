@@ -82,6 +82,7 @@ function AccountModal({ item, subjects, onSave, onClose, saving }) {
   useEffect(() => {
     if (!item || !item.uid || String(item.uid).startsWith('demo-')) { setProfReady(true); return }
     adminGetProfile(item.uid).then(p => setProf(p || {})).catch(() => {}).finally(() => setProfReady(true))
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- hộp thoại được tạo mới cho mỗi tài khoản, chỉ đọc hồ sơ một lần
   }, [])
   const [form, setForm] = useState(item
     ? { username: item.username || '', password: '', name: item.name || '', role: item.role || 'student',
@@ -205,7 +206,7 @@ export default function AccountManager({ subjects = [] }) {
       else    setUsers(DEMO_ACCOUNTS.map(u => ({ ...u, uid: u.id })))
       setLoading(false)
     })()
-  }, [])
+  }, [fb])
   useEffect(() => {
     if (!fb) return
     let off = false
