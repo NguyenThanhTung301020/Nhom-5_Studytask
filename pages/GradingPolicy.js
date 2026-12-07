@@ -2,7 +2,7 @@
 //   Phòng Đào tạo / Admin: chọn loại môn, cập nhật tỉ lệ (tự động theo số bài hoặc nhập tay) → gradingPolicies/{subjectId}
 //   Giáo viên dạy môn:     quyết định cột bài tập nào tính điểm (hệ số), cột còn lại tính vào chuyên cần → gradingColumns/{subjectId}
 //   Sinh viên:             xem công thức tính điểm của các môn mình học
-import { getDocument, setDocument, listDocuments, errorText } from '../utils/store.js'
+import { setDocument, listDocuments, errorText } from '../utils/store.js'
 import { PRESETS, LIMITS, COMPONENTS, COMPONENT_LABEL, defaultPolicy, effectivePolicy, validatePolicy,
          subjectColumns, countedColumns, processFinalSplit, suggestBtWeight, isGuidedSubject } from '../utils/grading.js'
 
@@ -51,6 +51,7 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
     } catch (e) { setMsg({ type: 'danger', text: errorText(e) }); setPolicies({}) }
   }
   useEffect(() => { load() }, [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chọn môn đầu tiên khi danh sách môn tới
   useEffect(() => { if (sid == null && subjects.length) setSid(subjects[0].id) }, [subjects])
 
   const subject = subjects.find(s => s.id === sid)
@@ -64,6 +65,7 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
     const p = savedPolicy(subject.id)
     setDraft({ ...p, weights: { ...p.weights }, attendance: { ...p.attendance }, practice: { ...p.practice } })
     setColDraft(savedCounted(subject.id))
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- nạp lại bản nháp khi đổi môn hoặc dữ liệu đã lưu đổi, không ghi đè bản đang sửa ở mỗi lần vẽ
   }, [sid, policies, columnsDocs])
   useEffect(() => { setMsg(null) }, [sid])   // chỉ xóa thông báo khi đổi môn (không xóa sau khi lưu)
 
