@@ -1,5 +1,5 @@
 // pages/Admin.js – Bảng quản trị (chỉ Admin)
-import { DEMO_ACCOUNTS, ROLES, PERMS, SAMPLE_SUBJECTS } from '../utils/constants.js'
+import { DEMO_ACCOUNTS, ROLES, PERMS } from '../utils/constants.js'
 import { isFirebaseReady, getAllUsers, adminUpdateUser } from '../utils/firebase.js'
 import AccountManager from '../components/AccountManager.js'
 import GradeBook      from '../components/GradeBook.js'
@@ -307,6 +307,7 @@ export default function Admin({ subjects, deadlines, homeworks, onUpdateUserSubj
       if (!off) setLive({ users: users && users.length ? users : null, activities, at: new Date(), loading: false })
     })()
     return () => { off = true }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi mở tab hoặc bấm làm mới
   }, [activeTab, reloadKey])
 
   const stats = summarizeSystem({
