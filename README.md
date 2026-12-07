@@ -8,8 +8,8 @@ Website quản lý deadline học tập cho sinh viên. Đề tài tiểu luận
 ## Công nghệ
 
 - Front-end: React 18 (gói npm), dựng bằng Vite; JSX đã bật, đang chuyển dần (tệp `.jsx`; phần còn lại viết bằng `createElement`); ESLint. Bootstrap 5 và Chart.js nạp qua CDN
-- Back-end: API Python (`server/studytask_api.py`, chỉ thư viện chuẩn) + SQLite; nginx + Cloudflare Tunnel. Phân quyền trong hàm `can()` (chuyển từ `firestore.rules`, file này vẫn giữ làm đặc tả)
-- Công cụ dev/kiểm thử: Python 3 (`tests/server/`), Firebase Emulator Suite + `@firebase/rules-unit-testing` (kiểm thử `firestore.rules`)
+- Back-end: API Python (`server/studytask_api.py`, chỉ thư viện chuẩn) + SQLite; nginx + Cloudflare Tunnel. Phân quyền trong hàm `can()` (chuyển từ `firestore.rules` cũ; file này đã bỏ ở tuần 10)
+- Công cụ dev/kiểm thử: Python 3 (`tests/server/`), Playwright (`tests/e2e/`), `node --test` (`tests/*.test.mjs`)
 
 ## Cấu trúc thư mục
 
@@ -24,10 +24,7 @@ utils/                          firebase.js (giữ tên cũ, nay gọi API /api 
                                 curriculum.js (CTĐT), constants.js, helpers.js
 server/                         API Python thay Firebase (studytask_api.py) và hướng dẫn chạy
 deploy/                         Triển khai: deploy.sh, cấu hình nginx, dịch vụ systemd, server-report.sh
-firestore.rules                 Security Rules cũ của Firestore (giữ làm đặc tả cho hàm can() của máy chủ)
-firebase.json                   Cấu hình Emulator (chỉ dùng để kiểm thử firestore.rules)
-tests/                          Kiểm thử Security Rules (Node) và tests/server/ (kiểm thử máy chủ, Python)
-scripts/seed-emulator.mjs       Nạp tài khoản demo vào Emulator
+tests/                          Kiểm thử logic (Node), đầu cuối (tests/e2e/, Playwright) và máy chủ (tests/server/, Python)
 scripts/seed_curriculum.py      Sinh dữ liệu kiểm tải (môn, lịch, tài liệu, trắc nghiệm, GV/SV theo học kỳ) từ khung đào tạo
 scripts/loadtest_studytask.py   Kiểm tải API và báo cáo dung lượng/ghi đĩa của máy chủ
                                 (hướng dẫn: docs/van-hanh/10-du-lieu-kiem-tai-tu-khung-dao-tao.md)
@@ -38,45 +35,22 @@ docs/                           Báo cáo tuần, nhật ký AI, phân tích, th
 
 ## Chạy ứng dụng trên máy local
 
-> **Lưu ý (03/11/2026):** giao diện nay gọi API của máy chủ (`/api`), không còn nối Firebase hay Emulator. Chạy đủ hệ thống cần API Python và nginx như trong [server/README.md](server/README.md). Với `npm run serve`, chỉ chế độ `?offline=1` (tài khoản demo cục bộ) còn dùng được. Phần Emulator dưới đây chỉ còn phục vụ kiểm thử `firestore.rules`; bảng môi trường và tài khoản demo bên dưới là của bản cũ.
-
-Ứng dụng (bản cũ) tự nhận biết môi trường theo địa chỉ đang chạy (xem `utils/firebase.js` và [docs/phan-tich/04-tach-moi-truong.md](docs/phan-tich/04-tach-moi-truong.md)):
-
-| Địa chỉ | Firebase dùng | Ghi chú |
-|---|---|---|
-| `http://127.0.0.1:5500` hoặc `localhost` | Emulator, project `demo-studytask` | Mặc định khi chạy local; không chạm dữ liệu thật |
-| `http://127.0.0.1:5500/?offline=1` | Không dùng | Đăng nhập bằng tài khoản demo cục bộ, không cần Emulator |
-| Domain khác (Cloudflare, sutdytask.io.vn) | Production `sutdytask` (đã gỡ 06/11/2026) | Không còn dùng; bản đang vận hành chạy trên máy chủ riêng |
+Giao diện gọi API của máy chủ (`/api`). Chạy đủ hệ thống trên máy cần API Python ([server/README.md](server/README.md)) và Vite; `npm run dev` tự chuyển `/api` tới cổng 8787.
 
 ### Yêu cầu
 
 - Node.js 20.19, 22.13 hoặc 24 trở lên (ESLint 10 yêu cầu; CI dùng Node 24)
-- Java 11 trở lên (Firestore Emulator cần Java; nhóm thử với JDK 21)
-- Không cần đăng nhập Firebase CLI: project `demo-...` chạy hoàn toàn trên máy
+- Python 3 (chạy API và `tests/server/`; CI dùng Python 3.12)
 
 ### Các bước
 
 ```bash
-npm install                 # lần đầu: cài React, Vite, ESLint, Firebase CLI, thư viện test
-npm run emulators           # cửa sổ 1: bật Auth (9099) + Firestore (8080) + UI (4000)
-npm run seed                # cửa sổ 2: tạo 3 tài khoản demo trong Emulator
-npm run serve               # cửa sổ 3: chạy Vite, mở web tại http://127.0.0.1:5500 (giống npm run dev)
+npm install                                   # lần đầu: cài React, Vite, ESLint, Playwright
+python server/studytask_api.py serve          # cửa sổ 1: API tại 127.0.0.1:8787 (tạo tài khoản: xem server/README.md)
+npm run dev                                   # cửa sổ 2: giao diện tại http://127.0.0.1:5500
 ```
 
-Tài khoản demo sau khi seed:
-
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Quản trị viên | `admin@studytask.vn` | `admin123` |
-| Giáo viên | `teacher@studytask.vn` | `teacher123` |
-| Sinh viên | `student@studytask.vn` | `student123` |
-| Phòng Đào tạo | `daotao@studytask.vn` | `daotao123` |
-| Phòng Tài chính | `taichinh@studytask.vn` | `taichinh123` |
-
-Seed còn nạp dữ liệu môn học, lịch, đơn giá học phí, một chương trình đào tạo và một khóa luận mẫu.
-Xem và sửa dữ liệu Emulator tại http://127.0.0.1:4000. Dữ liệu Emulator mất khi tắt (chạy lại `npm run seed`).
-
-Chỉ muốn xem giao diện, không cần Emulator: `npm run serve` rồi mở `http://127.0.0.1:5500/?offline=1`.
+Chỉ muốn xem giao diện, không cần API: `npm run serve` rồi mở `http://127.0.0.1:5500/?offline=1` (đăng nhập bằng tài khoản demo cục bộ trong `utils/constants.js`, `DEMO_ACCOUNTS`).
 
 ### Dựng bản chạy trên máy chủ
 
@@ -91,8 +65,7 @@ npm run preview             # xem thử dist/ tại http://127.0.0.1:4173
 
 ```bash
 npm run lint                # ESLint (cấu hình: eslint.config.js); lỗi thì CI đỏ, cảnh báo thì không
-npm run test:logic          # tính điểm, học phí, chương trình đào tạo (không cần Emulator)
-npm run test:rules          # Security Rules: tự bật Firestore Emulator, chạy, rồi tắt
+npm run test:logic          # tính điểm, học phí, chương trình đào tạo
 npm run test:e2e            # Playwright: tự bật API tạm + vite preview, chạy 3 luồng chính trên Chromium (cần build trước)
 ```
 
@@ -100,12 +73,13 @@ npm run test:e2e            # Playwright: tự bật API tạm + vite preview, c
 
 Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên GitHub Actions mỗi khi mở hoặc cập nhật Pull Request vào `master` và khi gộp vào `master`:
 
-1. Cài Node.js 24 và Java 21 (Firestore Emulator cần Java).
+1. Cài Node.js 24.
 2. `npm ci`
 3. `npm run lint`
 4. `npm run test:logic`
 5. `npm run build`
-6. `npm run test:rules` (tự bật Firestore Emulator project `demo-studytask`, không cần tài khoản Firebase hay secret)
+
+Job `server-tests` chạy song song: cài Python 3.12 rồi chạy lần lượt các bộ kiểm thử máy chủ trong `tests/server/` (phân quyền, tài khoản, nộp bài, trắc nghiệm…), mỗi bộ tự tạo cơ sở dữ liệu tạm.
 
 Job `e2e` chạy song song: cài Node.js 24, Python 3.12 và Chromium (`npx playwright install --with-deps chromium`), rồi `npm run build` và `npm run test:e2e`. Lần đầu chạy trên máy cần `npx playwright install chromium`.
 
@@ -115,47 +89,20 @@ Xem kết quả: tab **Checks** của PR, hoặc tab **Actions** của repo. D�
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
-| `Could not start Firestore Emulator, port taken` | Trên Windows, sau mỗi lần `npm run test:rules` / `test:rules:deep` (`emulators:exec`), tiến trình `java.exe` của Firestore Emulator đôi khi còn sót và giữ cổng 8080, nên lần chạy sau báo lỗi | Chạy lệnh tắt tiến trình ở mục "Lưu ý khi chạy trên Windows" bên dưới, rồi chạy lại |
-| Đăng nhập báo `auth/network-request-failed` | Chưa bật Emulator | Chạy `npm run emulators`, hoặc dùng `?offline=1` |
 | Mở trực tiếp `index.html` (file://) bị trắng trang | Trình duyệt chặn ES module khi mở bằng file:// | Luôn chạy qua `npm run serve` |
-| `java` không nhận | Chưa cài Java hoặc chưa có trong PATH | Cài JDK 11+ rồi mở lại terminal |
-| `npm run serve` báo `EADDRINUSE` cổng 5500 | Còn một tiến trình Vite cũ chạy nền | Cổng 5500 thuộc Vite, không phải Emulator. Nhấn Ctrl+C ở cửa sổ đang chạy `npm run serve`; nếu không còn cửa sổ đó, dùng bước 1 ở mục "Lưu ý khi chạy trên Windows" với cổng 5500 rồi `Stop-Process -Id <Id>` |
-| Đang mở `npm run emulators` mà chạy `npm run test:rules` thì báo port taken, hoặc dữ liệu seed bị mất | Hai lệnh dùng chung cổng 8080; file kiểm thử gọi `clearFirestore()` sẽ xóa dữ liệu đang dùng | Tắt `npm run emulators` (Ctrl+C) trước khi chạy test, chạy xong bật lại và `npm run seed` |
-| Emulator tự tắt, terminal báo mã `0xC000013A` | Thường do đã nhấn Ctrl+C; cũng có thể do đóng cửa sổ terminal đang chạy Emulator | Bật lại `npm run emulators` rồi chạy `npm run seed` (dữ liệu Emulator mất khi tắt) |
-| `npm run test:rules` hoặc `npm run emulators` thoát mã 1, log có `FileNotFoundException` khi mở `firestore.rules` | Có thể do repo nằm ở đường dẫn có dấu tiếng Việt khiến Java không đọc được tên thư mục | Clone repo vào đường dẫn không dấu, ví dụ `C:\dev\studytask` |
-| Thoát mã 1, log có `Unable to establish loopback connection` hoặc `Invalid argument: connect` | Có thể do thư mục tạm của Java 21 dùng đường dẫn rút gọn có dấu `~`, khiến Java không tạo được kênh nội bộ | Đặt `jdk.net.unixdomain.tmpdir` theo mục "Lưu ý khi chạy trên Windows" bên dưới |
+| `npm run serve` báo `EADDRINUSE` cổng 5500 | Còn một tiến trình Vite cũ chạy nền | Nhấn Ctrl+C ở cửa sổ đang chạy `npm run serve`; nếu không còn cửa sổ đó, dùng bước 1 ở mục "Lưu ý khi chạy trên Windows" với cổng 5500 rồi `Stop-Process -Id <Id>` |
 
 #### Lưu ý khi chạy trên Windows
 
-**Bước 1: xem tiến trình nào đang giữ cổng** (thay `8080` bằng cổng báo lỗi), chạy trong PowerShell:
+**Bước 1: xem tiến trình nào đang giữ cổng** (thay `5500` bằng cổng báo lỗi), chạy trong PowerShell:
 
 ```powershell
-Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ } | Select-Object Id, ProcessName
+Get-NetTCPConnection -LocalPort 5500 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ } | Select-Object Id, ProcessName
 ```
 
 Lệnh không in gì nghĩa là không có tiến trình nào giữ cổng.
 
-**Bước 2: tắt tiến trình.** Với cổng 8080, nếu bước 1 hiện `java`, chỉ tắt tiến trình `java` đang giữ cổng:
-
-```powershell
-Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Get-Process -Id $_ } | Where-Object ProcessName -eq 'java' | Stop-Process -Force -PassThru
-```
-
-Lệnh in ra tiến trình vừa tắt. Nếu không in gì thì chưa có tiến trình nào bị tắt, hãy xem lại kết quả bước 1. Với cổng khác, hoặc tiến trình không phải `java`, chỉ tắt khi chắc đó là tiến trình của mình: `Stop-Process -Id <Id>`.
-
-- Cổng của Emulator: 8080, 9099, 4000, 4400, 4500.
-- Nên kiểm tra cổng 8080 sau mỗi lần chạy `npm run test:rules` hoặc `test:rules:deep` nếu định chạy tiếp.
-- CI trên GitHub chạy Ubuntu, đến nay chưa ghi nhận lỗi này.
-
-Nếu thư mục tạm có dạng rút gọn (ví dụ `C:\Users\TENNGU~1\AppData\Local\Temp`) và Java 21 báo lỗi kênh nội bộ, chạy trong PowerShell:
-
-```powershell
-New-Item -ItemType Directory -Force C:\dev\tmp
-$env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\dev\tmp"
-npm run test:rules
-```
-
-Đường dẫn `C:\dev\tmp` có thể thay bằng thư mục khác, nhưng không nên có dấu hoặc khoảng trắng. Biến này chỉ có tác dụng trong cửa sổ PowerShell hiện tại. Theo báo cáo kiểm thử của nhóm, các tùy chọn `-Djava.net.preferIPv4Stack=true` và `-Djava.io.tmpdir` không xử lý được lỗi này.
+**Bước 2: tắt tiến trình.** Chỉ tắt khi chắc đó là tiến trình của mình (ví dụ `node` của Vite, `python` của API): `Stop-Process -Id <Id>`.
 
 ## Quy ước làm việc với Git
 
@@ -167,12 +114,12 @@ npm run test:rules
 - Mỗi thành viên commit bằng tài khoản GitHub của mình (`git config user.name` / `user.email` đúng tên, đúng email).
 - Thông điệp commit: `<loai>: <mo ta ngan>`, loại gồm `feat`, `fix`, `docs`, `test`, `chore`, `refactor`. Ví dụ: `fix: luu ho so khong bao loi khi mat mang`.
 - Mã hoặc tài liệu do AI sinh: thêm nhãn `[AI]` ở đầu thông điệp, ghi lần dùng AI vào `docs/ai-log/tuan-XX.md` kèm mã commit.
-- Thay đổi `firestore.rules` phải chạy `npm run test:rules` đạt trước khi tạo Pull Request. Mỗi PR phải có CI xanh mới gộp.
-- Không commit `node_modules/`, tệp log của Emulator, tệp `.env`.
+- Thay đổi phân quyền (hàm `can()` trong `server/studytask_api.py`) phải chạy các bộ `tests/server/` liên quan đạt trước khi tạo Pull Request. Mỗi PR phải có CI xanh mới gộp.
+- Không commit `node_modules/`, `playwright-report/`, `test-results/`, tệp `.env`.
 
-## Security Rules
+## Phân quyền
 
-`firestore.rules` không còn được triển khai ở đâu: project Firebase `sutdytask` đã được gỡ ngày 06/11/2026 ([biên bản](docs/van-hanh/02-bien-ban-go-firebase-sutdytask.md)). Tệp này chỉ còn làm đặc tả cho hàm `can()` trong `server/studytask_api.py` và được kiểm thử trên Emulator bằng `npm run test:rules`.
+Phân quyền nằm ở hàm `can()` trong `server/studytask_api.py` (chuyển từ `firestore.rules` cũ), kiểm thử bằng các bộ `tests/server/` trong job `server-tests`. Project Firebase `sutdytask` đã gỡ ngày 06/11/2026 ([biên bản](docs/van-hanh/02-bien-ban-go-firebase-sutdytask.md)); `firestore.rules` và rules test trên Emulator đã bỏ ở tuần 10.
 
 ## Tài liệu
 

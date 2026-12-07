@@ -24,23 +24,10 @@ jobs:
           node-version: 24
           cache: npm
 
-      # Firestore Emulator cần Java
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-
-      # Lưu tệp .jar của Emulator để lần sau khỏi tải lại
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ hashFiles('package-lock.json') }}
-
       - run: npm ci
       - run: npm run lint
       - run: npm run test:logic
       - run: npm run build
-      - run: npm run test:rules
 
   # Máy chủ thay Firebase (server/studytask_api.py): chỉ dùng thư viện chuẩn của Python, không cần cài gì thêm
   server-tests:
@@ -99,6 +86,12 @@ jobs:
         run: python3 tests/server/test_online_exam.py
       - name: Link minh chứng của phiếu xét tốt nghiệp
         run: python3 tests/server/test_graduation.py
+      - name: Tin tức, biểu mẫu - quyền đăng theo đơn vị, tệp công văn chỉ tải khi đã đăng nhập
+        run: python3 tests/server/test_notices.py
+      - name: Kho sách Thư viện - danh mục chỉ đọc khi đã đăng nhập, PDF chỉ tải qua API, nạp/gỡ sách
+        run: python3 tests/server/test_library_books.py
+      - name: Quyền quy chế điểm, học phí, chương trình đào tạo, khóa luận theo vai trò (thay rules test Firestore)
+        run: python3 tests/server/test_module_roles.py
       - name: Nhập danh sách lớp (chỉ Admin và Phòng Đào tạo, trùng thì bỏ qua, không ghi đè)
         run: python3 tests/server/test_import_students.py
       - name: Dọn dữ liệu cũ (chỉ Admin, chỉ học phần đã kết thúc ngoài khoảng hiển thị, xóa trọn dữ liệu đi kèm, giữ tệp dùng chung, không sống lại)
