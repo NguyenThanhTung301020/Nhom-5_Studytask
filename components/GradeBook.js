@@ -61,7 +61,7 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
       } catch (e) { console.warn('[GradeBook] quy chế điểm:', e.message) }
     })()
     return () => { alive = false }
-  }, [fetchActivities])
+  }, [fetchActivities, fb])
 
   useEffect(() => {
     if (students.length && !students.find(s => s.uid === studentUid)) setStudentUid(students[0].uid)
