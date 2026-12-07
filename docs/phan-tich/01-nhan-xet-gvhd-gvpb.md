@@ -14,7 +14,7 @@ Nguồn nhận xét: phiếu nhận xét GVHD (78 điểm – Khá) và GVPB (73
 | 4 | Mật khẩu lưu dạng văn bản thuần, collection user ai cũng đọc được | Không có máy chủ nên đổi mật khẩu hộ bằng cách đăng nhập ngầm | Xóa trường password; quản lý tài khoản qua Cloud Functions + Admin SDK; tạm thời dùng email đặt lại mật khẩu | 2–3 |
 | 5 | Không có tầng backend riêng | Chọn JAMstack thuần, mọi nghiệp vụ ở trình duyệt | Bổ sung Cloud Functions cho nghiệp vụ nhạy cảm: quản lý tài khoản, chấm trắc nghiệm, ghi điểm | 3–4 |
 | 6 | Không dùng công cụ build (React UMD, không JSX); LCP 2,9 s, Lighthouse 72/100 | Ưu tiên đơn giản khi triển khai | Chuyển sang Vite + JSX + ESLint, có bước build tối ưu cho production | 5 |
-| 7 | Không có kiểm thử tự động | Toàn bộ kiểm thử thủ công | Rules unit test trên Emulator; Vitest cho hàm nghiệp vụ; Playwright cho luồng chính; chạy trong CI | 2, 10 |
+| 7 | Không có kiểm thử tự động | Toàn bộ kiểm thử thủ công | Rules unit test trên Emulator; Vitest cho hàm nghiệp vụ; Playwright cho luồng chính; chạy trong CI. **Điều chỉnh tuần 10** (GVHD đồng ý khi duyệt báo cáo tuần 9): bỏ rules test trên Emulator vì máy chủ riêng không dùng `firestore.rules`, thay bằng bộ test máy chủ `tests/server/` trong CI và các ca Playwright luồng chính; hàm nghiệp vụ kiểm thử bằng `node --test`, không dùng Vitest | 2, 10 |
 | 8 | Security Rules chưa kiểm tra cấu trúc, kiểu dữ liệu | Rules chỉ kiểm tra vai trò, quyền sở hữu | Thêm kiểm tra trường được phép sửa, kiểu dữ liệu, độ dài | 2, 6 |
 | 9 | sharedData/global giới hạn 1 MB | Gom toàn bộ dữ liệu chung vào một tài liệu | Tách thành collection theo môn học, có script chuyển dữ liệu | 6 |
 | 10 | Điểm trung bình không trọng số | Trung bình cộng đơn giản | Trọng số cấu hình theo từng môn | 7 |
