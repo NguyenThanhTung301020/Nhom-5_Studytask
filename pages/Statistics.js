@@ -104,7 +104,7 @@ export default function Statistics({ subjects: allSubjects, deadlines: allDeadli
     }
 
     return () => { [doughnutInst, barInst, hwBarInst].forEach((ref) => { if (ref.current) { ref.current.destroy(); ref.current = null } }) }
-  }, [subjects, deadlines, homeworks, dlRows, hwRows, labels, showAll])
+  }, [subjects, deadlines, homeworks, dlRows, hwRows, labels, showAll, completed, overdue])
 
   // Điểm trung bình quiz per subject
   const quizAvgs = subjects.map((s) => {

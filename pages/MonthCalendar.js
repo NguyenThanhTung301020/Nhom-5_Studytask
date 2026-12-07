@@ -18,10 +18,10 @@ export default function MonthCalendar({ schedule = [], exams = [], subjects = []
   const [subjectId, setSub] = useState('')
 
   const subjectOf = (id) => subjects.find(s => s.id === id) || {}
-  const fSchedule = schedule.filter(c => !subjectId || c.subjectId === Number(subjectId))
-  const fExams    = exams.filter(e => !subjectId || e.subjectId === Number(subjectId))
+  const fSchedule = useMemo(() => schedule.filter(c => !subjectId || c.subjectId === Number(subjectId)), [schedule, subjectId])
+  const fExams    = useMemo(() => exams.filter(e => !subjectId || e.subjectId === Number(subjectId)), [exams, subjectId])
   const events = useMemo(() => monthEvents(ym.y, ym.m, show.class ? fSchedule : [], show.exam ? fExams : []),
-    [ym, schedule, exams, show, subjectId])
+    [ym, fSchedule, fExams, show])
 
   // Lưới 5–6 tuần bắt đầu từ thứ Hai
   const cells = monthGrid(ym.y, ym.m)

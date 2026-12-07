@@ -256,12 +256,14 @@ export default function StudyPlanner({ user, subjects = [], exams = [], material
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ lưu khi nội dung đổi; thêm key sẽ ghi kế hoạch của người trước sang khóa của người sau
   useEffect(() => { save(key, store) }, [store])
   useEffect(() => {
     let alive = true
     setData(null); setError(null)
     loadGradeData(user, submissions, quizzes).then(d => { if (alive) setData(d) }, e => { if (alive) setError(errorText(e)) })
     return () => { alive = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi người dùng hoặc bấm thử lại; mảng bài nộp, đề đổi tham chiếu liên tục
   }, [owner, attempt])
 
   const groups = subjectGroups(subjects, exams, todayIso())

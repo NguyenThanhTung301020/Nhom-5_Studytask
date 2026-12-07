@@ -2,7 +2,7 @@
 import { SAMPLE_SUBJECTS, SAMPLE_DEADLINES, SAMPLE_HOMEWORKS, SAMPLE_QUIZZES, SAMPLE_MATERIALS,
          SAMPLE_SCHEDULE, SAMPLE_EXAMS, SAMPLE_NEWS, SAMPLE_FORMS,
          DEFAULT_PROFILE, DEFAULT_TEACHER_PROFILE, DEFAULT_ADMIN_PROFILE, BLANK_STUDENT_PROFILE,
-         DEFAULT_LIBRARY, DEFAULT_SETTINGS, DEMO_ACCOUNTS, SAMPLE_ACTIVITY, STAFF_ROLES, NAV_ITEMS } from './utils/constants.js'
+         DEFAULT_LIBRARY, DEFAULT_SETTINGS, DEMO_ACCOUNTS, SAMPLE_ACTIVITY, NAV_ITEMS } from './utils/constants.js'
 import { load, save, applySettings, getDaysUntil } from './utils/helpers.js'
 import { scopeSubjects, scopeBySubject, scopeByClass, DISPLAY_YEARS_DEFAULT, clampDisplayYears } from './utils/scope.js'
 import { scheduleText } from './utils/roleText.js'
@@ -267,7 +267,7 @@ function App() {
 
   // ── Lọc dữ liệu theo môn học được phân quyền ─────────────────
   const uid = user?.uid || null
-  const seesAll = !!user && (user.role === 'admin' || STAFF_ROLES.includes(user.role))
+
 
   // Phạm vi dữ liệu (utils/scope.js): môn được phân công; lịch học/lịch thi còn lọc theo LỚP HỌC PHẦN (lớp + môn)
   // để cùng một môn mở ở nhiều lớp, nhiều giáo viên thì mỗi người chỉ thấy lớp của mình.
@@ -297,6 +297,7 @@ function App() {
       .then(d => { if (alive) setDisplayYears(clampDisplayYears(d?.displayYears ?? DISPLAY_YEARS_DEFAULT)) })
       .catch(e => console.warn('[Khoảng hiển thị]', e.message))
     return () => { alive = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đọc cấu hình khi đổi tài khoản
   }, [user?.uid])
 
   // ── Học phí của sinh viên (để nhắc công nợ đến hạn trên chuông thông báo) ──
@@ -312,6 +313,7 @@ function App() {
       } catch (e) { console.warn('[Học phí]', e.message) }
     })()
     return () => { alive = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ đọc lại khi đổi tài khoản hoặc vai trò, không phải mỗi lần đối tượng user đổi
   }, [user?.uid, user?.role])
 
   // ── Phiếu xét tốt nghiệp của sinh viên (để nhắc việc Phòng Đào tạo yêu cầu bổ sung trên chuông thông báo) ──
@@ -323,6 +325,7 @@ function App() {
       .then(a => { if (alive) setGradApp(a || null) })
       .catch(e => console.warn('[Xét tốt nghiệp]', e.message))
     return () => { alive = false }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi đổi tài khoản, vai trò hoặc trang; đối tượng user đổi tham chiếu không cần đọc lại
   }, [user?.uid, user?.role, page])
 
   // ── Thông báo: deadline sắp tới/quá hạn, lịch thi, thông báo giáo viên, học phí ──

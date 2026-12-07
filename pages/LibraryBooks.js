@@ -60,9 +60,9 @@ export default function LibraryBooks({ search = '' }) {
     return () => { live = false }
   }, [])
 
-  const all = books || []
-  const counts = useMemo(() => genreCounts(all), [books])
-  const shown = useMemo(() => sortBooks(filterBooks(all, { q: search, genre }), sort), [books, search, genre, sort])
+  const all = useMemo(() => books || [], [books])
+  const counts = useMemo(() => genreCounts(all), [all])
+  const shown = useMemo(() => sortBooks(filterBooks(all, { q: search, genre }), sort), [all, search, genre, sort])
 
   if (books === null) return h('div', { className: 'text-center text-muted py-5' }, h('div', { className: 'spinner-border spinner-border-sm me-2' }), 'Đang tải kho sách…')
   if (all.length === 0) return h('div', { className: 'text-center text-muted py-5' },

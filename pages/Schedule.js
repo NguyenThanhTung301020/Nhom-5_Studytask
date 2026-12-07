@@ -1,9 +1,9 @@
 // pages/Schedule.js – Thời khóa biểu & Lịch thi
 import { DAY_LABELS, DAY_ORDER, weekdayLabel, CLASS_FORMATS, EXAM_FORMATS } from '../utils/constants.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
-import { classOptionsForSubject, classesInItems, semesterLabel, teacherSections, FULL_ROLES,
+import { classOptionsForSubject, classesInItems, semesterLabel, teacherSections,
          khoaChoices, termChoices, defaultTermSel, inKhoa, inTerm, termInfoOf, termKey, currentTerm, TERM_RECENT } from '../utils/scope.js'
-import { TIET, blockFits, blockTime, tietRangeOf, tietLabel, mondayOf, weekDates, addDays, todayIso, classOnDate, termWeekNumber, weekRangeLabel, fromIso } from '../utils/periods.js'
+import { TIET, blockFits, blockTime, tietRangeOf, tietLabel, mondayOf, weekDates, addDays, todayIso, classOnDate, termWeekNumber, weekRangeLabel } from '../utils/periods.js'
 import { isGuidedSubject } from '../utils/grading.js'
 import { scheduleText } from '../utils/roleText.js'
 import { hasRoomQuiz, canUseRoomQuiz, examPhase, quizzesForExam } from '../utils/exams.js'
@@ -267,7 +267,7 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
   // Giáo viên đã phân theo lớp: bắt buộc chọn lớp mình dạy khi thêm lịch (tránh tạo mục "chung" làm mọi lớp thấy)
   const requireClass = role === 'teacher' && teacherSections(user) !== null
   const classOptionsFor = (sid) => classOptionsForSubject(user, allUsers, sid)
-  const fullView = FULL_ROLES.includes(role)
+
 
   // ── Lưu (functional update để không mất dữ liệu môn khác) ──
   const termFields = (sid) => { const t = subjectOf(sid); return t.namHoc && t.ky ? { khoa: t.khoa || '', namHoc: t.namHoc, ky: t.ky } : {} }

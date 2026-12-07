@@ -1,5 +1,5 @@
 // pages/Quiz.js – Hệ thống trắc nghiệm
-import { SUBJECT_COLORS } from '../utils/constants.js'
+
 import { submitQuiz, APP_ENV, loadAllQuizResults, isFirebaseReady } from '../utils/firebase.js'
 import { assignIds } from '../utils/quizFile.js'
 import { ImportQuizModal, BankModal, QuizViewer, hasKey } from './QuizTools.js'
@@ -321,18 +321,19 @@ export function QuizTaker({ quiz, subjectName, onSubmit, onClose, existing, ends
   }
 
   const endMs = endsAt ? Date.parse(endsAt) : null
-  const offsetMs = serverNow ? Date.parse(serverNow) - Date.now() : 0           // lệch giữa đồng hồ máy chủ và máy này
+  const offsetMs = useMemo(() => (serverNow ? Date.parse(serverNow) - Date.now() : 0), [serverNow])           // lệch giữa đồng hồ máy chủ và máy này
   const [left, setLeft] = useState(endMs ? endMs - (Date.now() + offsetMs) : null)
   const autoSent = useRef(false), submitRef = useRef(null)
   submitRef.current = handleSubmit
+  const done = !!result
   useEffect(() => {
-    if (!endMs || result) return undefined
+    if (!endMs || done) return undefined
     const t = setInterval(() => setLeft(endMs - (Date.now() + offsetMs)), 1000)
     return () => clearInterval(t)
-  }, [endMs, !!result])
+  }, [endMs, offsetMs, done])
   useEffect(() => {
     if (endMs && left !== null && left <= 0 && !result && !autoSent.current) { autoSent.current = true; submitRef.current() }
-  }, [left])
+  }, [left, endMs, result])
 
   // ── Kết quả ──
   if (result) {

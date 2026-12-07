@@ -84,7 +84,7 @@ export default function Deadlines({ subjects, deadlines, setDeadlines, filterPre
     setFStatus(filterPreset.status || '')
     setFOverdue(filterPreset.overdue || false)
     setSearch(''); setFSubject(''); setFPriority('')
-  }, [JSON.stringify(filterPreset)])
+  }, [filterPreset.status, filterPreset.overdue])
 
   const handleSave = (form) => {
     // `deadlines` ở trang này đã lọc theo môn; cập nhật trên danh sách đầy đủ (prev) để không mất deadline của môn khác

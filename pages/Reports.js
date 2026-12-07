@@ -11,7 +11,7 @@ import { matchesText } from '../utils/adminFilter.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
-const initials = (name) => (name || '?').trim().split(' ').slice(-1)[0].charAt(0).toUpperCase()
+
 const scoreColor = (s) => s >= 8 ? '#1cc88a' : s >= 6.5 ? '#e67e22' : s >= 5 ? '#f6c23e' : '#e74a3b'
 
 // Vòng tròn tỉ lệ %
