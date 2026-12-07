@@ -1822,3 +1822,48 @@ describe('PWA – manifest và service worker', () => {
     assert.match(sw, /notificationclick/)
   })
 })
+
+// ── Tin tức và Thông báo: quyền đăng, kho lưu trữ ──
+import { scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList } from '../utils/notices.js'
+
+describe('notices – quyền đăng và lưu trữ', () => {
+  const gv = { uid: 'g1', role: 'teacher', name: 'Cô A' }
+  test('giáo viên chỉ đăng khi được phân công', () => {
+    assert.deepEqual(postScopes(gv), [])
+    assert.deepEqual(postScopes({ ...gv, postScopes: ['school', 'la'] }), ['school'])
+    assert.deepEqual(postScopes({ role: 'finance' }), ['finance'])
+    assert.deepEqual(postScopes({ role: 'training' }), ['training'])
+    assert.deepEqual(postScopes({ role: 'student', postScopes: ['school'] }), [])
+    assert.equal(postScopes({ role: 'admin' }).length, 3)
+    assert.deepEqual(postScopes(null), [])
+  })
+  test('sửa/xóa theo lĩnh vực; giáo viên chỉ bài của mình; tin cũ là thông báo chung', () => {
+    assert.equal(scopeOf({ id: 1 }), 'school')
+    assert.equal(canEditItem({ role: 'finance' }, { scope: 'finance' }), true)
+    assert.equal(canEditItem({ role: 'finance' }, { scope: 'training' }), false)
+    assert.equal(canEditItem({ role: 'training' }, { id: 1 }), false)
+    assert.equal(canEditItem({ role: 'admin' }, { id: 1 }), true)
+    const g = { ...gv, postScopes: ['school'] }
+    assert.equal(canEditItem(g, { scope: 'school', authorUid: 'g1' }), true)
+    assert.equal(canEditItem(g, { scope: 'school', authorUid: 'g2' }), false)
+    assert.equal(authorLabel({ role: 'finance', name: 'X' }), 'Phòng Tài chính')
+    assert.equal(authorLabel(gv), 'Cô A')
+  })
+  test('tệp đính kèm: loại, dung lượng, số lượng', () => {
+    assert.equal(attachmentError({ name: 'a.PDF', size: 10 }), '')
+    assert.match(attachmentError({ name: 'a.exe', size: 10 }), /PDF/)
+    assert.match(attachmentError({ name: 'a.pdf', size: 11 * 1024 * 1024 }), /10 MB/)
+    assert.match(attachmentError({ name: 'a.pdf', size: 1 }, 5), /tối đa 5/)
+  })
+  test('kho lưu trữ gom tệp của mọi tin, lọc theo năm, lĩnh vực, từ khóa', () => {
+    const news = [
+      { id: 1, title: 'Học phí', scope: 'finance', date: '2025-05-01', attachments: [{ url: 'u1', name: 'cv-01.pdf' }] },
+      { id: 2, title: 'Khảo sát', date: '2026-01-02', attachments: [{ url: 'u2', name: 'ks.pdf' }] },
+      { id: 3, title: 'Tin cũ không tệp' },
+    ]
+    assert.deepEqual(archiveList(news).map(x => x.url), ['u2', 'u1'])
+    assert.deepEqual(archiveList(news, { year: '2025' }).map(x => x.url), ['u1'])
+    assert.deepEqual(archiveList(news, { scope: 'school' }).map(x => x.url), ['u2'])
+    assert.deepEqual(archiveList(news, { q: 'học phí' }).map(x => x.url), ['u1'])
+  })
+})

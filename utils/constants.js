@@ -261,7 +261,7 @@ export const NAV_ITEMS = [
   { key: 'quiz',        icon: 'patch-question',      label: 'Trắc nghiệm', roles: ['admin','teacher','student'] },
   { key: 'transcript', icon: 'card-checklist',      label: 'Bảng điểm',   roles: ['student'] },
   { key: 'tools',      icon: 'tools',               label: 'Tiện ích',    roles: ['admin','teacher','student'] },
-  { key: 'news',       icon: 'newspaper',           label: 'Tin tức',     roles: ['admin','teacher','student','training','finance'] },
+  { key: 'news',       icon: 'newspaper',           label: 'Tin tức và Thông báo', roles: ['admin','teacher','student','training','finance'] },
   { key: 'forms',      icon: 'file-earmark-ruled',  label: 'Biểu mẫu',    roles: ['admin','teacher','student','training','finance'] },
   { key: 'theses',     icon: 'journal-richtext',    label: 'Công bố khóa luận', roles: ['admin','teacher','student','training','finance'] },
   { key: 'graduation', icon: 'mortarboard',         label: 'Xét tốt nghiệp', roles: ['admin','student','training'] },
@@ -289,6 +289,7 @@ export const NEWS_CATEGORIES = {
   hocVu:    { label: 'Học vụ',    icon: 'mortarboard',      color: '#4e73df' },
   suKien:   { label: 'Sự kiện',   icon: 'calendar-event',   color: '#1cc88a' },
   hocBong:  { label: 'Học bổng',  icon: 'award',            color: '#f6c23e' },
+  taiChinh: { label: 'Học phí, tài chính', icon: 'cash-coin', color: '#36b9cc' },
   khac:     { label: 'Khác',      icon: 'info-circle',      color: '#858796' },
 }
 export const SAMPLE_NEWS = [
@@ -312,6 +313,7 @@ export const FORM_CATEGORIES = {
   baoCao:    { label: 'Mẫu báo cáo',   icon: 'file-earmark-bar-graph', color: '#1cc88a' },
   huongDan:  { label: 'Hướng dẫn',     icon: 'file-earmark-check', color: '#36b9cc' },
   quyChe:    { label: 'Quy chế',       icon: 'file-earmark-lock',  color: '#e74a3b' },
+  taiChinh:  { label: 'Học phí, tài chính', icon: 'cash-coin', color: '#f6c23e' },
   khac:      { label: 'Khác',          icon: 'file-earmark',       color: '#858796' },
 }
 export const SAMPLE_FORMS = [

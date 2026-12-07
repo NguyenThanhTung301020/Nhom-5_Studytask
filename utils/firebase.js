@@ -238,8 +238,8 @@ export const uploadGraduationFile = async (file) => {
 }
 
 // ── Tải file lên server (giáo viên / admin) → { url, name, size } ──
-export const uploadFile = async (file, hwId) => {
-  const res = await fetch('/api/upload?filename=' + enc(file.name) + (hwId != null ? '&hw=' + enc(String(hwId)) : ''), {
+export const uploadFile = async (file, hwId, purpose) => {
+  const res = await fetch('/api/upload?filename=' + enc(file.name) + (hwId != null ? '&hw=' + enc(String(hwId)) : '') + (purpose ? '&purpose=' + enc(purpose) : ''), {
     method: 'POST', credentials: 'same-origin', body: file,
   })
   let data = null

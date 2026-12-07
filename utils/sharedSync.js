@@ -7,7 +7,7 @@
 // Tên tiếng Việt của từng khóa, dùng trong câu báo lỗi
 export const SHARED_LABEL = {
   subjects: 'môn học', deadlines: 'deadline', quizzes: 'đề trắc nghiệm', materials: 'tài liệu', homeworks: 'bài tập',
-  schedule: 'lịch học', exams: 'lịch thi', news: 'tin tức', forms: 'biểu mẫu',
+  schedule: 'lịch học', exams: 'lịch thi', news: 'tin tức và thông báo', forms: 'biểu mẫu',
 }
 
 // Các khóa máy chủ đếm khi chặn bớt môn (subject_usage trong server/studytask_api.py, subjectUsageDetail ở utils/curriculum.js)
