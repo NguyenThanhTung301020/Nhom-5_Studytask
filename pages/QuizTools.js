@@ -96,7 +96,7 @@ export function BankModal({ subjects, subjectId, currentQuestions, currentTitle,
   const subjectName = (id) => (subjects.find(s => s.id === id) || {}).name || '—'
 
   const load = () => apiCall('GET', '/quizbank').then(r => setItems(r.items)).catch(e => { setItems([]); setError(e.message) })
-  useEffect(() => { if (!offline) load(); else setItems([]) }, [])
+  useEffect(() => { if (!offline) load(); else setItems([]) }, [offline])
 
   const pick = async (it) => {
     setBusy(true); setError('')
@@ -210,7 +210,7 @@ export function QuizViewer({ quiz, subjectName, onClose, onDuplicate }) {
   const [arc, setArc] = useState(null)
   const [msg, setMsg] = useState('')
   const allowed = hasKey(quiz)
-  useEffect(() => { if (quiz.status !== 'draft') apiCall('GET', `/quiz/${quiz.id}/archive`).then(r => setArc(r.archive)).catch(() => {}) }, [quiz.id])
+  useEffect(() => { if (quiz.status !== 'draft') apiCall('GET', `/quiz/${quiz.id}/archive`).then(r => setArc(r.archive)).catch(() => {}) }, [quiz.id, quiz.status])
   const toBank = async () => {
     setMsg('')
     try { const r = await apiCall('POST', '/quizbank', { title: quiz.title, subjectId: quiz.subjectId, source: 'quiz', questions: quiz.questions }); setMsg(`Đã lưu ${r.count} câu vào kho đề.`) }
