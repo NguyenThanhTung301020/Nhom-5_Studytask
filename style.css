@@ -129,7 +129,7 @@ body {
   display: flex; align-items: center; justify-content: center;
   border: 1.5px solid var(--primary);
 }
-.notif-panel { width: 340px; max-width: 92vw; padding: 0; overflow: hidden; }
+.notif-panel { position: absolute; right: 0; top: 100%; width: 340px; max-width: 92vw; padding: 0; overflow: hidden; }
 .notif-head { padding: 12px 14px; border-bottom: 1px solid var(--border); }
 .notif-list { max-height: 380px; overflow-y: auto; }
 .notif-item {
@@ -142,6 +142,15 @@ body {
 .notif-icon {
   width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+/* Điện thoại: chuông không nằm sát mép phải (còn nút bảng màu, avatar) nên khung 340 px neo theo chuông
+   bị tràn ra ngoài mép trái màn hình. Neo khung theo màn hình, ngay dưới thanh trên cùng. */
+@media (max-width: 575.98px) {
+  .notif-panel {
+    position: fixed; top: var(--nav-h); left: 8px; right: 8px;
+    width: auto; max-width: none; margin-top: 4px;
+  }
+  .notif-list { max-height: calc(100dvh - var(--nav-h) - 96px); }
 }
 
 /* Khối đồng hồ live */

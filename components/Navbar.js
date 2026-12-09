@@ -73,7 +73,7 @@ export default function Navbar({ user, profile, currentPage, onNavigate, onLogou
               h('i', { className: 'bi bi-bell fs-5' }),
               unreadNotif > 0 && h('span', { className: 'notif-badge' }, unreadNotif > 9 ? '9+' : unreadNotif)
             ),
-            notifOpen && h('div', { className: 'dropdown-menu dropdown-menu-end shadow border-0 show notif-panel', style: { position: 'absolute', right: 0, top: '100%' } },
+            notifOpen && h('div', { className: 'dropdown-menu dropdown-menu-end shadow border-0 show notif-panel' },
               h('div', { className: 'notif-head d-flex align-items-center justify-content-between' },
                 h('span', { className: 'fw-bold' }, h('i', { className: 'bi bi-bell me-2' }), 'Thông báo'),
                 h('span', { className: 'badge bg-primary rounded-pill' }, notifications.length)
