@@ -1,4 +1,5 @@
 // pages/Subjects.js – Quản lý Môn học + Bài tập
+import ContactButton from '../components/ContactButton.js'
 import { SUBJECT_COLORS, MATERIAL_TYPES } from '../utils/constants.js'
 import { getDaysUntil } from '../utils/helpers.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
@@ -550,6 +551,9 @@ function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDe
             )
           )
         })(),
+
+        h(ContactButton, { role, to: 'teacher', subjectId: subject.id, label: 'Nhắn giảng viên', className: 'btn btn-sm btn-outline-primary mb-3',
+          text: `Về môn ${subject.name}${subject.code ? ` (${subject.code})` : ''}: ` }),
 
         // ── Mô tả học phần ──
         subject.description && h('p', { className: 'small text-muted mb-2' }, subject.description),

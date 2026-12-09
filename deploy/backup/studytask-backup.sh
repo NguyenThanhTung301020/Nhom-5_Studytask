@@ -76,6 +76,15 @@ if [ -d "$SRC/library/books" ]; then
   fi
 fi
 
+# 3c. Tệp đính kèm tin nhắn Liên hệ: nằm ngoài uploads/ (chỉ tải qua API sau khi kiểm tra quyền)
+if [ -d "$SRC/chat-files" ]; then
+  if [ -n "$PREV" ] && [ -d "$PREV/chat-files" ]; then
+    rsync -a --link-dest="$PREV/chat-files" "$SRC/chat-files/" "$TMP/chat-files/"
+  else
+    rsync -a "$SRC/chat-files/" "$TMP/chat-files/"
+  fi
+fi
+
 # 4. Cấu hình (chỉ chép tệp đọc được; token của cloudflared thuộc root nên KHÔNG sao lưu ở đây)
 [ -r "$SRC/mail.json" ] && cp -p "$SRC/mail.json" "$TMP/config/mail.json"
 [ -r /etc/nginx/sites-available/studytask ] && cp -p /etc/nginx/sites-available/studytask "$TMP/config/nginx-studytask.conf"

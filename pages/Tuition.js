@@ -1,6 +1,7 @@
 // pages/Tuition.js – Học phí & công nợ
 //   Sinh viên: xem học phí tự tính theo tín chỉ, lịch sử nộp, thông báo, nhắc đến hạn
 //   Phòng Tài chính / Admin: cấu hình đơn giá tín chỉ + hạn nộp, ghi nhận thanh toán, miễn giảm, gửi thông báo công nợ
+import ContactButton from '../components/ContactButton.js'
 import { getDocument, setDocument, listDocuments, errorText } from '../utils/store.js'
 import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder, formatVND, STATUS_INFO, todayISO, CHARGE_LABEL } from '../utils/tuition.js'
 import { toCSV } from '../utils/sanitize.js'
@@ -48,6 +49,7 @@ function StudentTuition({ user, subjects }) {
 
   return h(Frag, null,
     err && h('div', { className: 'alert alert-danger small' }, err),
+    h('div', { className: 'mb-3' }, h(ContactButton, { role: user.role, to: 'finance', label: 'Liên hệ Phòng Tài chính', text: 'Về học phí của tôi: ' })),
     sum.status === 'unset' && h('div', { className: 'alert alert-secondary small' }, h('i', { className: 'bi bi-hourglass me-1' }),
       'Phòng Tài chính chưa công bố đơn giá tín chỉ cho học kỳ này.'),
     rem && h('div', { className: `alert ${rem.level === 'overdue' ? 'alert-danger' : 'alert-warning'} d-flex align-items-center gap-2`, role: 'alert' },

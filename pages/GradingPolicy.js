@@ -2,6 +2,7 @@
 //   Phòng Đào tạo / Admin: chọn loại môn, cập nhật tỉ lệ (tự động theo số bài hoặc nhập tay) → gradingPolicies/{subjectId}
 //   Giáo viên dạy môn:     quyết định cột bài tập nào tính điểm (hệ số), cột còn lại tính vào chuyên cần → gradingColumns/{subjectId}
 //   Sinh viên:             xem công thức tính điểm của các môn mình học
+import ContactButton from '../components/ContactButton.js'
 import { setDocument, listDocuments, errorText } from '../utils/store.js'
 import { PRESETS, LIMITS, COMPONENTS, COMPONENT_LABEL, defaultPolicy, effectivePolicy, validatePolicy,
          subjectColumns, countedColumns, processFinalSplit, suggestBtWeight, isGuidedSubject } from '../utils/grading.js'
@@ -125,7 +126,8 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
       h('small', { className: 'text-muted' },
         canPolicy ? 'Phòng Đào tạo cập nhật tỉ lệ; giáo viên quyết định cột bài tập nào tính điểm, các cột còn lại tính vào chuyên cần.'
         : role === 'teacher' ? 'Chọn cột bài tập tính điểm cho môn bạn dạy. Tỉ lệ do Phòng Đào tạo quy định và tự chuyển theo số bài.'
-        : 'Công thức tính điểm các môn bạn đang học.')
+        : 'Công thức tính điểm các môn bạn đang học.'),
+      h('div', { className: 'mt-2' }, h(ContactButton, { role: user.role, to: 'training', label: 'Hỏi Phòng Đào tạo', text: 'Về quy chế tính điểm: ' }))
     ),
 
     h('div', { className: 'row g-3' },

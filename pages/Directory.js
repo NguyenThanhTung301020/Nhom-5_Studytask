@@ -6,6 +6,7 @@ import { studentInScope } from '../utils/scope.js'
 import { fetchStudentContacts } from '../utils/firebase.js'
 import UserAvatar from '../components/UserAvatar.js'
 import ClassImportModal from '../components/ClassImportModal.js'
+import { openContact } from '../components/ContactButton.js'
 
 const { useState, useMemo, useEffect, createElement: h } = window.React
 
@@ -75,6 +76,8 @@ export default function Directory({ allUsers = [], subjects = [], role = 'teache
               h('i', { className: `bi bi-${expired ? 'exclamation-circle' : 'calendar-check'} me-2` }),
               expired ? `Hết hạn ${new Date(u.expiresAt).toLocaleDateString('vi-VN')}` : `Hiệu lực đến ${new Date(u.expiresAt).toLocaleDateString('vi-VN')}`)
           ),
+          role === 'teacher' && h('button', { type: 'button', className: 'btn btn-sm btn-outline-primary mt-2', onClick: () => openContact({ thread: u.uid }) },
+            h('i', { className: 'bi bi-chat-dots me-1' }), 'Nhắn riêng'),
           // Chip màu môn học
           subs.length > 0 && h('div', { className: 'd-flex flex-wrap gap-1 mt-2' },
             (u.subjectIds || []).map(id => subName(id) && h('span', { key: id, className: 'dir-sub-chip', style: { backgroundColor: subColor(id) + '22', color: subColor(id) } }, subName(id)))

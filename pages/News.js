@@ -1,10 +1,11 @@
 // pages/News.js – Tin tức và Thông báo nhà trường (quyền đăng, kho lưu trữ: utils/notices.js)
+import ContactButton from '../components/ContactButton.js'
 import { NEWS_CATEGORIES } from '../utils/constants.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 import { uploadFile } from '../utils/firebase.js'
-import { SCOPES, NOTICE_TOPICS, ATTACH_EXTS, scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList } from '../utils/notices.js'
+import { SCOPES, NOTICE_TOPICS, ATTACH_EXTS, scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList, UNIT_NAMES } from '../utils/notices.js'
 
 const { useState, createElement: h } = window.React
 const fmtDate = (d) => new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -197,7 +198,9 @@ export default function News({ news = [], setNews, user }) {
                     h('i', { className: 'bi bi-paperclip me-1' }), a.name))),
                 h('div', { className: 'd-flex flex-wrap gap-3 small text-muted border-top pt-2' },
                   h('span', null, h('i', { className: 'bi bi-building me-1' }), n.author || 'Nhà trường'),
-                  h('span', null, h('i', { className: 'bi bi-calendar3 me-1' }), fmtDate(n.date))
+                  h('span', null, h('i', { className: 'bi bi-calendar3 me-1' }), fmtDate(n.date)),
+                  h(ContactButton, { role: user.role, to: scopeOf(n), label: 'Liên hệ ' + UNIT_NAMES[scopeOf(n)], className: 'btn btn-link btn-sm p-0 ms-auto',
+                    text: `Về tin “${n.title}”: ` })
                 )
               )
             )

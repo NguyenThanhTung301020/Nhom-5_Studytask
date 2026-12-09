@@ -1867,3 +1867,36 @@ describe('notices – quyền đăng và lưu trữ', () => {
     assert.deepEqual(archiveList(news, { q: 'học phí' }).map(x => x.url), ['u1'])
   })
 })
+
+// ── Liên hệ: nút ở các trang và chọn sẵn nơi nhận ──
+import { canContactKind, ownBox, resolveIntent, addFiles } from '../utils/contact.js'
+
+test('liên hệ: nút chỉ hiện với vai trò gửi được, hộp thư theo vai trò', () => {
+  assert.equal(canContactKind('student', 'teacher'), true)
+  assert.equal(canContactKind('teacher', 'teacher'), false)
+  assert.equal(canContactKind('teacher', 'training'), true)
+  assert.equal(canContactKind('finance', 'training'), false)
+  assert.equal(canContactKind('admin', 'admin'), false)
+  assert.equal(canContactKind('student', 'school'), false)
+  assert.equal(ownBox({ role: 'student', uid: 's' }), null)
+  assert.equal(ownBox({ role: 'teacher', uid: 't' }), 't')
+  assert.equal(ownBox({ role: 'finance', uid: 'f' }), 'finance')
+})
+
+test('liên hệ: chọn đúng giảng viên theo môn, báo khi môn chưa có giảng viên', () => {
+  const boxes = [{ box: 'training', kind: 'unit', canSend: true, subjectIds: [] },
+    { box: 'old', kind: 'teacher', canSend: false, subjectIds: [1] }, { box: 'gv', kind: 'teacher', canSend: true, subjectIds: [1] }]
+  assert.equal(resolveIntent({ to: 'teacher', subjectId: '1' }, boxes).box, 'gv')
+  assert.equal(resolveIntent({ to: 'training' }, boxes).box, 'training')
+  assert.equal(resolveIntent({ box: 'old' }, boxes).box, 'old')
+  assert.match(resolveIntent({ to: 'teacher', subjectId: 2 }, boxes).notice, /chưa có giảng viên/)
+  assert.deepEqual(resolveIntent(null, boxes), { box: null, notice: '' })
+})
+
+test('liên hệ: lọc tệp đính kèm theo định dạng, dung lượng, số lượng', () => {
+  const f = (name, size = 10) => ({ name, size })
+  assert.equal(addFiles([], [f('a.PNG'), f('b.pdf')]).files.length, 2)
+  assert.match(addFiles([], [f('a.exe')]).error, /định dạng/)
+  assert.match(addFiles([], [f('a.png', 11 * 1024 * 1024)]).error, /10MB/)
+  assert.equal(addFiles([], Array.from({ length: 7 }, (_, i) => f(i + '.jpg'))).files.length, 5)
+})
