@@ -1154,6 +1154,8 @@ body {
 .chat-meta { font-size: .68rem; opacity: .7; margin-top: 2px; text-align: right; }
 .chat-input { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border-color, rgba(128,128,128,.25)); align-items: flex-end; }
 .chat-input textarea { resize: none; max-height: 120px; }
+.chat-file { color: inherit; font-size: .85rem; word-break: break-all; }
+.chat-file img { display: block; max-width: min(220px, 100%); max-height: 220px; border-radius: 10px; }
 .chat-toast-stack { position: fixed; right: 16px; bottom: 16px; z-index: 2000; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); }
 .chat-toast { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #222); box-shadow: 0 6px 24px rgba(0,0,0,.22); border-left: 4px solid #1cc88a; cursor: pointer; }
 .chat-toast-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

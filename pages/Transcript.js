@@ -1,6 +1,7 @@
 // pages/Transcript.js – Bảng điểm toàn khóa của sinh viên: mỗi học phần một dòng (học phần | điểm), nhóm theo học kỳ.
 // Chỉ hiện điểm tổng kết học phần (thang 10 và điểm chữ); điểm thành phần xem ở trang Môn học.
 // useTranscript dùng chung cho trang Hồ sơ và Xét tốt nghiệp để số tín chỉ tích lũy, GPA ở mọi nơi trùng nhau.
+import ContactButton from '../components/ContactButton.js'
 import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
 import { listDocuments } from '../utils/store.js'
 import { load } from '../utils/helpers.js'
@@ -68,6 +69,7 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
   return h('div', { className: 'container-fluid p-3 p-md-4' },
     h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-card-checklist me-2 text-primary' }), 'Bảng điểm'),
     h('p', { className: 'text-muted small mb-3' }, 'Điểm tổng kết từng học phần theo học kỳ. Điểm thành phần (chuyên cần, bài tập, giữa kỳ, cuối kỳ) xem ở trang Môn học.'),
+    h('div', { className: 'mb-3' }, h(ContactButton, { role: user.role, to: 'training', label: 'Hỏi Phòng Đào tạo về bảng điểm', text: 'Về bảng điểm của tôi: ' })),
     h('div', { className: 'row g-3 mb-3' },
       h(Stat, { icon: 'award', color: 'success', label: 'Tín chỉ tích lũy', value: t.earnedCredits, note: requiredCredits ? `trên ${requiredCredits} TC của chương trình` : 'học phần đã đạt' }),
       h(Stat, { icon: 'graph-up', color: 'primary', label: 'GPA tích lũy (hệ 4)', value: t.gpa ?? '—', note: 'các học phần đã đạt' }),
@@ -92,7 +94,9 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
               return h('tr', { key: r.id },
                 h('td', { className: 'ps-3' },
                   h('div', { className: 'fw-semibold' }, r.name),
-                  h('div', { className: 'small text-muted' }, `${r.code} · ${r.credits} TC`)),
+                  h('div', { className: 'small text-muted' }, `${r.code} · ${r.credits} TC`),
+                  h(ContactButton, { role: user.role, to: 'teacher', subjectId: r.id, label: 'Hỏi giảng viên', className: 'btn btn-link btn-sm p-0',
+                    text: `Về điểm môn ${r.name} (${r.code})${r.final != null ? `, điểm tổng kết ${fmt(r.final)}` : ''}: ` })),
                 h('td', { className: 'text-end pe-3' },
                   r.final != null
                     ? h('div', null, h('span', { className: `fw-bold ${st.cls}` }, fmt(r.final)), h('span', { className: 'badge bg-light text-dark border ms-2' }, r.letter))

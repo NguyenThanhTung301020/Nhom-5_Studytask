@@ -33,6 +33,7 @@ import Deadlines  from './pages/Deadlines.js'
 import Statistics from './pages/Statistics.js'
 import Library    from './pages/Library.jsx'
 import Contact    from './pages/Contact.js'
+import { openContact } from './components/ContactButton.js'
 import Profile    from './pages/Profile.js'
 import Admin      from './pages/Admin.js'
 import Quiz       from './pages/Quiz.js'
@@ -608,8 +609,10 @@ function App() {
   useEffect(() => { save('st_settings', settings); applySettings(settings) }, [settings])
   useEffect(() => { applySettings(load('st_settings', DEFAULT_SETTINGS)) }, [])
 
+  const [contactIntent, setContactIntent] = useState(null)    // nơi nhận + ngữ cảnh khi mở Liên hệ từ nút ở trang khác
   const navigate = (pg, filter = {}) => {
     setPage(pg)
+    setContactIntent(null)
     if (pg === 'deadlines') setDlFilter({ ...filter, _ts: Date.now() })
   }
 
@@ -620,19 +623,21 @@ function App() {
   useEffect(() => { pageRef.current = page }, [page])
   useEffect(() => {
     if (!user?.uid || !isFirebaseReady()) return
-    const isAdmin = user.role === 'admin'
     const refresh = () => chatStatus().then(r => setChatUnread(r.unread)).catch(() => {})
     refresh()
     startRealtime()
     const off = subscribeChat((ev) => {
       if (ev.type === 'chat') {
-        const incoming = isAdmin ? !ev.msg.fromStaff : ev.msg.fromStaff
+        const mine = ev.thread === user.uid          // hội thoại mình hỏi; ngược lại là hộp thư mình nhận
+        const incoming = mine ? ev.msg.fromStaff : !ev.msg.fromStaff
         const watching = pageRef.current === 'contact' && !document.hidden
         if (incoming && !watching) {
-          const name = isAdmin ? (ev.fromName || 'Người dùng') : 'Bộ phận hỗ trợ'
-          setChatToasts(ts => [...ts.slice(-2), { id: ev.msg.id, name, text: ev.msg.text }])
+          const name = mine ? ev.boxName : (ev.fromName || 'Người dùng')
+          const text = ev.msg.text || 'Đã gửi tệp đính kèm'
+          const intent = mine ? { box: ev.box } : { thread: ev.thread }
+          setChatToasts(ts => [...ts.slice(-2), { id: ev.msg.id, name, text, intent }])
           beep()
-          if (document.hidden) desktopNotify(name + ' vừa nhắn tin', ev.msg.text, 'chat-' + ev.thread, () => setPage('contact'))
+          if (document.hidden) desktopNotify(name + ' vừa nhắn tin', text, 'chat-' + ev.thread, () => openContact(intent))
         }
         refresh()
       } else if (ev.type === 'read' || ev.type === 'hello' || (ev.type === 'conn' && ev.connected)) refresh()
@@ -691,7 +696,7 @@ function App() {
   useEffect(() => {
     const open = (page) => { if (page) { setPage(page); if (page === 'deadlines') setDlFilter({ _ts: Date.now() }) } }
     const fromSw = (e) => { if (e.data?.type === 'studytask-open') open(e.data.page) }
-    const fromPage = (e) => open(e.detail?.page)
+    const fromPage = (e) => { open(e.detail?.page); if (e.detail?.page === 'contact') { setContactIntent({ ...e.detail.intent, _ts: Date.now() }); window.scrollTo(0, 0) } }
     navigator.serviceWorker?.addEventListener('message', fromSw)
     window.addEventListener('studytask-open', fromPage)
     return () => { navigator.serviceWorker?.removeEventListener('message', fromSw); window.removeEventListener('studytask-open', fromPage) }
@@ -727,7 +732,7 @@ function App() {
         page === 'statistics' && h(Statistics, { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks }),
         page === 'profile'    && h(Profile,    { profile, setProfile, onSave: handleProfileSave, subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks, user, onAvatarChange: handleAvatarChange }),
         page === 'library'    && h(Library),
-        page === 'contact'    && h(Contact,    { user, contacts, setContacts }),
+        page === 'contact'    && h(Contact,    { key: contactIntent?._ts || 0, user, subjects, intent: contactIntent }),
         page === 'quiz'       && h(Quiz,       { quizzes: myQuizzes, setQuizzes, submissions, setSubmissions, subjects: mySubjects, user, role: user.role, onActivity: trackActivity, exams: myExams, onNavigate: navigate }),
         page === 'schedule'   && h(Schedule,   { schedule: mySchedule, setSchedule, exams: myExams, setExams, subjects: mySubjects, subjectTeacherMap, role: user.role, user, allUsers, quizzes: myQuizzes, submissions, setSubmissions, displayYears }),
         page === 'tools'      && h(Tools,      { user, deadlines: myDeadlines, exams: myExams, subjects: mySubjects, materials: myMaterials, quizzes: myQuizzes, homeworks: myHomeworks, submissions }),
@@ -750,7 +755,7 @@ function App() {
       h('i', { className: 'bi bi-exclamation-triangle-fill me-2' }), syncError,
       h('button', { className: 'btn-close', 'aria-label': 'Đóng', onClick: () => setSyncError(null) })),
     NAV_ITEMS.find(n => n.key === 'tools').roles.includes(user.role) && h(QuickNote, { key: ownerOf(user), owner: ownerOf(user) }),
-    h(ChatNotifier, { toasts: chatToasts, onClose: closeToast, onOpen: (t) => { closeToast(t.id); navigate(t.page || 'contact') } }),
+    h(ChatNotifier, { toasts: chatToasts, onClose: closeToast, onOpen: (t) => { closeToast(t.id); if (t.page) navigate(t.page); else openContact(t.intent) } }),
     showSettings && h(SettingsDrawer, { settings, role: user.role, onChange: (s) => setSettings(s), onClose: () => setShowSettings(false) }),
     !showSettings && h('button', { className: 'fab-settings', title: 'Tùy chỉnh giao diện', onClick: () => setShowSettings(true) },
       h('i', { className: 'bi bi-palette-fill' })

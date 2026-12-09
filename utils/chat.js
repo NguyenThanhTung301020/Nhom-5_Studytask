@@ -1,4 +1,4 @@
-// utils/chat.js – Hỗ trợ trực tuyến: kết nối thời gian thực (SSE /api/events) + API tin nhắn
+// utils/chat.js – Liên hệ: kết nối thời gian thực (SSE /api/events) + API tin nhắn
 import { apiCall } from './firebase.js'
 
 const listeners = new Set()
@@ -29,12 +29,20 @@ export function stopRealtime() {
   state = { connected: false, supportOnline: false }
 }
 
+// target: { box } khi là người hỏi, { thread } khi trả lời trong hộp thư của mình
 export const chatStatus   = () => apiCall('GET', '/chat/status')
+export const chatBoxes    = () => apiCall('GET', '/chat/boxes')
 export const chatThreads  = () => apiCall('GET', '/chat/threads')
-export const chatMessages = (thread, after = 0) =>
-  apiCall('GET', `/chat/messages?after=${after}` + (thread ? '&thread=' + encodeURIComponent(thread) : ''))
-export const chatSend     = (text, thread) => apiCall('POST', '/chat/messages', { text, thread })
-export const chatRead     = (thread) => apiCall('POST', '/chat/read', { thread })
+export const chatMessages = (target, after = 0) =>
+  apiCall('GET', `/chat/messages?after=${after}&` + new URLSearchParams(target))
+export const chatSend     = (target, text, files = []) => apiCall('POST', '/chat/messages', { ...target, text, files })
+export const chatRead     = (target) => apiCall('POST', '/chat/read', target)
+export async function chatUpload(file) {
+  const res = await fetch('/api/chat/upload?filename=' + encodeURIComponent(file.name), { method: 'POST', credentials: 'same-origin', body: file })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(data?.error?.message || `Tải tệp lỗi (${res.status})`)
+  return data
+}
 
 // ── Thông báo: trình duyệt + âm "ting" ──
 export const canDesktopNotify = () => typeof Notification !== 'undefined'

@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs, unquote, quote
 
 DATA_DIR   = os.environ.get('STUDYTASK_DATA', '/var/lib/studytask')
 UPLOAD_DIR = os.path.join(DATA_DIR, 'uploads')
@@ -41,6 +41,14 @@ MAX_NOTICE_FILE = 10 * 1024 * 1024
 NOTICE_FILES_MAX = 5                               # số tệp đính kèm tối đa mỗi tin
 NOTICE_SCOPES = ('school', 'training', 'finance')  # khớp SCOPES trong utils/notices.js
 UNIT_NAMES = {'training': 'Phòng Đào tạo', 'finance': 'Phòng Tài chính'}
+UNIT_BOXES = ('admin', 'training', 'finance')   # hộp thư dùng chung của đơn vị; hộp thư giáo viên mang uid của chính giáo viên đó
+BOX_NAMES = {'admin': 'Quản trị viên', **UNIT_NAMES}
+CHAT_DIR_NAME = 'chat-files'                     # tệp đính kèm tin nhắn: NẰM NGOÀI uploads/ để nginx không phục vụ trực tiếp
+CHAT_EXTS = {'jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt', 'zip'}
+MAX_CHAT_FILE = 10 * 1024 * 1024
+CHAT_FILES_MAX = 5                                # số tệp tối đa mỗi tin nhắn
+CHAT_UPLOADS_PER_DAY = 30
+CHAT_NAME = re.compile(r'[0-9a-f]{32}\.[a-z0-9]{1,5}')
 NOTICE_KEYS = (('news', 'author'), ('forms', 'uploadedBy'))     # (khóa trong sharedData/global, trường ghi đơn vị đăng)
 MAGIC = {'pdf': (b'%PDF',), 'docx': (b'PK',), 'xlsx': (b'PK',), 'pptx': (b'PK',), 'zip': (b'PK',), 'rar': (b'Rar!',), '7z': (b'7z\xbc\xaf',),
          'png': (b'\x89PNG',), 'jpg': (b'\xff\xd8',), 'jpeg': (b'\xff\xd8',), 'gif': (b'GIF8',), 'webp': (b'RIFF',),
@@ -83,7 +91,10 @@ def db():
           CREATE INDEX IF NOT EXISTS chat_thread ON chat(thread, id);
           CREATE TABLE IF NOT EXISTS submission_files (
             stored TEXT PRIMARY KEY, uid TEXT NOT NULL, hw TEXT NOT NULL, created REAL NOT NULL);
+          CREATE TABLE IF NOT EXISTS chat_files (
+            stored TEXT PRIMARY KEY, uid TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, created REAL NOT NULL, msg INTEGER);
         ''')
+        migrate_chat(_db)
         migrate_username(_db)
         try:
             migrate_quizzes(_db)
@@ -92,6 +103,13 @@ def db():
                 _db.execute('ROLLBACK')
             raise            # không phục vụ khi chưa tách được đáp án; CSDL đã có bản sao lưu .bak-pre-quiz-v3
     return _db
+
+
+def migrate_chat(conn):
+    """Bản cũ chỉ có hộp thư hỗ trợ của Admin → thêm cột `box` (nơi nhận); tin cũ giữ nguyên ở hộp thư 'admin'."""
+    if 'box' not in [r[1] for r in conn.execute('PRAGMA table_info(chat)')]:
+        conn.execute("ALTER TABLE chat ADD COLUMN box TEXT NOT NULL DEFAULT 'admin'")
+    conn.execute('CREATE INDEX IF NOT EXISTS chat_box ON chat(box, thread, id)')
 
 
 def migrate_username(conn):
@@ -1622,8 +1640,107 @@ def sse(ev):
     return ('data: %s\n\n' % json.dumps(ev, ensure_ascii=False)).encode()
 
 
+# Mỗi hội thoại là cặp (thread = uid người hỏi, box = nơi nhận). Người hỏi chỉ thấy hội thoại của chính mình;
+# bên nhận chỉ thấy hộp thư của mình (Admin KHÔNG đọc được tin gửi phòng ban hay giáo viên).
+CHAT_COLS = 'id,thread,sender,from_staff,text,ts,read,box'
+
+
 def chat_msg(r):
-    return {'id': r[0], 'thread': r[1], 'sender': r[2], 'fromStaff': bool(r[3]), 'text': r[4], 'ts': r[5], 'read': bool(r[6])}
+    files = db().execute('SELECT stored,name,size FROM chat_files WHERE msg=? ORDER BY rowid', (r[0],)).fetchall()
+    return {'id': r[0], 'thread': r[1], 'sender': r[2], 'fromStaff': bool(r[3]), 'text': r[4], 'ts': r[5], 'read': bool(r[6]),
+            'box': r[7], 'files': [{'url': f'/api/files/chat/{s}', 'name': n, 'size': z} for s, n, z in files]}
+
+
+def own_box(uid, role):
+    """Hộp thư người này được đọc và trả lời với tư cách bên nhận. Sinh viên không có."""
+    if role in UNIT_BOXES:
+        return role
+    return uid if role == 'teacher' else None
+
+
+def can_contact(uid, role, box):
+    """Người này (với tư cách người hỏi) được gửi tin vào hộp thư `box` không."""
+    if role == 'admin' or not box:
+        return False
+    if box == 'admin':
+        return True
+    if box in UNIT_NAMES:
+        return role in ('student', 'teacher')
+    return role == 'student' and (doc_get('user', box) or {}).get('role') == 'teacher' and teaches_student(box, uid)
+
+
+def box_name(box):
+    return BOX_NAMES.get(box) or (doc_get('user', box) or {}).get('name') or '(đã xóa)'
+
+
+def box_members(box):
+    """uid đang online của bên nhận."""
+    if box not in UNIT_BOXES:
+        return {box}
+    with _sub_lock:
+        return {u for u, r in _sub_roles.items() if r == box and u in _subs}
+
+
+def box_online(box):
+    with _sub_lock:
+        return any((r == box if box in UNIT_BOXES else u == box) and u in _subs for u, r in _sub_roles.items())
+
+
+def taught_subjects(teacher, student):
+    """Môn giáo viên dạy sinh viên này (cùng quy tắc với teaches_student), để giao diện chọn đúng giáo viên theo môn."""
+    theirs, secs = student.get('subjectIds'), teacher_sections(teacher)
+    if secs is not None and student.get('classId'):
+        ids = {s for c, s in secs if c == student['classId']}
+    else:
+        ids = set(teacher.get('subjectIds') or [])
+    return sorted((s for s in ids if theirs is None or s in theirs), key=str)
+
+
+def chat_last(thread, box):
+    r = db().execute(f'SELECT {CHAT_COLS} FROM chat WHERE thread=? AND box=? ORDER BY id DESC LIMIT 1', (thread, box)).fetchone()
+    return chat_msg(r) if r else None
+
+
+def chat_boxes(uid, role):
+    """Danh sách nơi nhận của người hỏi: nơi được gửi, cộng nơi đã từng trao đổi (chỉ còn đọc)."""
+    me = doc_get('user', uid) or {}
+    ids = [b for b in UNIT_BOXES if can_contact(uid, role, b)]
+    subjects = {}
+    if role == 'student':
+        for tid, raw in db().execute("SELECT id, data FROM docs WHERE col='user'").fetchall():
+            t = json.loads(raw)
+            if t.get('role') == 'teacher' and teaches_student(tid, uid):
+                ids.append(tid)
+                subjects[tid] = taught_subjects(t, me)
+    allowed = set(ids)
+    ids += [r[0] for r in db().execute('SELECT DISTINCT box FROM chat WHERE thread=?', (uid,)).fetchall() if r[0] not in allowed]
+    out = []
+    for b in ids:
+        unread = db().execute('SELECT COUNT(*) FROM chat WHERE thread=? AND box=? AND from_staff=1 AND read=0', (uid, b)).fetchone()[0]
+        out.append({'box': b, 'kind': 'unit' if b in UNIT_BOXES else 'teacher', 'name': box_name(b),
+                    'avatar': '' if b in UNIT_BOXES else (doc_get('user', b) or {}).get('avatar', ''),
+                    'subjectIds': subjects.get(b, []), 'online': box_online(b), 'unread': unread,
+                    'last': chat_last(uid, b), 'canSend': b in allowed})
+    return out
+
+
+def remove_chat_files(stored_names):
+    for s in stored_names:
+        if CHAT_NAME.fullmatch(s):
+            try:
+                os.remove(os.path.join(DATA_DIR, CHAT_DIR_NAME, s))
+            except OSError:
+                pass
+
+
+def drop_chat_of(uid):
+    """Xóa tài khoản: xóa hội thoại người đó đã hỏi, tin và tệp đính kèm. Tin người khác đã gửi cho họ vẫn còn trong lịch sử của người gửi."""
+    gone = [r[0] for r in db().execute('SELECT stored FROM chat_files WHERE msg IN (SELECT id FROM chat WHERE thread=?) OR (uid=? AND msg IS NULL)',
+                                       (uid, uid)).fetchall()]
+    for s in gone:
+        db().execute('DELETE FROM chat_files WHERE stored=?', (s,))
+    db().execute('DELETE FROM chat WHERE thread=?', (uid,))
+    remove_chat_files(gone)
 
 
 _chat_rate = {}   # uid -> [timestamps]
@@ -2075,62 +2192,139 @@ class Handler(BaseHTTPRequestHandler):
                 contacts[uid] = {k: str(v) for k, v in row.items() if v}
             return self.send(200, {'contacts': contacts})
 
-        # ── hỗ trợ trực tuyến (chat) ──
+        # ── liên hệ (chat): hộp thư đơn vị dùng chung, hộp thư riêng của từng giáo viên ──
         if p[:1] == ['chat']:
             u = self.need_user()
             uid = u['uid']
-            admin = role_of(u) == 'admin'
+            role = role_of(u)
+            own = own_box(uid, role)
+
+            def conversation(thread):
+                """(thread, box, là_bên_nhận). Có `thread` của người khác = đang ở hộp thư của mình; không thì là người hỏi."""
+                if own and thread and thread != uid:
+                    return thread, own, True
+                if role == 'admin':
+                    raise ApiError(400, 'bad-request', 'Thiếu thread.')
+                return uid, None, False
+
             if p == ['chat', 'status'] and method == 'GET':
-                unread = db().execute('SELECT COUNT(*) FROM chat WHERE from_staff=0 AND read=0' if admin else
-                                      'SELECT COUNT(*) FROM chat WHERE thread=? AND from_staff=1 AND read=0',
-                                      () if admin else (uid,)).fetchone()[0]
-                return self.send(200, {'unread': unread, 'supportOnline': support_online()})
+                inbox = db().execute('SELECT COUNT(*) FROM chat WHERE box=? AND from_staff=0 AND read=0', (own,)).fetchone()[0] if own else 0
+                mine = db().execute('SELECT COUNT(*) FROM chat WHERE thread=? AND from_staff=1 AND read=0', (uid,)).fetchone()[0]
+                return self.send(200, {'unread': inbox + mine, 'inbox': inbox, 'mine': mine, 'supportOnline': support_online()})
+            if p == ['chat', 'boxes'] and method == 'GET':
+                return self.send(200, {'boxes': [] if role == 'admin' else chat_boxes(uid, role)})
             if p == ['chat', 'threads'] and method == 'GET':
-                if not admin:
-                    raise ApiError(403, 'permission-denied', 'Chỉ quản trị viên xem danh sách hội thoại.')
-                rows = db().execute('''SELECT c.thread, MAX(c.id),
-                      SUM(CASE WHEN c.from_staff=0 AND c.read=0 THEN 1 ELSE 0 END) FROM chat c GROUP BY c.thread ORDER BY MAX(c.id) DESC LIMIT 200''').fetchall()
-                online = online_admins() | {x for x in _subs}
+                if not own:
+                    raise ApiError(403, 'permission-denied', 'Bạn không có hộp thư nhận tin.')
+                rows = db().execute('''SELECT thread, SUM(CASE WHEN from_staff=0 AND read=0 THEN 1 ELSE 0 END) FROM chat
+                      WHERE box=? GROUP BY thread ORDER BY MAX(id) DESC LIMIT 200''', (own,)).fetchall()
+                online = {x for x in _subs}
                 out = []
-                for th, last_id, unread in rows:
-                    m = db().execute('SELECT id,thread,sender,from_staff,text,ts,read FROM chat WHERE id=?', (last_id,)).fetchone()
+                for th, unread in rows:
                     pr = doc_get('user', th) or {}
                     out.append({'thread': th, 'name': pr.get('name', '(đã xóa)'), 'role': pr.get('role', ''), 'avatar': pr.get('avatar', ''),
-                                'username': pr.get('username', ''), 'unread': unread or 0, 'last': chat_msg(m), 'online': th in online})
+                                'username': pr.get('username', ''), 'unread': unread or 0, 'last': chat_last(th, own), 'online': th in online})
                 return self.send(200, {'threads': out})
             if p == ['chat', 'messages'] and method == 'GET':
-                thread = (q.get('thread') or [''])[0] if admin else uid
-                if not thread:
-                    raise ApiError(400, 'bad-request', 'Thiếu thread.')
+                thread, box, _ = conversation((q.get('thread') or [''])[0])
+                box = box or (q.get('box') or ['admin'])[0]
                 after = int((q.get('after') or ['0'])[0] or 0)
-                rows = db().execute('SELECT id,thread,sender,from_staff,text,ts,read FROM chat WHERE thread=? AND id>? ORDER BY id LIMIT 300',
-                                    (thread, after)).fetchall()
+                rows = db().execute(f'SELECT {CHAT_COLS} FROM chat WHERE thread=? AND box=? AND id>? ORDER BY id LIMIT 300',
+                                    (thread, box, after)).fetchall()
                 return self.send(200, {'messages': [chat_msg(r) for r in rows], 'supportOnline': support_online()})
+            if p == ['chat', 'upload'] and method == 'POST':
+                name = (q.get('filename') or ['file'])[0].replace('\\', '/').rsplit('/', 1)[-1][-120:]
+                ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
+                if ext not in CHAT_EXTS:
+                    raise ApiError(400, 'bad-file-type', 'Tệp đính kèm chỉ nhận: ' + ', '.join('.' + x for x in sorted(CHAT_EXTS)) + '.')
+                now = time.time()
+                stale = [r[0] for r in db().execute('SELECT stored FROM chat_files WHERE msg IS NULL AND created<?', (now - 86400,)).fetchall()]
+                db().execute('DELETE FROM chat_files WHERE msg IS NULL AND created<?', (now - 86400,))
+                remove_chat_files(stale)
+                if db().execute('SELECT COUNT(*) FROM chat_files WHERE uid=? AND created>?', (uid, now - 86400)).fetchone()[0] >= CHAT_UPLOADS_PER_DAY:
+                    raise ApiError(429, 'too-many-requests', f'Mỗi tài khoản gửi tối đa {CHAT_UPLOADS_PER_DAY} tệp mỗi ngày.')
+                data = self.body(MAX_CHAT_FILE)
+                if not data:
+                    raise ApiError(400, 'empty', 'File rỗng.')
+                sig = MAGIC.get(ext)
+                if sig and not data.startswith(sig):
+                    raise ApiError(400, 'bad-file-content', f'Nội dung file không đúng định dạng .{ext}.')
+                stored = f'{secrets.token_hex(16)}.{ext}'
+                folder = os.path.join(DATA_DIR, CHAT_DIR_NAME)
+                os.makedirs(folder, mode=0o700, exist_ok=True)
+                with open(os.path.join(folder, stored), 'wb') as f:
+                    f.write(data)
+                db().execute('INSERT INTO chat_files VALUES (?,?,?,?,?,NULL)', (stored, uid, name, len(data), now))
+                return self.send(200, {'id': stored, 'name': name, 'size': len(data)})
             if p == ['chat', 'messages'] and method == 'POST':
                 b = self.json_body()
                 text = str(b.get('text', '')).strip()
-                if not text or len(text) > 2000:
-                    raise ApiError(400, 'bad-message', 'Tin nhắn phải từ 1 đến 2000 ký tự.')
+                files = b.get('files') or []
+                if not isinstance(files, list) or len(files) > CHAT_FILES_MAX or len(set(map(str, files))) != len(files):
+                    raise ApiError(400, 'bad-message', f'Mỗi tin kèm tối đa {CHAT_FILES_MAX} tệp.')
+                if (not text and not files) or len(text) > 2000:
+                    raise ApiError(400, 'bad-message', 'Tin nhắn phải từ 1 đến 2000 ký tự hoặc có tệp đính kèm.')
+                for f in files:      # chỉ đính tệp do chính mình tải lên và chưa dùng ở tin khác
+                    if not db().execute('SELECT 1 FROM chat_files WHERE stored=? AND uid=? AND msg IS NULL', (str(f), uid)).fetchone():
+                        raise ApiError(400, 'bad-file', 'Tệp đính kèm không hợp lệ, hãy chọn lại.')
+                thread, box, staff = conversation(str(b.get('thread') or ''))
+                if staff:
+                    if not doc_get('user', thread):
+                        raise ApiError(404, 'not-found', 'Không tìm thấy người dùng.')
+                    # Chỉ Admin được chủ động nhắn trước; phòng ban và giáo viên trả lời người đã gửi cho mình
+                    if role != 'admin' and not chat_last(thread, box):
+                        raise ApiError(403, 'permission-denied', 'Bạn chỉ trả lời được người đã nhắn cho bạn.')
+                else:
+                    box = str(b.get('box') or 'admin')
+                    if not can_contact(uid, role, box):
+                        raise ApiError(403, 'permission-denied', 'Bạn không gửi được tin cho nơi nhận này.')
                 now = time.time()
                 lst = [t for t in _chat_rate.get(uid, []) if now - t < 60]
                 if len(lst) >= 20:
                     raise ApiError(429, 'too-many-requests', 'Bạn gửi quá nhanh, vui lòng chậm lại.')
                 _chat_rate[uid] = lst + [now]
-                thread = str(b.get('thread', '')) if admin else uid
-                if admin and not doc_get('user', thread):
-                    raise ApiError(404, 'not-found', 'Không tìm thấy người dùng.')
-                cur = db().execute('INSERT INTO chat (thread,sender,from_staff,text,ts,read) VALUES (?,?,?,?,?,0)',
-                                   (thread, uid, 1 if admin else 0, text, now))
-                msg = chat_msg((cur.lastrowid, thread, uid, 1 if admin else 0, text, now, 0))
+                cur = db().execute('INSERT INTO chat (thread,sender,from_staff,text,ts,read,box) VALUES (?,?,?,?,?,0,?)',
+                                   (thread, uid, 1 if staff else 0, text, now, box))
+                for f in files:
+                    db().execute('UPDATE chat_files SET msg=? WHERE stored=?', (cur.lastrowid, str(f)))
+                msg = chat_msg((cur.lastrowid, thread, uid, 1 if staff else 0, text, now, 0, box))
                 sender = doc_get('user', uid) or {}
-                publish(online_admins() | {thread}, {'type': 'chat', 'thread': thread, 'msg': msg,
+                publish(box_members(box) | {thread}, {'type': 'chat', 'thread': thread, 'box': box, 'boxName': box_name(box), 'msg': msg,
                                                       'fromName': sender.get('name', ''), 'fromRole': sender.get('role', '')})
                 return self.send(200, {'message': msg})
             if p == ['chat', 'read'] and method == 'POST':
-                thread = str(self.json_body().get('thread', '')) if admin else uid
-                db().execute('UPDATE chat SET read=1 WHERE thread=? AND from_staff=?', (thread, 0 if admin else 1))
-                publish(online_admins() | {thread}, {'type': 'read', 'thread': thread, 'by': 'staff' if admin else 'user'})
+                b = self.json_body()
+                thread, box, staff = conversation(str(b.get('thread') or ''))
+                box = box or str(b.get('box') or 'admin')
+                db().execute('UPDATE chat SET read=1 WHERE thread=? AND box=? AND from_staff=?', (thread, box, 0 if staff else 1))
+                publish(box_members(box) | {thread}, {'type': 'read', 'thread': thread, 'box': box, 'by': 'staff' if staff else 'user'})
                 return self.send(200, {'ok': True})
+
+        # ── tải tệp đính kèm tin nhắn: người tải lên, người hỏi trong hội thoại, hoặc bên nhận của đúng hộp thư đó ──
+        if len(p) == 3 and p[:2] == ['files', 'chat'] and method == 'GET':
+            u = self.need_user()
+            stored = p[2]
+            row = db().execute('SELECT f.uid, f.name, c.thread, c.box FROM chat_files f LEFT JOIN chat c ON c.id=f.msg WHERE f.stored=?',
+                               (stored,)).fetchone() if CHAT_NAME.fullmatch(stored) else None
+            if not row:
+                raise ApiError(404, 'not-found', 'Không tìm thấy.')
+            if u['uid'] not in (row[0], row[2]) and (row[3] is None or own_box(u['uid'], role_of(u)) != row[3]):
+                raise ApiError(403, 'permission-denied', 'Bạn không có quyền xem tệp này.')
+            path = os.path.join(DATA_DIR, CHAT_DIR_NAME, stored)
+            if not os.path.isfile(path):
+                raise ApiError(404, 'not-found', 'Không tìm thấy.')
+            with open(path, 'rb') as f:
+                data = f.read()
+            ext = stored.rsplit('.', 1)[-1]
+            self.send_response(200)
+            self.send_header('Content-Type', INLINE_TYPES.get(ext, 'application/octet-stream'))
+            self.send_header('Content-Length', str(len(data)))
+            self.send_header('Content-Disposition', ('inline' if ext in INLINE_TYPES else 'attachment') + f"; filename*=UTF-8''{quote(row[1])}")
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Cache-Control', 'private, no-store')
+            self.end_headers()
+            self.write(data)
+            return
 
         # ── Dữ liệu cũ: Admin xem trước, tải bản trích lục, rồi xóa (học phần đã kết thúc ngoài khoảng hiển thị) ──
         if p == ['admin', 'old-data'] and method == 'GET':
@@ -2211,7 +2405,7 @@ class Handler(BaseHTTPRequestHandler):
                 drop_avatar_file((doc_get('user', p[2]) or {}).get('avatar'))
                 for t in ('accounts', 'sessions', 'contact_email', 'codes'):
                     db().execute(f'DELETE FROM {t} WHERE uid=?', (p[2],))
-                db().execute('DELETE FROM chat WHERE thread=?', (p[2],))
+                drop_chat_of(p[2])
                 for col in ('user', 'userData', 'activities'):
                     db().execute('DELETE FROM docs WHERE col=? AND id=?', (col, p[2]))
                 drop_quiz_results(p[2])
@@ -2732,6 +2926,7 @@ def cli(argv):
         r = db().execute('SELECT uid FROM accounts WHERE username=?', (norm_user(argv[2]),)).fetchone()
         for t in ('accounts', 'sessions'):
             db().execute(f'DELETE FROM {t} WHERE uid=?', (r[0],))
+        drop_chat_of(r[0])
         for col in ('user', 'userData', 'activities'):
             db().execute('DELETE FROM docs WHERE col=? AND id=?', (col, r[0]))
         drop_quiz_results(r[0])
