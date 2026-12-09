@@ -33,6 +33,7 @@ export function stopRealtime() {
 export const chatStatus   = () => apiCall('GET', '/chat/status')
 export const chatBoxes    = () => apiCall('GET', '/chat/boxes')
 export const chatThreads  = () => apiCall('GET', '/chat/threads')
+export const chatStudents = () => apiCall('GET', '/chat/students')
 export const chatMessages = (target, after = 0) =>
   apiCall('GET', `/chat/messages?after=${after}&` + new URLSearchParams(target))
 export const chatSend     = (target, text, files = []) => apiCall('POST', '/chat/messages', { ...target, text, files })

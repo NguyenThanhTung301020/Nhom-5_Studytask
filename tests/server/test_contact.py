@@ -91,7 +91,15 @@ try:
     req('POST', '/api/chat/read', {'box': 'training'}, sv)
     chk('đọc xong hết chưa đọc', boxes(sv)['training']['unread'] == 0)
     chk('Tài chính không nhắn trước được', send(tc, thread=S) == 403)
-    chk('giáo viên không nhắn trước được', send(gv2, thread=S) == 403)
+    chk('giáo viên không nhắn trước sinh viên mình không dạy', send(gv2, thread=S) == 403)
+    S2 = uid['sv02']
+    names = lambda c: [x['uid'] for x in req('GET', '/api/chat/students', ck=c)[1].get('students', [])]
+    chk('danh sách để nhắn trước chỉ gồm sinh viên đang dạy', names(gv) == [S] and names(gv2) == [S2])
+    chk('chỉ giáo viên lấy được danh sách này', all(req('GET', '/api/chat/students', ck=c)[0] == 403 for c in (sv, dt, tc, ad)))
+    chk('giáo viên nhắn trước sinh viên mình dạy', send(gv2, 'em gặp thầy nhé', thread=S2) == 200)
+    chk('sinh viên nhận được và trả lời được', boxes(sv2)[G2]['unread'] == 1 and send(sv2, 'vâng ạ', box=G2) == 200)
+    chk('tin giáo viên nhắn trước là riêng tư', msgs(ad, 'thread=' + S2) == [] and msgs(gv, 'thread=' + S2) == [] and msgs(sv, f'thread={S2}&box={G2}') == [])
+    chk('giáo viên không nhắn trước giáo viên hay phòng ban', send(gv, thread=G2) == 403 and send(gv, thread=uid['dt01']) == 403)
 
     # ── tệp đính kèm ──
     png = b'\x89PNG\r\n\x1a\n' + b'0' * 20

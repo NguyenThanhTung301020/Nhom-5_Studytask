@@ -3,7 +3,7 @@
 import UserAvatar from '../components/UserAvatar.js'
 import { ROLES } from '../utils/constants.js'
 import { isFirebaseReady } from '../utils/firebase.js'
-import { subscribe, chatMessages, chatSend, chatRead, chatThreads, chatBoxes, chatUpload, chatStatus,
+import { subscribe, chatMessages, chatSend, chatRead, chatThreads, chatBoxes, chatUpload, chatStatus, chatStudents,
          desktopPermission, askDesktopPermission, canDesktopNotify } from '../utils/chat.js'
 import { BOX_INFO, ATTACH_EXTS, addFiles, isImage, ownBox, resolveIntent } from '../utils/contact.js'
 
@@ -147,12 +147,13 @@ const mergeMsgs = (prev, add) => {
 }
 
 // ── Khung hai cột: danh sách bên trái, hội thoại bên phải; điện thoại hiện từng cột ──
-function ChatLayout({ title, extra, items, empty, selected, onSelect, onBack, head, chat }) {
+function ChatLayout({ title, extra, items, empty, selected, onSelect, onBack, head, chat, picker }) {
   return h('div', { className: 'card border-0 shadow-sm chat-card' },
     h('div', { className: 'row g-0 chat-admin' },
       h('div', { className: `col-md-4 chat-list${selected ? ' d-none d-md-block' : ''}` },
         h('div', { className: 'chat-head' }, h('div', { className: 'flex-grow-1 fw-bold' }, title), extra),
-        items.length === 0 ? empty : items.map(t => h('button', { key: t.id, className: `chat-thread${t.id === selected ? ' active' : ''}`, onClick: () => onSelect(t.id) },
+        picker,
+        !picker && (items.length === 0 ? empty : items.map(t => h('button', { key: t.id, className: `chat-thread${t.id === selected ? ' active' : ''}`, onClick: () => onSelect(t.id) },
           h(UserAvatar, { name: t.name, src: t.avatar, size: 40, color: t.color, online: t.online }),
           h('div', { className: 'flex-grow-1 min-w-0 text-start' },
             h('div', { className: 'd-flex justify-content-between gap-2' },
@@ -160,7 +161,7 @@ function ChatLayout({ title, extra, items, empty, selected, onSelect, onBack, he
               t.time && h('small', { className: 'text-muted flex-shrink-0' }, t.time)),
             h('div', { className: 'd-flex justify-content-between gap-2' },
               h('small', { className: `text-truncate ${t.unread ? 'text-body fw-semibold' : 'text-muted'}` }, t.sub),
-              t.unread > 0 && h('span', { className: 'badge bg-danger rounded-pill flex-shrink-0' }, t.unread)))))),
+              t.unread > 0 && h('span', { className: 'badge bg-danger rounded-pill flex-shrink-0' }, t.unread))))))),
       h('div', { className: `col-md-8 d-flex flex-column min-w-0${selected ? '' : ' d-none d-md-flex'}` },
         !head ? h('div', { className: 'm-auto text-center text-muted p-5' }, h('i', { className: 'bi bi-chat-dots fs-1 d-block mb-2' }), 'Chọn một hội thoại để xem và trả lời')
           : h(window.React.Fragment, null,
@@ -221,13 +222,34 @@ function SendView({ user, subjects, intent }) {
     }))
 }
 
+// Giáo viên chọn sinh viên mình dạy để nhắn trước
+function StudentPicker({ students, onPick }) {
+  const [q, setQ] = useState('')
+  const key = q.trim().toLowerCase()
+  const found = students.filter(s => !key || [s.name, s.username, s.className].some(v => String(v).toLowerCase().includes(key)))
+  return h('div', { className: 'p-2' },
+    h('input', { className: 'form-control form-control-sm mb-1', placeholder: 'Tìm tên, tài khoản, lớp…', 'aria-label': 'Tìm sinh viên', autoFocus: true,
+      value: q, onChange: e => setQ(e.target.value) }),
+    found.length === 0 && h('div', { className: 'p-3 text-center text-muted small' }, 'Không tìm thấy sinh viên.'),
+    found.slice(0, 50).map(s => h('button', { key: s.uid, className: 'chat-thread', onClick: () => onPick(s.uid) },
+      h(UserAvatar, { name: s.name, src: s.avatar, size: 32, color: ROLES.student.color }),
+      h('div', { className: 'min-w-0 text-start' },
+        h('div', { className: 'fw-semibold text-truncate' }, s.name),
+        h('small', { className: 'text-muted' }, [s.username, s.className].filter(Boolean).join(' · '))))),
+    found.length > 50 && h('div', { className: 'small text-muted p-2' }, `Còn ${found.length - 50} sinh viên, hãy gõ thêm để lọc.`))
+}
+
 // ── Bên nhận: hộp thư đến của đơn vị hoặc của riêng giáo viên ──
 function InboxView({ user, intent }) {
   const [threads, setThreads] = useState([])
   const [sel, setSel] = useState(intent?.thread || null)
   const [error, setError] = useState('')
   const [perm, setPerm] = useState(desktopPermission())
+  const [students, setStudents] = useState([])
+  const [picking, setPicking] = useState(false)
   const timer = useRef(null)
+  const teacher = user.role === 'teacher'
+  useEffect(() => { if (teacher) chatStudents().then(r => setStudents(r.students)).catch(e => setError(e.message)) }, [teacher])
 
   const load = useCallback(async () => {
     try { const r = await chatThreads(); setThreads(r.threads) } catch (e) { setError(e.message) }
@@ -244,17 +266,20 @@ function InboxView({ user, intent }) {
   }, [load])
 
   const view = (t) => ({ id: t.thread, name: t.name, avatar: t.avatar, color: ROLES[t.role]?.color || '#4e73df', online: t.online,
-    unread: t.thread === sel ? 0 : t.unread, time: fmtTime(t.last.ts), sub: preview(t.last, t.last.fromStaff),
+    unread: t.thread === sel ? 0 : t.unread, time: t.last ? fmtTime(t.last.ts) : '', sub: t.last ? preview(t.last, t.last.fromStaff) : 'Cuộc trò chuyện mới',
     about: `${ROLES[t.role]?.label || t.role} · ${t.username}` })
-  const cur = threads.find(t => t.thread === sel)
+  const fresh = students.find(s => s.uid === sel)      // chưa có tin nào: dựng từ danh sách sinh viên
+  const cur = threads.find(t => t.thread === sel) || (fresh && { ...fresh, thread: fresh.uid, role: 'student', unread: 0, last: null })
   const head = cur && view(cur)
   return h(window.React.Fragment, null,
     error && h('div', { className: 'alert alert-warning py-2 small', role: 'alert' }, error),
     h(ChatLayout, {
       title: h(window.React.Fragment, null, h('i', { className: 'bi bi-inbox me-2' }), 'Hộp thư đến'),
-      extra: canDesktopNotify() && perm !== 'granted' && h('button', { className: 'btn btn-outline-primary btn-sm', title: 'Nhận thông báo khi có tin mới, kể cả khi đang ở tab khác',
+      picker: picking && h(StudentPicker, { students, onPick: (id) => { setSel(id); setPicking(false) } }),
+      extra: h('div', { className: 'd-flex gap-1' }, teacher && h('button', { className: 'btn btn-primary btn-sm', onClick: () => setPicking(p => !p) },
+        picking ? 'Đóng' : h(window.React.Fragment, null, h('i', { className: 'bi bi-pencil-square me-1' }), 'Nhắn sinh viên')), canDesktopNotify() && perm !== 'granted' && h('button', { className: 'btn btn-outline-primary btn-sm', title: 'Nhận thông báo khi có tin mới, kể cả khi đang ở tab khác',
         onClick: async () => setPerm(await askDesktopPermission()), disabled: perm === 'denied' },
-        h('i', { className: 'bi bi-bell me-1' }), perm === 'denied' ? 'Bị chặn' : 'Bật thông báo'),
+        h('i', { className: 'bi bi-bell me-1' }), perm === 'denied' ? 'Bị chặn' : 'Bật thông báo')),
       items: threads.map(view), selected: sel, onSelect: setSel, onBack: () => setSel(null), head,
       empty: h('div', { className: 'p-4 text-center text-muted small' }, h('i', { className: 'bi bi-chat-square-text fs-2 d-block mb-2' }), 'Chưa có tin nhắn nào gửi đến.'),
       chat: cur && h(Chat, { key: cur.thread, user, target: { thread: cur.thread }, peer: head, placeholder: 'Chưa có tin nhắn.' }),

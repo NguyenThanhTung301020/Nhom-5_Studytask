@@ -4,7 +4,7 @@ Việc ngoài kế hoạch tuần 10. Nhánh `feat/lien-he-phong-ban-giang-vien`
 
 ## Yêu cầu
 
-Sinh viên có việc cần liên hệ phòng ban và giảng viên: mở rộng trang Liên hệ cho các vai trò đó và thêm nút liên hệ trực tiếp ở các trang liên quan. Chốt thêm: Quản trị viên, Đào tạo, Tài chính dùng hộp thư chung; giảng viên có hộp thư riêng; gửi kèm được ảnh và tệp để khiếu nại, xin hỗ trợ.
+Sinh viên có việc cần liên hệ phòng ban và giảng viên: mở rộng trang Liên hệ cho các vai trò đó và thêm nút liên hệ trực tiếp ở các trang liên quan. Chốt thêm: Quản trị viên, Đào tạo, Tài chính dùng hộp thư chung; giảng viên có hộp thư riêng và nhắn riêng được cho sinh viên khi cần; gửi kèm được ảnh và tệp để khiếu nại, xin hỗ trợ.
 
 ## Trước khi sửa
 
@@ -17,12 +17,13 @@ Sinh viên có việc cần liên hệ phòng ban và giảng viên: mở rộng
 | Người dùng | Gửi được cho | Hộp thư đến |
 |---|---|---|
 | Sinh viên | Admin, Đào tạo, Tài chính, giảng viên đang dạy mình | không có |
-| Giáo viên | Admin, Đào tạo, Tài chính | riêng của mình |
+| Giáo viên | Admin, Đào tạo, Tài chính; nhắn trước sinh viên mình đang dạy | riêng của mình |
 | Đào tạo, Tài chính | Admin | chung của phòng |
 | Admin | trả lời, hoặc nhắn trước như cũ | chung của Admin |
 
 - Chỉ người hỏi và bên nhận đọc được tin và tệp. Admin không đọc được tin gửi phòng ban hay giảng viên.
-- Phòng ban và giáo viên chỉ trả lời người đã nhắn, không nhắn trước.
+- Giáo viên nhắn trước được sinh viên mình đang dạy: nút "Nhắn sinh viên" trong hộp thư đến, hoặc "Nhắn riêng" ở trang Hồ sơ sinh viên. Tin này cũng chỉ hai người đọc được.
+- Phòng Đào tạo, Tài chính chỉ trả lời người đã nhắn, không nhắn trước.
 - Sinh viên không còn học giảng viên nào đó thì vẫn xem được tin cũ nhưng không gửi thêm.
 - Tin cũ nằm ở hộp thư Admin.
 - Đính kèm: ảnh, PDF, Word, Excel, txt, zip; tối đa 5 tệp mỗi tin, 10 MB mỗi tệp, 30 tệp mỗi ngày.
@@ -38,6 +39,7 @@ Nút chọn sẵn nơi nhận và điền sẵn dòng ngữ cảnh; người dù
 | Xét tốt nghiệp | Đào tạo, Tài chính, Admin | sinh viên |
 | Học phí | Tài chính | sinh viên |
 | Quy chế điểm | Đào tạo | sinh viên, giáo viên |
+| Hồ sơ sinh viên | sinh viên trên thẻ (nhắn riêng) | giáo viên |
 | Tin tức, Biểu mẫu | phòng đăng mục đó | sinh viên, giáo viên |
 
 Mục thuộc "Thông báo chung" không có nút. Trang Chương trình đào tạo chỉ Đào tạo và Admin mở được nên không đặt nút.
@@ -45,7 +47,7 @@ Mục thuộc "Thông báo chung" không có nút. Trang Chương trình đào t
 ## Máy chủ
 
 - Bảng `chat` thêm cột `box` (nơi nhận), tự thêm khi API khởi động; bảng mới `chat_files`.
-- Thêm `GET /api/chat/boxes`, `POST /api/chat/upload`, `GET /api/files/chat/<mã>`.
+- Thêm `GET /api/chat/boxes`, `GET /api/chat/students`, `POST /api/chat/upload`, `GET /api/files/chat/<mã>`.
 - Tệp nằm ở `$STUDYTASK_DATA/chat-files/`, ngoài `uploads/`, chỉ tải qua API sau khi kiểm tra quyền.
 - Xóa tài khoản thì xóa hội thoại người đó đã hỏi kèm tệp. Tin người khác đã gửi cho họ vẫn còn trong lịch sử người gửi.
 - Không sửa `can()`.

@@ -45,7 +45,7 @@ Không cần khởi động lại dịch vụ. Lỗi gửi được ghi dòng `M
 | Quản trị | `POST /api/admin/users`, `POST /api/admin/users/{uid}/password`, `DELETE /api/admin/users/{uid}` |
 | File | `POST /api/upload?filename=` (giáo viên/admin), `POST /api/upload?filename=&hw=` (sinh viên nộp bài) |
 | Bài nộp | `DELETE /api/homework/{id}/submission` (sinh viên hủy nộp / bỏ đánh dấu: xóa `homeworkSubs[id]`, sự kiện `homework` trong `activities`, tệp và dòng `submission_files` của chính mình); `POST /api/homework/{id}/submission/prune` `{keep}` (cập nhật bài nộp: xóa các tệp bài nộp khác của chính mình cho bài này, giữ tệp `keep`) |
-| Liên hệ | `GET /api/chat/status`, `/boxes`, `/threads`, `/messages`; `POST /api/chat/messages`, `/read`, `/upload?filename=`; `GET /api/files/chat/{id}`; `GET /api/events` (Server-Sent Events) |
+| Liên hệ | `GET /api/chat/status`, `/boxes`, `/students` (giáo viên), `/threads`, `/messages`; `POST /api/chat/messages`, `/read`, `/upload?filename=`; `GET /api/files/chat/{id}`; `GET /api/events` (Server-Sent Events) |
 
 Phân quyền theo vai trò nằm trong hàm `can()`, chuyển từ `firestore.rules`.
 
@@ -82,6 +82,6 @@ sudo tar czf ~/studytask-backup-$(date +%F).tar.gz /var/lib/studytask
 
 ## Liên hệ (hộp thư và quyền)
 
-Mỗi hội thoại là cặp (người hỏi, hộp thư nhận). Quản trị viên, Phòng Đào tạo, Phòng Tài chính dùng hộp thư chung theo vai trò; mỗi giáo viên có hộp thư riêng. Sinh viên gửi được ba đơn vị và giáo viên đang dạy mình; giáo viên gửi ba đơn vị; phòng ban gửi Admin. Chỉ người hỏi và bên nhận đọc được (Admin không đọc hộp thư khác). Phòng ban và giáo viên chỉ trả lời, không nhắn trước.
+Mỗi hội thoại là cặp (người hỏi, hộp thư nhận). Quản trị viên, Phòng Đào tạo, Phòng Tài chính dùng hộp thư chung theo vai trò; mỗi giáo viên có hộp thư riêng. Sinh viên gửi được ba đơn vị và giáo viên đang dạy mình; giáo viên gửi ba đơn vị; phòng ban gửi Admin. Chỉ người hỏi và bên nhận đọc được (Admin không đọc hộp thư khác). Giáo viên được nhắn trước sinh viên mình đang dạy; phòng ban chỉ trả lời.
 
 Tệp đính kèm (ảnh, PDF, Word, Excel, txt, zip; tối đa 10MB/tệp, 5 tệp/tin, 30 tệp/ngày) nằm ở `$STUDYTASK_DATA/chat-files/`, ngoài `uploads/`, chỉ tải qua API. Không cần đổi nginx; khi cài cần cập nhật cả script sao lưu để thư mục này được sao lưu.

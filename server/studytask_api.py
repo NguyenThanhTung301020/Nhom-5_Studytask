@@ -1669,6 +1669,13 @@ def can_contact(uid, role, box):
     return role == 'student' and (doc_get('user', box) or {}).get('role') == 'teacher' and teaches_student(box, uid)
 
 
+def can_start(uid, role, student):
+    """Bên nhận được nhắn trước: Admin với mọi người; giáo viên với sinh viên mình đang dạy. Phòng ban chỉ trả lời."""
+    if role == 'admin':
+        return True
+    return role == 'teacher' and (doc_get('user', student) or {}).get('role') == 'student' and teaches_student(uid, student)
+
+
 def box_name(box):
     return BOX_NAMES.get(box) or (doc_get('user', box) or {}).get('name') or '(đã xóa)'
 
@@ -2213,6 +2220,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {'unread': inbox + mine, 'inbox': inbox, 'mine': mine, 'supportOnline': support_online()})
             if p == ['chat', 'boxes'] and method == 'GET':
                 return self.send(200, {'boxes': [] if role == 'admin' else chat_boxes(uid, role)})
+            if p == ['chat', 'students'] and method == 'GET':     # giáo viên chọn sinh viên để nhắn trước
+                if role != 'teacher':
+                    raise ApiError(403, 'permission-denied', 'Chỉ giáo viên dùng danh sách này.')
+                out = []
+                for sid, raw in db().execute("SELECT id, data FROM docs WHERE col='user'").fetchall():
+                    pr = json.loads(raw)
+                    if pr.get('role') == 'student' and teaches_student(uid, sid):
+                        out.append({'uid': sid, 'name': pr.get('name', ''), 'username': pr.get('username', ''),
+                                    'avatar': pr.get('avatar', ''), 'className': pr.get('className') or pr.get('classId') or ''})
+                return self.send(200, {'students': out})
             if p == ['chat', 'threads'] and method == 'GET':
                 if not own:
                     raise ApiError(403, 'permission-denied', 'Bạn không có hộp thư nhận tin.')
@@ -2271,9 +2288,8 @@ class Handler(BaseHTTPRequestHandler):
                 if staff:
                     if not doc_get('user', thread):
                         raise ApiError(404, 'not-found', 'Không tìm thấy người dùng.')
-                    # Chỉ Admin được chủ động nhắn trước; phòng ban và giáo viên trả lời người đã gửi cho mình
-                    if role != 'admin' and not chat_last(thread, box):
-                        raise ApiError(403, 'permission-denied', 'Bạn chỉ trả lời được người đã nhắn cho bạn.')
+                    if not chat_last(thread, box) and not can_start(uid, role, thread):
+                        raise ApiError(403, 'permission-denied', 'Bạn chỉ nhắn được người đã nhắn cho bạn hoặc sinh viên bạn đang dạy.')
                 else:
                     box = str(b.get('box') or 'admin')
                     if not can_contact(uid, role, box):
