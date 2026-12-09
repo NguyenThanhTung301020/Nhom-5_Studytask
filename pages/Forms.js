@@ -1,10 +1,11 @@
 // pages/Forms.js – Biểu mẫu / văn bản chung của nhà trường
+import ContactButton from '../components/ContactButton.js'
 import { FORM_CATEGORIES } from '../utils/constants.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 import { uploadFile } from '../utils/firebase.js'
-import { SCOPES, scopeOf, postScopes, canEditItem, authorLabel, attachmentError } from '../utils/notices.js'
+import { SCOPES, scopeOf, postScopes, canEditItem, authorLabel, attachmentError, UNIT_NAMES } from '../utils/notices.js'
 
 const { useState, createElement: h } = window.React
 const fmtDate = (d) => new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -134,6 +135,8 @@ export default function Forms({ forms = [], setForms, user }) {
                   h('span', { className: 'badge mb-2 align-self-start', style: { backgroundColor: cat.color + '22', color: cat.color } }, cat.label),
                   f.description && h('p', { className: 'text-muted small flex-grow-1 mb-2' }, f.description),
                   h('div', { className: 'small text-muted mb-3' }, h('i', { className: 'bi bi-building me-1' }), f.uploadedBy || 'Nhà trường', ' · ', fmtDate(f.date)),
+                  h(ContactButton, { role: user.role, to: scopeOf(f), label: 'Liên hệ ' + UNIT_NAMES[scopeOf(f)], className: 'btn btn-link btn-sm p-0 mb-2 align-self-start',
+                    text: `Về biểu mẫu “${f.title}”: ` }),
                   f.url
                     ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer', className: 'btn btn-outline-primary btn-sm mt-auto' }, h('i', { className: 'bi bi-download me-1' }), 'Tải biểu mẫu')
                     : h('span', { className: 'btn btn-outline-secondary btn-sm mt-auto disabled' }, 'Chưa có file')

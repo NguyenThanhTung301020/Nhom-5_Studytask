@@ -1,6 +1,7 @@
 // pages/Graduation.js – Phiếu đăng ký xét tốt nghiệp
 //   Sinh viên: điền và nộp phiếu, xem điều kiện tự kiểm tra (GPA, tín chỉ, học phí, chứng chỉ), theo dõi kết quả duyệt
 //   Phòng Đào tạo / Admin: xem danh sách phiếu, mở chi tiết (đối chiếu chương trình khung, minh chứng, chỉnh sửa, lịch sử), duyệt / yêu cầu bổ sung / từ chối, xuất CSV
+import ContactButton from '../components/ContactButton.js'
 import { getDocument, setDocument, listDocuments, deleteDocument, errorText } from '../utils/store.js'
 import { tuitionSummary, DEFAULT_FINANCE_CONFIG } from '../utils/tuition.js'
 import { GRAD_STATUS, GRAD_CERTS } from '../utils/constants.js'
@@ -72,11 +73,12 @@ function SupportBlock({ onNavigate }) {
   return h('div', { className: 'card border-0 shadow-sm mb-3' }, h('div', { className: 'card-body' },
     h('div', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-headset me-2 text-primary' }), 'Cần hỗ trợ? Liên hệ đúng nơi'),
     h('ul', { className: 'small mb-2 ps-3' },
-      h('li', null, h('strong', null, 'Học bổ sung, thiếu tín chỉ, đối chiếu điểm, chuẩn đầu ra: '), 'Phòng Đào tạo (nhắn qua trang Liên hệ, hoặc đến phòng trong giờ hành chính).'),
+      h('li', null, h('strong', null, 'Học bổ sung, thiếu tín chỉ, đối chiếu điểm, chuẩn đầu ra: '), 'Phòng Đào tạo (nhắn bằng nút bên dưới, hoặc đến phòng trong giờ hành chính).'),
       h('li', null, h('strong', null, 'Học phí, công nợ: '), 'Phòng Tài chính.'),
       h('li', null, h('strong', null, 'Tài khoản, hồ sơ sai thông tin: '), 'Quản trị viên (Admin) qua trang Liên hệ.'),
       h('li', null, 'Biểu mẫu, hướng dẫn thủ tục: xem mục Biểu mẫu và mục Tin tức và Thông báo.')),
-    h('div', { className: 'd-flex flex-wrap gap-2' }, go('contact', 'chat-dots', 'Nhắn Phòng Đào tạo / Admin'), go('forms', 'file-earmark-ruled', 'Biểu mẫu'), go('tuition', 'cash-coin', 'Học phí'), go('news', 'newspaper', 'Tin tức'))))
+    h('div', { className: 'd-flex flex-wrap gap-2' }, [['training', 'Nhắn Phòng Đào tạo'], ['finance', 'Nhắn Phòng Tài chính'], ['admin', 'Nhắn Admin']].map(([to, label]) =>
+      h(ContactButton, { key: to, role: 'student', to, label, text: 'Về xét tốt nghiệp: ' })), go('forms', 'file-earmark-ruled', 'Biểu mẫu'), go('tuition', 'cash-coin', 'Học phí'), go('news', 'newspaper', 'Tin tức'))))
 }
 
 // Dòng nhắc dưới ô tín chỉ/GPA: số liệu theo Bảng điểm, đỏ khi số khai trong phiếu lệch
