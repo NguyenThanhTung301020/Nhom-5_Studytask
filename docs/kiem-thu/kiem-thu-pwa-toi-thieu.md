@@ -14,6 +14,8 @@ Kết quả cần đạt là có PR và thử trên điện thoại thật, ho�
 - **Đạt:** có PR (manifest, cài lên màn hình, nhắc deadline khi trang đang mở); kiểm thử trên máy đạt (mục 4); lý do dời thông báo đẩy khi đóng ứng dụng đã ghi (mục 5).
 - **Còn lại:** ảnh thử trên điện thoại thật, làm sau khi máy chủ được đồng bộ (mục 6).
 
+**Cập nhật 09/12/2026 (tuần 10): đã thử trên điện thoại Android thật, đạt** (mục 6.3, có ảnh). Phạm vi PWA tối thiểu của việc 12 tuần 9 nay đủ: có PR và thử trên điện thoại thật. Chưa thử iPhone (nhóm không có máy). Thông báo đẩy khi đóng ứng dụng vẫn dời (mục 5), nên [D3] mục 17 **chưa hoàn thành toàn bộ**.
+
 ## 1. Phạm vi
 
 | Phần | Làm trong PR này | Ghi chú |
@@ -116,6 +118,12 @@ Khi làm phần này, service worker vẫn **không** cần lưu đệm: chỉ t
 - Người thực hiện không có quyền vào máy chủ, nên các hạng mục kiểm tra trực tiếp trên web thật và điện thoại sẽ làm **sau khi PR được gộp và máy chủ được đồng bộ** với `master`.
 - Thử trước lúc đó không có ý nghĩa: mục "Ứng dụng trên điện thoại" chưa có. Lệnh "Thêm vào màn hình chính" trong menu Chrome lúc này chỉ tạo lối tắt mở trang web, không phải ứng dụng.
 
+**Tình trạng (09/12/2026): đã thử trên Android, đạt.** Kết quả ở mục 6.3.
+- Kiểm tra web thật trước khi thử: trang có `<link rel="manifest">`, `manifest.json` đọc được, `sw.js` trả 200 và không có sự kiện `fetch`; bản giao diện `/assets/index-DyD2i_Mx.js`.
+- Máy thử: Samsung Galaxy A55 5G, Chrome 158.0.8127.107; tài khoản sinh viên lớp CNTT26-02. Deadline thử do giáo viên dạy Triết học Mác - Lênin của lớp tạo trên máy tính.
+- **Sự cố khi tạo deadline thử:** lần đầu deadline được lưu thành **12/10/2026** (quá hạn) thay vì 10/12/2026, vì máy tính dùng định dạng ngày tháng/ngày/năm nên ô chọn ngày của Chrome hiểu "10/12/2026" là ngày 12 tháng 10. Deadline quá hạn không được nhắc (đúng thiết kế, mục 3). Đã sửa lại hạn thành 10/12/2026 (hiện "Ngày mai") lúc khoảng 11:06 rồi mới thử nhắc. Đây không phải lỗi của PWA.
+- Không dùng ảnh màn hình đa nhiệm vì có họ tên sinh viên và ứng dụng cá nhân; ảnh 3 ("Đang chạy như ứng dụng đã cài") đã cho thấy ứng dụng mở không có thanh địa chỉ.
+
 Sau khi gộp PR, người có quyền máy chủ chạy:
 
 ```bash
@@ -170,12 +178,12 @@ Lỗi thường gặp:
 
 | Máy (tên, trình duyệt, phiên bản hệ điều hành) | Kiểm tra | Kết quả | Ảnh | Ghi chú |
 |---|---|---|---|---|
-| | Android: cài lên màn hình, mở toàn màn hình | | | |
-| | Android: cho phép thông báo, nhắc deadline ngày mai | | | |
-| | Android: bấm thông báo mở trang Deadline | | | |
-| | iPhone: Thêm vào MH chính, mở từ biểu tượng | | | |
-| | iPhone (đã cài): cho phép thông báo, nhắc deadline | | | |
-| | iPhone (tab Safari): ô nổi trong trang | | | |
-| | Đã xóa deadline "Thử nhắc PWA" | | | |
+| Samsung Galaxy A55 5G, Chrome 158.0.8127.107 | Android: cài lên màn hình, mở toàn màn hình | Đạt | [1](anh/pwa/pwa-dt-android-1-bang-tuy-chinh-nut-cai.jpg), [2](anh/pwa/pwa-dt-android-2-bieu-tuong-man-hinh-chinh.jpg), [3](anh/pwa/pwa-dt-android-3-da-cai-da-cho-phep-thong-bao.jpg) | 09/12, 10:56–10:58. Bảng Tùy chỉnh có nút "Cài StudyTask lên màn hình"; sau khi cài có biểu tượng StudyTask trên màn hình chính; mở từ biểu tượng thì bảng Tùy chỉnh báo "Đang chạy như ứng dụng đã cài.", không có thanh địa chỉ |
+| Samsung Galaxy A55 5G, Chrome 158.0.8127.107 | Android: cho phép thông báo, nhắc deadline ngày mai | Đạt | [3](anh/pwa/pwa-dt-android-3-da-cai-da-cho-phep-thong-bao.jpg), [4](anh/pwa/pwa-dt-android-4-thong-bao-nhac-deadline.jpg) | Bấm "Cho phép thông báo" thì hiện "Đã cho phép thông báo.". 11:07: thông báo của hệ điều hành "Deadline: Thử nhắc PWA", dòng dưới "Triết học Mác - Lênin · Hạn ngày mai", nguồn sutdytask.io.vn |
+| Samsung Galaxy A55 5G, Chrome 158.0.8127.107 | Android: bấm thông báo mở trang Deadline | Đạt | [5](anh/pwa/pwa-dt-android-5-bam-thong-bao-mo-trang-deadline.jpg), [6](anh/pwa/pwa-dt-android-6-trang-deadline-co-thu-nhac-pwa.jpg) | 11:10. Ứng dụng ở nền, bấm thông báo thì StudyTask mở ở trang "Quản lý Deadline", có dòng "Thử nhắc PWA – 10/12/2026 (Ngày mai)" (theo người thử; ảnh chụp sau khi trang mở) |
+| – | iPhone: Thêm vào MH chính, mở từ biểu tượng | Chưa thử | – | Nhóm không có iPhone |
+| – | iPhone (đã cài): cho phép thông báo, nhắc deadline | Chưa thử | – | Nhóm không có iPhone |
+| – | iPhone (tab Safari): ô nổi trong trang | Chưa thử | – | Nhóm không có iPhone |
+| Máy tính (tài khoản giáo viên) | Đã xóa deadline "Thử nhắc PWA" | Đạt | – | 09/12 khoảng 11:13: danh sách deadline không còn dòng "Thử nhắc PWA" |
 
 [D3]: ../phan-tich/03-giu-bo-sua-them.md
