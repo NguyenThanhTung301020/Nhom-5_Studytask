@@ -12,7 +12,7 @@ Ví dụ:
   python scripts/loadtest_studytask.py disk --data-dir /var/lib/studytask-loadtest --mb 500
 
 Chuỗi gọi API của người dùng ảo bám theo giao diện thật (app.js, utils/firebase.js): đăng nhập → /auth/me → sharedData/global
-→ userData/{uid} → /doc/user (toàn bộ người dùng, giao diện tải mỗi lần đăng nhập) → /quiz/mine.
+→ userData/{uid} → /doc/user (danh sách tài khoản theo vai trò, giao diện tải mỗi lần đăng nhập) → /quiz/mine.
 Máy phát tải cũng là Python (GIL): với vài trăm người dùng ảo trở lên, hãy chạy nhiều tiến trình/nhiều máy, đừng kết luận chỉ từ một máy.
 Dừng ngay bằng Ctrl+C: vẫn in báo cáo phần đã đo.
 """
@@ -141,7 +141,7 @@ def virtual_user(idx, acct, a, stats, stop_at, rng):
         _, sh = c.request('shared-global', 'GET', '/api/doc/sharedData/global')
         shared = (sh or {}).get('data') or {} if isinstance(sh, dict) else {}
         c.request('user-data', 'GET', f'/api/doc/userData/{uid}')
-        c.request('all-users', 'GET', '/api/doc/user')                 # giao diện tải mọi hồ sơ mỗi lần đăng nhập (app.js)
+        c.request('all-users', 'GET', '/api/doc/user')                 # giao diện tải mỗi lần đăng nhập (app.js); sinh viên chỉ nhận mình và giáo viên dạy mình
         if acct['role'] == 'student':
             c.request('quiz-mine', 'GET', '/api/quiz/mine')
         else:

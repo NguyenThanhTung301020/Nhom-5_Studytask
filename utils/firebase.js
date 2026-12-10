@@ -145,7 +145,8 @@ export const changeOwnPassword = async (currentPassword, newPassword) => {
 // ── Xóa tài khoản + dữ liệu của một user ───────────────────────
 export const deleteUserData = async (uid) => { if (_ready) await api('DELETE', `/admin/users/${enc(uid)}`) }
 
-// ── Đọc tất cả người dùng (Admin dùng) ─────────────────────────
+// ── Đọc danh sách người dùng ───────────────────────────────────
+// Máy chủ lọc theo vai trò: nhân viên nhận mọi tài khoản; sinh viên chỉ nhận mình và { name, role, subjectIds } của giáo viên dạy mình.
 // fetchAllUsers ném lỗi, để nơi gọi phân biệt "không tải được" với "không có ai" (utils/userDirectory.js)
 export const fetchAllUsers = async () => {
   if (!_ready) return []

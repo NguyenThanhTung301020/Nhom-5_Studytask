@@ -240,6 +240,9 @@ PROFILE_SELF_KEYS = {'email', 'phone'}
 PHONE_RE = re.compile(r'[0-9+ ().-]{0,20}')
 
 
+USER_READERS = ('admin', 'teacher', 'training', 'finance')     # vai trò được đọc cả danh sách tài khoản (collection `user`)
+
+
 def lock_profile(user, old, merged):
     """Sinh viên/giáo viên ghi userData/{uid}: giữ nguyên hồ sơ cũ, chỉ nhận email và số điện thoại mới.
     Họ tên (nếu hồ sơ chưa có) lấy từ tài khoản, không lấy từ client."""
@@ -894,7 +897,7 @@ def can(op, col, id_, user, old=None, new=None):
     write = op in ('create', 'update', 'delete')
 
     if col == 'user':
-        if op == 'read': return signed
+        if op == 'read': return owner or role in USER_READERS     # sinh viên chỉ đọc hồ sơ của mình; danh sách: user_list()
         if op == 'create':
             return admin or (owner and set(new) <= {'name', 'username', 'role'} and new.get('role') == 'student'
                              and new.get('username') == user['username'])
@@ -1703,6 +1706,42 @@ def taught_subjects(teacher, student):
     return sorted((s for s in ids if theirs is None or s in theirs), key=str)
 
 
+def teacher_card(uid, teacher, student):
+    """Phần hồ sơ giáo viên mà sinh viên được thấy: họ tên và các môn dạy sinh viên đó (thẻ môn học hiện "Giảng viên").
+    Không trả tên đăng nhập, số điện thoại, lớp dạy hay trường nào khác. None nếu không dạy môn nào của sinh viên.
+    Cùng quy tắc với visibleTeachers ở utils/scope.js: môn đã phân theo lớp thì phải đúng lớp của sinh viên; môn chưa phân lớp thì
+    vẫn hiện. Vì vậy rộng hơn taught_subjects một chút, nhưng chỉ để hiện tên, không cấp quyền gì."""
+    mine, theirs, cid = teacher.get('subjectIds'), student.get('subjectIds'), student.get('classId')
+    if not isinstance(mine, list):
+        return None
+    secs = teacher.get('sections')
+    classes = {}
+    for s in secs if isinstance(secs, list) else []:
+        if isinstance(s, dict):
+            classes.setdefault(s.get('subjectId'), set()).add(s.get('classId'))
+    ids = [s for s in mine if (theirs is None or s in theirs) and (not cid or s not in classes or cid in classes[s])]
+    if not ids:
+        return None
+    return {'id': uid, 'name': teacher.get('name') or 'Giảng viên', 'role': 'teacher', 'subjectIds': ids}
+
+
+def user_list(user):
+    """GET /api/doc/user. Nhân viên (USER_READERS) nhận mọi tài khoản; người khác chỉ nhận hồ sơ của chính mình,
+    riêng sinh viên có thêm tên giáo viên dạy môn mình học (teacher_card). Đọc lẻ /api/doc/user/{uid} thì theo can()."""
+    if not user:
+        return []
+    uid, role = user['uid'], role_of(user)
+    if role not in USER_READERS and role != 'student':
+        me = doc_get('user', uid)
+        return [{'id': uid, **me}] if me else []
+    rows = [(i, json.loads(d)) for i, d in db().execute("SELECT id, data FROM docs WHERE col='user'").fetchall()]
+    if role in USER_READERS:
+        return [{'id': i, **d} for i, d in rows]
+    me = next((d for i, d in rows if i == uid), {})
+    cards = [teacher_card(i, d, me) for i, d in rows if d.get('role') == 'teacher']
+    return [{'id': uid, **me}] + [c for c in cards if c]
+
+
 def chat_last(thread, box):
     r = db().execute(f'SELECT {CHAT_COLS} FROM chat WHERE thread=? AND box=? ORDER BY id DESC LIMIT 1', (thread, box)).fetchone()
     return chat_msg(r) if r else None
@@ -2432,6 +2471,8 @@ class Handler(BaseHTTPRequestHandler):
             u = self.current_user()
             col = p[1]
             if len(p) == 2 and method == 'GET':
+                if col == 'user':
+                    return self.send(200, {'docs': user_list(u)})
                 rows = db().execute('SELECT id, data FROM docs WHERE col=?', (p[1],)).fetchall()
                 out = []
                 for id_, data in rows:   # lọc theo quyền đọc từng tài liệu

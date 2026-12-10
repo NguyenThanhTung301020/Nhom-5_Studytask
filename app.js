@@ -69,7 +69,7 @@ const SEED = FIREBASE_OK
 
 function App() {
   const [user,         setUser]         = useState(null)
-  const [allUsers,     setAllUsers]     = useState([])   // danh sách tất cả user (cho subjectTeacherMap)
+  const [allUsers,     setAllUsers]     = useState([])   // nhân viên: mọi tài khoản; sinh viên: mình và giáo viên dạy mình (máy chủ lọc, xem user_list)
   const [usersStatus,  setUsersStatus]  = useState('idle')   // idle | loading | ready | error
   const userList = useRef(null)
   if (!userList.current) userList.current = createUserList({ fetchUsers: fetchAllUsers, onChange: ({ status, users }) => {
