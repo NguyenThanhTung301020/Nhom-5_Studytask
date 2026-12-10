@@ -3,7 +3,7 @@
 import { submitQuiz, APP_ENV, loadAllQuizResults, isFirebaseReady } from '../utils/firebase.js'
 import { assignIds } from '../utils/quizFile.js'
 import { ImportQuizModal, BankModal, QuizViewer, hasKey } from './QuizTools.js'
-import { formatCountdown } from '../utils/exams.js'
+import { formatCountdown, examPhase } from '../utils/exams.js'
 import { quizDuePassed, countSubmissionsByQuiz } from '../utils/quizScores.js'
 
 const { useState, useMemo, useEffect, useRef, createElement: h } = window.React
@@ -508,6 +508,12 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
     .filter(q => role === 'student' ? q.status === 'active' : true)
 
   const isTeacher = role === 'admin' || role === 'teacher'
+  // Sinh viên không còn làm được: đề thi trực tuyến tính theo giờ thi ở Lịch thi, đề khác theo hạn của đề (khớp máy chủ)
+  const isOver = (quiz) => {
+    const own = exams.filter(e => e.quizId === quiz.id)
+    return own.length ? own.every(e => examPhase(e) === 'ended') : quizDuePassed(quiz.dueDate)
+  }
+  const openQz = quizzes.filter(q => q.status === 'active' && !isOver(q))     // số đề sinh viên còn làm được
 
   // Ca 19: giáo viên/Admin không có kết quả của riêng mình → lấy điểm chính thức của lớp từ máy chủ để đếm lượt nộp
   const [classResults, setClassResults] = useState(null)   // null = đang tải hoặc tải lỗi
@@ -533,7 +539,7 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
       h('div', null,
         h('h4', { className:'fw-bold mb-1' }, h('i',{className:'bi bi-patch-question me-2', style:{color:'var(--primary)'}}), 'Trắc nghiệm'),
         h('small', { className:'text-muted' },
-          isTeacher ? `${quizzes.length} đề thi · ${countText(totalCount)}` : `${quizzes.filter(q=>q.status==='active').length} đề đang mở`
+          isTeacher ? `${quizzes.length} đề thi · ${countText(totalCount)}` : `${openQz.length} đề đang mở`
         )
       ),
       h('div', { className:'d-flex gap-2 align-items-center' },
@@ -550,7 +556,7 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
     // ── Tabs student ──
     role === 'student' && h('div', { className:'d-flex gap-2 mb-3' },
       h('span', { className:'badge rounded-pill', style:{backgroundColor:'rgba(28,200,138,.12)',color:'#1cc88a',padding:'6px 14px'} },
-        h('i',{className:'bi bi-ui-checks me-1'}), `Chưa làm: ${quizzes.filter(q=>q.status==='active'&&!submittedIds.has(q.id)).length}`
+        h('i',{className:'bi bi-ui-checks me-1'}), `Chưa làm: ${openQz.filter(q=>!submittedIds.has(q.id)).length}`
       ),
       h('span', { className:'badge rounded-pill', style:{backgroundColor:'rgba(78,115,223,.12)',color:'var(--primary)',padding:'6px 14px'} },
         h('i',{className:'bi bi-check-all me-1'}), `Đã nộp: ${mySubmissions.length}`
@@ -581,7 +587,10 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
                   h('small', { className:'text-muted' }, h('i',{className:'bi bi-book me-1'}), subjectName(quiz.subjectId))
                 ),
                 h('div', { className:'text-end' },
-                  h('span', { className:`badge bg-${STATUS_COLORS[quiz.status]}` }, STATUS_LABELS[quiz.status]),
+                  // Sinh viên: đề hết hạn không làm được nữa nên không ghi "Đang mở"; giáo viên vẫn thấy trạng thái thật để đóng đề
+                  !isTeacher && isOver(quiz) && quiz.status==='active'
+                    ? h('span', { className:'badge bg-secondary' }, 'Hết hạn')
+                    : h('span', { className:`badge bg-${STATUS_COLORS[quiz.status]}` }, STATUS_LABELS[quiz.status]),
                   isExamQuiz(quiz) && h('div', null, h('span', { className:'badge bg-warning text-dark mt-1' }, h('i', { className:'bi bi-shield-lock me-1' }), 'Bài thi trực tuyến')))
               ),
 

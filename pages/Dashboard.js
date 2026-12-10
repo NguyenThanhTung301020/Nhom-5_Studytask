@@ -3,7 +3,7 @@
 //   Dữ liệu chung (môn, lịch, deadline, tin tức…) do app.js truyền vào; học phí, phiếu tốt nghiệp, khóa luận, CTĐT
 //   được tải thêm qua /api/doc và lỗi của collection nào chỉ báo trong khối dùng collection đó.
 import { HW_TYPES, PRIORITY_CLASS, PRIORITY_LABEL, ROLES, DAY_LABELS, NEWS_CATEGORIES, GRAD_STATUS } from '../utils/constants.js'
-import { isOverdue, getDaysUntil, formatDate } from '../utils/helpers.js'
+import { isOverdue, getDaysUntil, formatDate, compareTodo } from '../utils/helpers.js'
 import { getDocument, listDocuments, errorText } from '../utils/store.js'
 import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder, formatVND, STATUS_INFO } from '../utils/tuition.js'
 import { todayIso, tkbDay } from '../utils/periods.js'
@@ -108,8 +108,11 @@ export default function Dashboard({ user, subjects, allSubjects, deadlines, home
   const hwDone      = homeworks.filter((hw) => hw.status === 'completed').length
   const hwOverdue   = homeworks.filter((hw) => hw.status !== 'completed' && getDaysUntil(hw.dueDate) < 0)
   const hwPct       = hwTotal ? Math.round((hwDone / hwTotal) * 100) : 0
-  const upcoming    = deadlines.filter((d) => d.status !== 'completed' && !isOverdue(d)).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 5)
-  const urgentHw    = homeworks.filter((hw) => hw.status !== 'completed').sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 4)
+  // Câu tóm tắt đếm toàn bộ; các khối bên dưới chỉ hiện vài mục đầu
+  const upcomingAll = deadlines.filter((d) => d.status !== 'completed' && !isOverdue(d)).sort(compareTodo)
+  const upcoming    = upcomingAll.slice(0, 5)
+  const hwTodo      = homeworks.filter((hw) => hw.status !== 'completed').sort(compareTodo)
+  const urgentHw    = hwTodo.slice(0, 4)
 
   const grad  = useMemo(() => graduationQueue(Array.isArray(remote.data.graduationApps) ? remote.data.graduationApps : []), [remote.data.graduationApps])
   const fin   = useMemo(() => financeOverview(allUsers, allSubjects || subjects, cfg, Array.isArray(remote.data.tuition) ? Object.fromEntries(remote.data.tuition.map(d => [d.id, d])) : {}),
@@ -302,8 +305,8 @@ export default function Dashboard({ user, subjects, allSubjects, deadlines, home
           h('div', { style: { minWidth: 0 } },
             h('h5', { className: 'fw-bold mb-1' }, h('i', { className: `bi bi-${rs.icon} me-2`, style: { color: rs.color } }), 'Tổng quan', user?.name ? ` – ${user.name}` : ''),
             h('div', { className: 'text-muted small' }, `${rs.label} · ${DAY_LABELS[tkbDay(today)]}, ${formatDate(today)}`,
-              isStudent && ` · ${upcoming.length} deadline sắp tới, ${urgentHw.length} bài tập cần làm`)),
-          showStudy && isStudent && h('button', { className: 'btn btn-primary', onClick: go('deadlines') }, h('i', { className: 'bi bi-plus-lg me-1' }), 'Thêm deadline'))),
+              isStudent && ` · ${upcomingAll.length} deadline sắp tới, ${hwTodo.length} bài tập cần làm${hwOverdue.length ? ` (${hwOverdue.length} quá hạn)` : ''}`)),
+          showStudy && isStudent && h('button', { className: 'btn btn-primary', onClick: go('deadlines') }, h('i', { className: 'bi bi-clock-history me-1' }), 'Xem deadline'))),
       cards.map(k => h(Fragment, { key: k }, B[k]())),
       h('div', { className: 'row g-3 mb-4' }, panels.map(k => h(Fragment, { key: k }, B[k]()))),
       showStudy && h('div', { className: 'row g-4' },

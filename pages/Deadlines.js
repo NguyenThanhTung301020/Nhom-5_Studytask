@@ -2,7 +2,7 @@
 import { PRIORITY_LABEL, STATUS_LABEL, PRIORITY_CLASS, STATUS_CLASS } from '../utils/constants.js'
 import { offeringTitle, inTerm, isOldItem, TERM_RECENT } from '../utils/scope.js'
 import { RangeSelect, ExportButton } from '../components/TermFilter.js'
-import { isOverdue, getDaysUntil } from '../utils/helpers.js'
+import { isOverdue, getDaysUntil, compareTodo } from '../utils/helpers.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
@@ -77,7 +77,7 @@ export default function Deadlines({ subjects, deadlines, setDeadlines, filterPre
   const [fStatus,   setFStatus]   = useState(filterPreset.status || '')
   const [fPriority, setFPriority] = useState('')
   const [fOverdue,  setFOverdue]  = useState(filterPreset.overdue || false)
-  const [sortBy,    setSortBy]    = useState('dueDate')
+  const [sortBy,    setSortBy]    = useState('todo')
   const [fRange,    setFRange]    = useState(TERM_RECENT)   // mặc định N năm học gần nhất; dữ liệu cũ hơn chọn ở ô Thời gian
 
   useEffect(() => {
@@ -102,6 +102,7 @@ export default function Deadlines({ subjects, deadlines, setDeadlines, filterPre
   const clearAll   = () => { setSearch(''); setFSubject(''); setFStatus(''); setFPriority(''); setFOverdue(false) }
 
   const SORT_FNS = {
+    todo:     compareTodo,
     dueDate:  (a, b) => new Date(a.dueDate) - new Date(b.dueDate),
     priority: (a, b) => { const O = { high: 0, medium: 1, low: 2 }; return O[a.priority] - O[b.priority] },
     subject:  (a, b) => subjectName(a.subjectId).localeCompare(subjectName(b.subjectId)),
@@ -117,7 +118,7 @@ export default function Deadlines({ subjects, deadlines, setDeadlines, filterPre
       if (fOverdue  && !isOverdue(d)) return false
       return true
     })
-    .sort(SORT_FNS[sortBy] || SORT_FNS.dueDate)
+    .sort(SORT_FNS[sortBy] || SORT_FNS.todo)
 
   const CHIPS = [
     { label: 'Tất cả',      active: !hasFilter,                         color: 'primary',   onClick: clearAll },
@@ -195,6 +196,7 @@ export default function Deadlines({ subjects, deadlines, setDeadlines, filterPre
             ),
             h('div', { className: 'col-6 col-md-2' },
               h('select', { className: 'form-select', value: sortBy, onChange: (e) => setSortBy(e.target.value) },
+                h('option', { value: 'todo' },     'Sắp xếp: Cần làm'),
                 h('option', { value: 'dueDate' },  'Sắp xếp: Ngày'),
                 h('option', { value: 'priority' }, 'Sắp xếp: Ưu tiên'),
                 h('option', { value: 'subject' },  'Sắp xếp: Môn học')
