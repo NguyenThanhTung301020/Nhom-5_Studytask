@@ -3,6 +3,7 @@
 //   Giáo viên dạy môn:     quyết định cột bài tập nào tính điểm (hệ số), cột còn lại tính vào chuyên cần → gradingColumns/{subjectId}
 //   Sinh viên:             xem công thức tính điểm của các môn mình học
 import ContactButton from '../components/ContactButton.js'
+import SubjectPicker from '../components/SubjectPicker.js'
 import { setDocument, listDocuments, errorText } from '../utils/store.js'
 import { PRESETS, LIMITS, COMPONENTS, COMPONENT_LABEL, defaultPolicy, effectivePolicy, validatePolicy,
          subjectColumns, countedColumns, processFinalSplit, suggestBtWeight, isGuidedSubject } from '../utils/grading.js'
@@ -110,7 +111,7 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
   const setK = (key, k) => setColDraft(c => ({ ...c, [key]: Math.max(1, Math.min(5, Number(k) || 1)) }))
   const colsChanged = JSON.stringify(colDraft) !== JSON.stringify(savedCounted(subject.id))
 
-  // Trạng thái hợp lệ từng môn (cho danh sách bên trái)
+  // Trạng thái hợp lệ từng môn (cho ô chọn môn)
   const statusOf = (s) => {
     const cols = subjectColumns(s.id, quizzes, homeworks)
     const cnt = savedCounted(s.id)
@@ -130,20 +131,8 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
       h('div', { className: 'mt-2' }, h(ContactButton, { role: user.role, to: 'training', label: 'Hỏi Phòng Đào tạo', text: 'Về quy chế tính điểm: ' }))
     ),
 
-    h('div', { className: 'row g-3' },
-      // Danh sách môn
-      h('div', { className: 'col-12 col-lg-3' },
-        h('div', { className: 'list-group shadow-sm' }, subjects.map(s => {
-          const st = statusOf(s)
-          return h('button', { key: s.id, className: `list-group-item list-group-item-action d-flex align-items-center gap-2${s.id === sid ? ' active' : ''}`, onClick: () => setSid(s.id) },
-            h('span', { className: 'mcal-dot', style: { background: s.color } }),
-            h('span', { className: 'flex-grow-1 text-start small' }, s.name, h('div', { className: s.id === sid ? 'small' : 'small text-muted' }, `${s.code || ''} · ${s.credits || 0} TC`)),
-            h('i', { className: `bi bi-${st.ok ? 'check-circle-fill' : 'exclamation-triangle-fill'}`, title: st.ok ? 'Hợp lệ' : 'Cấu hình chưa hợp lệ',
-              style: { color: s.id === sid ? '#fff' : st.ok ? '#1cc88a' : '#f6c23e' } }))
-        }))
-      ),
-
-      h('div', { className: 'col-12 col-lg-9 d-flex flex-column gap-3' },
+    h('div', { className: 'd-flex flex-column gap-3' },
+        h(SubjectPicker, { subjects, value: sid, onChange: setSid, statusOf }),
         msg && h('div', { className: `alert alert-${msg.type} small py-2 mb-0` }, msg.text),
         isGuidedSubject(subject) && h(GuidedNote, { subject }),
         !isGuidedSubject(subject) && h(Frag, null,
@@ -169,8 +158,11 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
           )
         ),
 
+        // Màn hình rộng: hai khung cạnh nhau; màn hình hẹp: người chọn được cột thấy khung cột bài tập trước
+        h('div', { className: 'row g-3 align-items-start' },
+
         // Phòng Đào tạo: chỉnh tỉ lệ
-        canPolicy && h('div', { className: 'card border-0 shadow-sm' },
+        canPolicy && h('div', { className: 'col-12 col-xxl-6' }, h('div', { className: 'card border-0 shadow-sm' },
           h('div', { className: 'card-header bg-transparent border-0 pt-3 px-4 fw-bold' }, h('i', { className: 'bi bi-sliders me-2 text-primary' }), 'Tỉ lệ điểm (Phòng Đào tạo)'),
           h('div', { className: 'card-body pt-0 px-4' },
             h('div', { className: 'row g-3' },
@@ -226,10 +218,10 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
               h('button', { className: 'btn btn-primary btn-sm', disabled: busy || errs.length > 0, onClick: savePolicy,
                 title: errs.length ? 'Cấu hình vi phạm quy chế – không lưu được' : '' }, h('i', { className: 'bi bi-save me-1' }), 'Lưu tỉ lệ'))
           )
-        ),
+        )),
 
         // Giáo viên: chọn cột tính điểm
-        h('div', { className: 'card border-0 shadow-sm' },
+        h('div', { className: `col-12${canPolicy ? ' col-xxl-6' : ''}${canPolicy && canColumnsFor(subject.id) ? ' order-first order-xxl-last' : ''}` }, h('div', { className: 'card border-0 shadow-sm' },
           h('div', { className: 'card-header bg-transparent border-0 pt-3 px-4 d-flex justify-content-between align-items-center' },
             h('span', { className: 'fw-bold' }, h('i', { className: 'bi bi-table me-2 text-success' }), 'Cột bài tập tính điểm'),
             !canColumnsFor(subject.id) && h('span', { className: 'small text-muted' }, 'Giáo viên dạy môn quyết định')),
@@ -256,9 +248,9 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
             h('span', { className: 'small text-muted' }, !columnsDocs[String(subject.id)] && 'Chưa chọn: hiện đang tính tất cả các cột. ', 'Tỉ lệ tự chuyển ngay khi đổi số cột.'),
             h('button', { className: 'btn btn-success btn-sm', disabled: busy || !colsChanged && !!columnsDocs[String(subject.id)] || errs.length > 0, onClick: saveColumns,
               title: errs.length ? 'Lựa chọn này làm cấu hình vi phạm quy chế' : '' }, h('i', { className: 'bi bi-save me-1' }), 'Lưu cột tính điểm'))
+        ))
         )
         )
-      )
     )
   )
 }
