@@ -49,6 +49,8 @@ Không cần khởi động lại dịch vụ. Lỗi gửi được ghi dòng `M
 
 Phân quyền theo vai trò nằm trong hàm `can()`, chuyển từ `firestore.rules`.
 
+Danh sách tài khoản `GET /api/doc/user`: Admin, giáo viên, Đào tạo, Tài chính nhận mọi tài khoản; sinh viên chỉ nhận hồ sơ của mình và `name`, `role`, `subjectIds` của giáo viên dạy môn mình học. Sinh viên đọc lẻ `GET /api/doc/user/{uid}` của người khác bị từ chối (403).
+
 ## Kiểm thử
 
 ```bash
