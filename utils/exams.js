@@ -2,6 +2,8 @@
 // Lịch thi có `quizId` là bài thi trắc nghiệm làm trên web: vào đúng giờ, nhập mã truy cập do giám thị phát tại phòng thi.
 // Giờ thi tính theo giờ Việt Nam (UTC+7) giống máy chủ; máy chủ là bên quyết định cuối cùng (giờ, mã, nộp bài).
 
+import { quizDuePassed } from './quizScores.js'
+
 export const EXAM_DEFAULT_MINUTES = 90
 
 // Lịch thi nào làm trên trang: có gắn đề trắc nghiệm
@@ -29,6 +31,15 @@ export function examPhase(e, now = Date.now()) {
   const w = examWindow(e)
   if (!w) return 'unknown'
   return now < w.start ? 'upcoming' : now <= w.end ? 'open' : 'ended'
+}
+
+// Đề dùng cho lịch thi trực tuyến: sinh viên làm ở trang Lịch thi (nhập mã truy cập tại phòng thi), không làm ở trang Trắc nghiệm hay Môn học
+export const isExamQuiz = (quiz, exams = []) => !!quiz.examLocked || exams.some(e => e.quizId === quiz.id)
+
+// Sinh viên không còn làm được đề vì quá giờ: đề thi trực tuyến tính theo giờ thi ở Lịch thi, đề khác theo hạn của đề (khớp máy chủ)
+export function quizOver(quiz, exams = [], now = new Date()) {
+  const own = exams.filter(e => e.quizId === quiz.id)
+  return own.length ? own.every(e => examPhase(e, now.getTime()) === 'ended') : quizDuePassed(quiz.dueDate, now)
 }
 
 // Đề có thể gắn vào lịch thi: cùng môn, chưa đóng (đề nháp được gắn trước, mở đề trước giờ thi)

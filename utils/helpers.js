@@ -11,6 +11,17 @@ export const getDaysUntil = (s) => {
   return Math.round((new Date(s) - t) / 86400000)
 }
 
+// Thứ tự "cần làm trước" cho deadline và bài tập (dùng với .sort):
+//   1. chưa xong, còn hạn: hạn gần nhất trước (không có hạn thì cuối nhóm);  2. chưa xong, quá hạn: mới quá hạn trước;  3. đã xong: mới nhất trước
+export function compareTodo(a, b) {
+  const group = (d) => d.status === 'completed' ? 2 : isOverdue(d) ? 1 : 0
+  const ga = group(a), gb = group(b)
+  if (ga !== gb) return ga - gb
+  const ta = new Date(a.dueDate).getTime(), tb = new Date(b.dueDate).getTime()
+  if (isNaN(ta) || isNaN(tb)) return (isNaN(ta) ? 1 : 0) - (isNaN(tb) ? 1 : 0)
+  return ga === 0 ? ta - tb : tb - ta
+}
+
 export const load = (key, fb) => {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb } catch { return fb }
 }

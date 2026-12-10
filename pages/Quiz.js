@@ -3,7 +3,7 @@
 import { submitQuiz, APP_ENV, loadAllQuizResults, isFirebaseReady } from '../utils/firebase.js'
 import { assignIds } from '../utils/quizFile.js'
 import { ImportQuizModal, BankModal, QuizViewer, hasKey } from './QuizTools.js'
-import { formatCountdown } from '../utils/exams.js'
+import { formatCountdown, isExamQuiz, quizOver } from '../utils/exams.js'
 import { quizDuePassed, countSubmissionsByQuiz } from '../utils/quizScores.js'
 
 const { useState, useMemo, useEffect, useRef, createElement: h } = window.React
@@ -475,8 +475,6 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
 
   const mySubmissions = submissions.filter(s => s.userId === user?.uid)
   const submittedIds  = new Set(mySubmissions.map(s => s.quizId))
-  // Đề dùng cho lịch thi trực tuyến: sinh viên làm ở trang Lịch thi (phải nhập mã truy cập tại phòng thi), không làm ở đây
-  const isExamQuiz = (quiz) => !!quiz.examLocked || exams.some(e => e.quizId === quiz.id)
 
   const handleSave = (form) => {
     // `quizzes` ở trang này đã lọc theo môn; cập nhật trên danh sách đầy đủ (prev), nếu không máy chủ từ chối vì thiếu đề môn khác
@@ -508,6 +506,7 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
     .filter(q => role === 'student' ? q.status === 'active' : true)
 
   const isTeacher = role === 'admin' || role === 'teacher'
+  const openQz = quizzes.filter(q => q.status === 'active' && !quizOver(q, exams))     // số đề sinh viên còn làm được
 
   // Ca 19: giáo viên/Admin không có kết quả của riêng mình → lấy điểm chính thức của lớp từ máy chủ để đếm lượt nộp
   const [classResults, setClassResults] = useState(null)   // null = đang tải hoặc tải lỗi
@@ -533,7 +532,7 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
       h('div', null,
         h('h4', { className:'fw-bold mb-1' }, h('i',{className:'bi bi-patch-question me-2', style:{color:'var(--primary)'}}), 'Trắc nghiệm'),
         h('small', { className:'text-muted' },
-          isTeacher ? `${quizzes.length} đề thi · ${countText(totalCount)}` : `${quizzes.filter(q=>q.status==='active').length} đề đang mở`
+          isTeacher ? `${quizzes.length} đề thi · ${countText(totalCount)}` : `${openQz.length} đề đang mở`
         )
       ),
       h('div', { className:'d-flex gap-2 align-items-center' },
@@ -550,7 +549,7 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
     // ── Tabs student ──
     role === 'student' && h('div', { className:'d-flex gap-2 mb-3' },
       h('span', { className:'badge rounded-pill', style:{backgroundColor:'rgba(28,200,138,.12)',color:'#1cc88a',padding:'6px 14px'} },
-        h('i',{className:'bi bi-ui-checks me-1'}), `Chưa làm: ${quizzes.filter(q=>q.status==='active'&&!submittedIds.has(q.id)).length}`
+        h('i',{className:'bi bi-ui-checks me-1'}), `Chưa làm: ${openQz.filter(q=>!submittedIds.has(q.id)).length}`
       ),
       h('span', { className:'badge rounded-pill', style:{backgroundColor:'rgba(78,115,223,.12)',color:'var(--primary)',padding:'6px 14px'} },
         h('i',{className:'bi bi-check-all me-1'}), `Đã nộp: ${mySubmissions.length}`
@@ -568,7 +567,9 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
       visible.map(quiz => {
         const sub     = mySubmissions.find(s=>s.quizId===quiz.id)
         const color   = subjectColor(quiz.subjectId)
-        const expired = quizDuePassed(quiz.dueDate)
+        const exam    = isExamQuiz(quiz, exams)
+        const over    = quizOver(quiz, exams)
+        const expired = quizDuePassed(quiz.dueDate) && (isTeacher || over)   // đề thi trực tuyến chưa tới giờ thi: không báo sinh viên là hết hạn
 
         return h('div', { key:quiz.id, className:'col-12 col-md-6 col-xl-4' },
           h('div', { className:'card border-0 shadow-sm h-100' },
@@ -581,8 +582,11 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
                   h('small', { className:'text-muted' }, h('i',{className:'bi bi-book me-1'}), subjectName(quiz.subjectId))
                 ),
                 h('div', { className:'text-end' },
-                  h('span', { className:`badge bg-${STATUS_COLORS[quiz.status]}` }, STATUS_LABELS[quiz.status]),
-                  isExamQuiz(quiz) && h('div', null, h('span', { className:'badge bg-warning text-dark mt-1' }, h('i', { className:'bi bi-shield-lock me-1' }), 'Bài thi trực tuyến')))
+                  // Sinh viên: đề hết hạn không làm được nữa nên không ghi "Đang mở"; giáo viên vẫn thấy trạng thái thật để đóng đề
+                  !isTeacher && over && quiz.status==='active'
+                    ? h('span', { className:'badge bg-secondary' }, 'Hết hạn')
+                    : h('span', { className:`badge bg-${STATUS_COLORS[quiz.status]}` }, STATUS_LABELS[quiz.status]),
+                  exam && h('div', null, h('span', { className:'badge bg-warning text-dark mt-1' }, h('i', { className:'bi bi-shield-lock me-1' }), 'Bài thi trực tuyến')))
               ),
 
               quiz.description && h('p', { className:'text-muted small mb-3' }, quiz.description),
@@ -609,12 +613,12 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
 
               h('div', { className:'mt-auto d-flex gap-2' },
                 // Student actions
-                role === 'student' && !sub && quiz.status==='active' && isExamQuiz(quiz) &&
+                role === 'student' && !sub && quiz.status==='active' && exam && !over &&
                   h('button', { className:'btn btn-warning flex-grow-1', disabled: !onNavigate, onClick:()=>onNavigate && onNavigate('schedule'),
                       title:'Bài thi trực tuyến chỉ làm được trong phòng thi, sau khi nhập mã truy cập do giám thị phát' },
                     h('i',{className:'bi bi-shield-lock me-1'}), 'Vào phòng thi ở Lịch thi'
                   ),
-                role === 'student' && !sub && quiz.status==='active' && !expired && !isExamQuiz(quiz) &&
+                role === 'student' && !sub && quiz.status==='active' && !over && !exam &&
                   h('button', { className:'btn btn-primary flex-grow-1', onClick:()=>setTaking(quiz) },
                     h('i',{className:'bi bi-pencil-square me-1'}), 'Làm bài'
                   ),

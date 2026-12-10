@@ -20,7 +20,7 @@ import { TIET, SESSIONS, sessionOfTiet, blockFits, blockTime, blockStarts, tietR
 import { scheduleText, navLabel } from '../utils/roleText.js'
 import { serverRejected, keysToReload, saveErrorText, echoGuard, recoverFromSaveError, USAGE_KEYS } from '../utils/sharedSync.js'
 import { GENRES, genreOf, foldText, filterBooks, sortBooks, genreCounts, formatSize, bookFileUrl, sourceLine, safeSourceUrl } from '../utils/library.js'
-import { hasRoomQuiz, canUseRoomQuiz, examWindow, examPhase, quizzesForExam, formatCountdown, validAccessCode, examErrorText } from '../utils/exams.js'
+import { hasRoomQuiz, canUseRoomQuiz, examWindow, examPhase, quizzesForExam, formatCountdown, validAccessCode, examErrorText, isExamQuiz, quizOver } from '../utils/exams.js'
 import { teacherSections, scopeBySubject, scopeByClass, studentInScope, classCatalog, classOptionsForSubject, classesInItems, semestersOf, visibleTeachers, sortBySemester, scopeSubjects, termLabel, semesterLabel, yearOfStudy, termOfYear, studyYear, khungPosition, currentTerm, termKey, offeringTitle, inTerm, inKhoa, khoaChoices, termChoices, defaultTermSel, groupOfferings, groupTitle, semesterLabel as semLabel2 } from '../utils/scope.js'
 import { parseClassList, validateRow, usernameOf, MAX_ROWS } from '../utils/classImport.js'
 import { recentFrom, itemStartYear, isOldItem, splitTermChoices, clampDisplayYears, TERM_RECENT, TERM_OLD, namHocFrom } from '../utils/scope.js'
@@ -1366,6 +1366,50 @@ describe('Tiện ích – Ghi chú nhanh', () => {
 
 // ── Trang Tổng quan theo vai trò (utils/dashboard.js) ──
 import { blocksFor, collectionsFor, classesOn, classesAhead, examsAhead, quizzesToDo, topNews, graduationQueue, latestTheses, curriculumGaps, financeOverview } from '../utils/dashboard.js'
+
+import { compareTodo } from '../utils/helpers.js'
+
+describe('Thứ tự "cần làm trước" của deadline và bài tập', () => {
+  const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
+  const ids = (list) => list.slice().sort(compareTodo).map(x => x.id)
+  test('còn hạn gần nhất → quá hạn mới nhất → đã xong', () => {
+    assert.deepEqual(ids([
+      { id: 'xong-cũ', status: 'completed', dueDate: day(-40) },
+      { id: 'trễ-cũ', status: 'pending', dueDate: day(-30) },
+      { id: 'còn-9', status: 'pending', dueDate: day(9) },
+      { id: 'xong-mới', status: 'completed', dueDate: day(20) },
+      { id: 'trễ-mới', status: 'in_progress', dueDate: day(-2) },
+      { id: 'hôm-nay', status: 'pending', dueDate: day(0) },
+    ]), ['hôm-nay', 'còn-9', 'trễ-mới', 'trễ-cũ', 'xong-mới', 'xong-cũ'])
+  })
+  test('8 bài quá hạn không che bài còn hạn duy nhất trong 4 bài đầu', () => {
+    const list = [...Array.from({ length: 8 }, (_, i) => ({ id: i, dueDate: day(-60 + i) })), { id: 'còn', dueDate: day(9) }]
+    assert.equal(ids(list).slice(0, 4)[0], 'còn')
+  })
+  test('không có hạn: cuối nhóm chưa xong, trước nhóm quá hạn', () => {
+    assert.deepEqual(ids([{ id: 'trễ', dueDate: day(-1) }, { id: 'trống', dueDate: '' }, { id: 'còn', dueDate: day(3) }]), ['còn', 'trống', 'trễ'])
+  })
+})
+
+describe('Đề trắc nghiệm hết hạn với sinh viên (trang Trắc nghiệm, Môn học)', () => {
+  const now = new Date('2026-12-10T12:00:00+07:00')
+  const ex = (date) => ({ id: 1, quizId: 7, date, start: '08:00', end: '09:00' })
+  test('đề thường theo hạn của đề', () => {
+    assert.equal(quizOver({ id: 7, dueDate: '2026-12-09' }, [], now), true)
+    assert.equal(quizOver({ id: 7, dueDate: '2026-12-10' }, [], now), false)
+  })
+  test('đề thi trực tuyến theo giờ thi, không theo hạn của đề', () => {
+    assert.equal(quizOver({ id: 7, dueDate: '2026-12-01' }, [ex('2026-12-12')], now), false)
+    assert.equal(quizOver({ id: 7, dueDate: '2026-12-30' }, [ex('2026-12-09')], now), true)
+    assert.equal(quizOver({ id: 7, dueDate: '2026-12-01' }, [ex('2026-12-09'), ex('2026-12-12')], now), false)
+    assert.equal(quizOver({ id: 7, dueDate: '2026-12-01', examLocked: true }, [], now), true)   // lịch thi của lớp khác
+  })
+  test('nhận ra đề thi trực tuyến', () => {
+    assert.equal(isExamQuiz({ id: 7, examLocked: true }), true)
+    assert.equal(isExamQuiz({ id: 7 }, [ex('2026-12-12')]), true)
+    assert.equal(isExamQuiz({ id: 8 }, [ex('2026-12-12')]), false)
+  })
+})
 
 describe('Dashboard theo vai trò', () => {
   test('mỗi vai trò chỉ đọc collection mình được đọc', () => {
