@@ -13,6 +13,7 @@ import { groupOfferings, groupTitle, khoaChoices, termChoices, defaultTermSel, i
 import { TermSelect, ExportButton } from '../components/TermFilter.js'
 import { subjectUsageDetail } from '../utils/curriculum.js'
 import { quizDuePassed } from '../utils/quizScores.js'
+import { isExamQuiz, quizOver } from '../utils/exams.js'
 
 // Nhóm định dạng file nộp bài mà giáo viên có thể chọn
 const SUBMIT_FORMATS = [
@@ -448,7 +449,7 @@ function MaterialModal({ subjectId, item, user, onSave, onClose }) {
 }
 
 // ── Subject Card (bao gồm bài tập 3 tab) ──
-function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDelete, role, assignedTeachers, myClassIds, materials, setMaterials, user, quizzes, submissions, setSubmissions, onNavigateQuiz, onActivity, onSubmitHomework, onUndoHomework }) {
+function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDelete, role, assignedTeachers, myClassIds, materials, setMaterials, user, quizzes, submissions, setSubmissions, exams, onNavigateQuiz, onNavigateExam, onActivity, onSubmitHomework, onUndoHomework }) {
   const [expanded,        setExpanded]        = useState(false)   // bài tập
   const [matExpanded,     setMatExpanded]     = useState(false)   // tài liệu
   const [quizExpanded,    setQuizExpanded]    = useState(false)   // trắc nghiệm
@@ -606,7 +607,9 @@ function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDe
             : h('div', { className: 'mat-list' },
                 visibleQuizzes.map(quiz => {
                   const sub     = submittedMap.get(quiz.id)
-                  const expired = quizDuePassed(quiz.dueDate)
+                  const exam    = isExamQuiz(quiz, exams)
+                  const over    = quizOver(quiz, exams)
+                  const expired = quizDuePassed(quiz.dueDate) && (isTeacher || over)   // đề thi trực tuyến chưa tới giờ thi: không báo sinh viên là hết hạn
                   return h('div', { key: quiz.id, className: 'mat-item' },
                     h('div', { className: 'd-flex align-items-start gap-2' },
                       h('div', { className: 'mat-type-icon flex-shrink-0', style: { backgroundColor: 'rgba(230,126,34,.13)', color: '#e67e22' } },
@@ -615,11 +618,15 @@ function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDe
                       h('div', { className: 'flex-grow-1 min-w-0' },
                         h('div', { className: 'd-flex align-items-center gap-2 flex-wrap' },
                           h('span', { className: 'fw-semibold small' }, quiz.title),
-                          h('span', { className: `badge bg-${QUIZ_STATUS_COLORS[quiz.status]}`, style: { fontSize: '0.62rem' } }, QUIZ_STATUS_LABELS[quiz.status])
+                          // Giống trang Trắc nghiệm: sinh viên thấy "Hết hạn", giáo viên vẫn thấy trạng thái thật để đóng đề
+                          !isTeacher && over && quiz.status === 'active'
+                            ? h('span', { className: 'badge bg-secondary', style: { fontSize: '0.62rem' } }, 'Hết hạn')
+                            : h('span', { className: `badge bg-${QUIZ_STATUS_COLORS[quiz.status]}`, style: { fontSize: '0.62rem' } }, QUIZ_STATUS_LABELS[quiz.status]),
+                          exam && h('span', { className: 'badge bg-warning text-dark', style: { fontSize: '0.62rem' } }, h('i', { className: 'bi bi-shield-lock me-1' }), 'Bài thi trực tuyến')
                         ),
                         quiz.description && h('div', { className: 'small text-muted mt-1' }, quiz.description),
                         h('div', { className: 'd-flex align-items-center gap-3 mt-1 flex-wrap' },
-                          h('small', { className: 'text-muted' }, h('i', { className: 'bi bi-list-ol me-1' }), `${quiz.questions.length} câu`),
+                          h('small', { className: 'text-muted' }, h('i', { className: 'bi bi-list-ol me-1' }), `${quiz.questionCount ?? quiz.questions.length} câu`),
                           h('small', { className: expired ? 'text-danger' : 'text-muted' }, h('i', { className: 'bi bi-calendar3 me-1' }),
                             new Date(quiz.dueDate).toLocaleDateString('vi-VN'), expired && ' (hết hạn)'),
                           sub && h('small', { className: 'fw-bold', style: { color: sub.score >= 8 ? '#1cc88a' : sub.score >= 6 ? '#e67e22' : '#e74a3b' } },
@@ -627,8 +634,11 @@ function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDe
                         )
                       ),
                       h('div', { className: 'd-flex gap-1 flex-shrink-0 align-items-center' },
-                        // Sinh viên: làm bài / xem kết quả
-                        !isTeacher && !sub && quiz.status === 'active' && !expired &&
+                        // Sinh viên: làm bài / vào phòng thi / xem kết quả
+                        !isTeacher && !sub && quiz.status === 'active' && !over && exam && onNavigateExam &&
+                          h('button', { className: 'btn btn-sm btn-warning hw-action-btn', title: 'Bài thi trực tuyến: vào phòng thi ở Lịch thi',
+                            onClick: () => onNavigateExam() }, h('i', { className: 'bi bi-shield-lock' })),
+                        !isTeacher && !sub && quiz.status === 'active' && !over && !exam &&
                           h('button', { className: 'btn btn-sm hw-action-btn text-white', style: { backgroundColor: '#e67e22' }, title: 'Làm bài',
                             onClick: () => setTaking(quiz) }, h('i', { className: 'bi bi-pencil-square' })),
                         !isTeacher && sub &&
@@ -767,7 +777,7 @@ function SubjectCard({ subject, deadlines, homeworks, setHomeworks, onEdit, onDe
 }
 
 // ── Main Subjects Page ──
-export default function Subjects({ subjects, setSubjects, deadlines, homeworks, setHomeworks, materials = [], setMaterials, role = 'student', subjectTeacherMap = {}, user, quizzes = [], submissions = [], setSubmissions, onNavigate, onActivity, onSubmitHomework, onUndoHomework, usageData = {}, displayYears }) {
+export default function Subjects({ subjects, setSubjects, deadlines, homeworks, setHomeworks, materials = [], setMaterials, role = 'student', subjectTeacherMap = {}, user, quizzes = [], submissions = [], setSubmissions, exams = [], onNavigate, onActivity, onSubmitHomework, onUndoHomework, usageData = {}, displayYears }) {
   const [modal,     setModal]     = useState(null)
   const [notice,    setNotice]    = useState(null)   // lý do chưa xóa được môn
   const [editItem,  setEditItem]  = useState(null)
@@ -864,7 +874,7 @@ export default function Subjects({ subjects, setSubjects, deadlines, homeworks, 
         : (() => {
             const card = (s) =>
               h('div', { key: s.id, className: 'col-12 col-md-6 col-xl-4' },
-                h(SubjectCard, { subject: s, deadlines, homeworks, setHomeworks, materials, setMaterials, role, user, quizzes, submissions, setSubmissions, onActivity, onSubmitHomework, onUndoHomework, onNavigateQuiz: onNavigate ? () => onNavigate('quiz') : null, assignedTeachers: visibleTeachers(user, s.id, subjectTeacherMap[s.id] || []), myClassIds: classIdsFor(s), onEdit: () => { setEditItem(s); setModal('edit') }, onDelete: () => askDelete(s) })
+                h(SubjectCard, { subject: s, deadlines, homeworks, setHomeworks, materials, setMaterials, role, user, quizzes, submissions, setSubmissions, exams, onActivity, onSubmitHomework, onUndoHomework, onNavigateQuiz: onNavigate ? () => onNavigate('quiz') : null, onNavigateExam: onNavigate ? () => onNavigate('schedule') : null, assignedTeachers: visibleTeachers(user, s.id, subjectTeacherMap[s.id] || []), myClassIds: classIdsFor(s), onEdit: () => { setEditItem(s); setModal('edit') }, onDelete: () => askDelete(s) })
               )
             const groups = groupOfferings(filtered)
             const heads = groups.some((g) => g.khoa || g.terms.some((t) => t.key))

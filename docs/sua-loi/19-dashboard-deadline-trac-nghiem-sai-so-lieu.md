@@ -1,4 +1,4 @@
-# 19. Dashboard, Deadline, Trắc nghiệm: số liệu sai và việc gần nhất khó thấy
+# 19. Dashboard, Deadline, Trắc nghiệm, Môn học: số liệu sai và việc gần nhất khó thấy
 
 Phát hiện khi mô phỏng nhiệm vụ thử nghiệm ngày 10/12/2026 (việc 8 tuần 10), trên `master` 6c28080.
 
@@ -8,12 +8,13 @@ Phát hiện khi mô phỏng nhiệm vụ thử nghiệm ngày 10/12/2026 (việ
 | 2 | Sinh viên thấy nút "Thêm deadline" ở Dashboard nhưng trang Deadline không cho thêm | Nút không xét quyền của sinh viên | Đổi thành "Xem deadline". Quyền không đổi |
 | 3 | Trang Deadline xếp việc đã xong lên đầu; việc gần nhất ở dòng 11/15 | Mặc định xếp theo ngày tăng dần | Thêm kiểu xếp "Cần làm" làm mặc định; kiểu "Ngày" cũ vẫn chọn được |
 | 4 | Trang Trắc nghiệm của sinh viên ghi "5 đề đang mở, Chưa làm: 1" và nhãn "Đang mở" dù cả 5 đề đã hết hạn | `pages/Quiz.js` chỉ xét trạng thái, không xét hạn | Chỉ đếm đề chưa hết hạn; đề hết hạn ghi nhãn "Hết hạn". Đề thi trực tuyến tính theo giờ thi ở Lịch thi, giống máy chủ. Giáo viên vẫn thấy trạng thái thật để đóng đề |
+| 5 | Danh sách đề trong trang Môn học cũng ghi "Đang mở" cho đề đã hết hạn; đề thi trực tuyến ghi "0 câu" và có nút "Làm bài" mở ra đề trống | `pages/Subjects.js` có mã hiển thị riêng: chỉ xét trạng thái, không nhận biết đề thi trực tuyến | Dùng chung `isExamQuiz`, `quizOver` (`utils/exams.js`) với trang Trắc nghiệm. Đề thi trực tuyến ghi đúng số câu, nút dẫn sang Lịch thi, hết giờ thi thì ẩn nút |
 
 Thứ tự "Cần làm" (`compareTodo` trong `utils/helpers.js`): chưa xong và còn hạn (gần nhất trước), rồi quá hạn (mới nhất trước), rồi đã xong.
 
 ## Kiểm thử
 
-Thêm 3 ca vào `tests/logic.test.mjs`. Máy làm việc không có Node nên chưa chạy `npm run test:logic`, `npm run lint`, `vite build`; CI sẽ chạy.
+Thêm 6 ca vào `tests/logic.test.mjs`. Máy làm việc không có Node nên chưa chạy `npm run test:logic`, `npm run lint`, `vite build`; CI sẽ chạy.
 
 Thay vào đó, nạp các tệp đã sửa vào Edge chạy ẩn với dữ liệu giả lập:
 
@@ -21,6 +22,7 @@ Thay vào đó, nạp các tệp đã sửa vào Edge chạy ẩn với dữ li�
 - Deadline: việc còn hạn, quá hạn, đã xong theo đúng thứ tự; chọn "Ngày" thì về thứ tự cũ.
 - Trắc nghiệm: sinh viên thấy "1 đề đang mở, Chưa làm: 1" với 1 đề còn hạn và 2 đề hết hạn; giáo viên không đổi.
 - Đề thi trực tuyến: quá hạn của đề nhưng chưa tới giờ thi vẫn ghi "Đang mở"; đã qua giờ thi thì ghi "Hết hạn" và không được đếm.
-- `tests/logic.test.mjs` chạy bằng `node:test` thay thế: 240 ca đạt; 3 ca cũ không chạy được ngoài Node (cần `Buffer` và `localStorage` giả).
+- Môn học: nhãn và nút của năm đề thử (hai đề thường, ba đề thi trực tuyến) khớp với trang Trắc nghiệm; giáo viên vẫn thấy trạng thái thật, có thêm nhãn "Bài thi trực tuyến".
+- `tests/logic.test.mjs` chạy bằng `node:test` thay thế: 243 ca đạt; 3 ca cũ không chạy được ngoài Node (cần `Buffer` và `localStorage` giả).
 
 Cần kiểm lại trên web thật sau khi triển khai.
