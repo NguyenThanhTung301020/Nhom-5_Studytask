@@ -33,10 +33,10 @@ try:
     con = sqlite3.connect(os.path.join(D, 'studytask.db'))
     uid = {n: con.execute('SELECT uid FROM accounts WHERE username=?', (n,)).fetchone()[0] for n, _ in ACCOUNTS}
 
-    def patch(name, drop=(), **kw):
-        d = json.loads(con.execute("SELECT data FROM docs WHERE col='user' AND id=?", (uid[name],)).fetchone()[0]); d.update(kw)
+    def patch(who, drop=(), **kw):
+        d = json.loads(con.execute("SELECT data FROM docs WHERE col='user' AND id=?", (uid[who],)).fetchone()[0]); d.update(kw)
         for k in drop: d.pop(k, None)
-        con.execute("UPDATE docs SET data=? WHERE col='user' AND id=?", (json.dumps(d), uid[name]))
+        con.execute("UPDATE docs SET data=? WHERE col='user' AND id=?", (json.dumps(d), uid[who]))
     sec = lambda cid, sid: {'classId': cid, 'subjectId': sid}
     patch('gva', subjectIds=[1, 9], sections=[sec('a1', 1), sec('z9', 9)], phone='0901111111', avatar='/uploads/avatars/gva.jpg')
     patch('gvb', subjectIds=[1], sections=[sec('c1', 1)])                 # cùng môn 1 nhưng dạy lớp khác
