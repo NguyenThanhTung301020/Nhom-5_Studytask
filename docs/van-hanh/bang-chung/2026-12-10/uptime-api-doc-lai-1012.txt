@@ -1,0 +1,14 @@
+Doc ngay 10/12/2026 02:30-02:35 UTC (Claude Code chay qua SSH, khong dung sudo; UptimeRobot do Truong Thanh Vui chup man hinh bang dieu khien).
+
+UptimeRobot (monitor HTTP(s) https://sutdytask.io.vn/, 5 phut/lan, dang ky 03/12/2026 ~06:30 UTC):
+  Current status: Up, "Currently up for 6d 19h 57m"
+  Last 24 hours: 100%, 0 incidents, 0m down
+  Last 7 days:   100%, 0 incidents, 0m down
+  Last 30 days:  100%, 0 incidents, 0m down   (monitor chi chay khoang 6,8 ngay)
+  Trang cong khai https://stats.uptimerobot.com/dlgxipBe6x: "All systems Operational", 100,000% (24 gio / 7 ngay / 30 ngay / 90 ngay), khong co "Recent events"; thoi gian phan hoi trung binh 823-900 ms, lon nhat 1772 ms.
+
+API (studytask-api): bat dau chay 09/12 06:34:26 UTC (cai ban c678eb2); RSS 93.460 kB sau 19:58:29 gio chay.
+  Traceback / BrokenPipe trong nhat ky API tu 03/12 06:25 UTC den 10/12 02:32 UTC: 0 (nhat ky API tu 03/12 06:25 co 6.747 dong).
+  Dong BrokenPipe/Traceback gan nhat: 01/12 03:30:17 UTC.
+  nginx access.log*: khong co dong nao co ma 5xx trong cac tep hien co (tu 26/11).
+He thong: RAM da dung 763 MiB / 7368 MiB; dia goc 4%; uptime may 1 tuan 2 ngay 17 gio.
