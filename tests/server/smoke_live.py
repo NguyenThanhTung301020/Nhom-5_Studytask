@@ -79,5 +79,12 @@ if user and pw:
         chk('/api/quiz/mine trả danh sách kết quả của chính mình', st == 200 and isinstance(js.get('results'), list), st)
         st, js, raw, h, _ = req('GET', '/api/doc/quizKeys/1', cookie=ck)
         chk('tài khoản thử không đọc được khóa đáp án', st == 403, st)
+        # sinh viên không được nhận cả danh sách tài khoản (nhận xét số 4 của GVPB)
+        st, js, raw, h, _ = req('GET', '/api/doc/user/%s' % role.get('uid'), cookie=ck)
+        if ((js.get('data') or {}).get('role')) == 'student':
+            st, js, raw, h, _ = req('GET', '/api/doc/user', cookie=ck)
+            others = [d for d in js.get('docs', []) if d.get('id') != role.get('uid')]
+            chk('tài khoản sinh viên chỉ thấy mình và tên giáo viên dạy mình trong danh sách tài khoản',
+                st == 200 and all(d.get('role') == 'teacher' and set(d) <= {'id', 'name', 'role', 'subjectIds'} for d in others), (st, len(others)))
         req('POST', '/api/auth/logout', {}, ck)
 print('KẾT QUẢ:', 'ĐẠT' if ok else 'CÓ LỖI'); sys.exit(0 if ok else 1)

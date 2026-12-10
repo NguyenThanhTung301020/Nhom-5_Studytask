@@ -66,6 +66,8 @@ jobs:
         run: python3 tests/server/test_quiz_extra.py
       - name: Hồ sơ sinh viên – email, số điện thoại theo phạm vi lớp học phần
         run: python3 tests/server/test_directory.py
+      - name: Danh sách tài khoản - sinh viên chỉ đọc hồ sơ của mình và tên giáo viên dạy mình
+        run: python3 tests/server/test_user_list_scope.py
       - name: Phân quyền đọc dữ liệu dùng chung theo môn (việc 14)
         run: python3 tests/server/test_shared_scope.py
       - name: Giáo viên không làm mất dữ liệu môn khác khi ghi dữ liệu dùng chung (R1)

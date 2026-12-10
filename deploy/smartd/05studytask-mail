@@ -1,0 +1,29 @@
+#!/usr/bin/python3
+# Gửi cảnh báo của smartd qua Gmail SMTP, dùng lại cấu hình thư của StudyTask (/var/lib/studytask/mail.json).
+# Máy chủ không có /usr/bin/mail nên run.d/10mail của gói smartmontools không gửi được; tập lệnh này chạy cạnh nó.
+# smartd gọi qua /usr/share/smartmontools/smartd-runner (run-parts) với các biến SMARTD_SUBJECT, SMARTD_FULLMESSAGE.
+# Người nhận: dòng đầu của /etc/studytask-smart-alert.to nếu có; nếu không thì tài khoản gửi trong mail.json.
+# Lỗi gửi chỉ ghi ra stderr (vào nhật ký smartd), không làm hỏng smartd.
+import json, os, smtplib, sys
+from email.message import EmailMessage
+
+CFG = '/var/lib/studytask/mail.json'
+TO_FILE = '/etc/studytask-smart-alert.to'
+try:
+    cfg = json.load(open(CFG, encoding='utf-8'))
+    to = open(TO_FILE, encoding='utf-8').readline().strip() if os.path.exists(TO_FILE) else cfg['user']
+    msg = EmailMessage()
+    host = os.uname().nodename
+    msg['Subject'] = '[%s] %s' % (host, os.environ.get('SMARTD_SUBJECT', 'Canh bao smartd'))
+    msg['From'], msg['To'] = cfg['from'], to
+    msg.set_content(os.environ.get('SMARTD_FULLMESSAGE') or os.environ.get('SMARTD_MESSAGE') or '(khong co noi dung)')
+    port = int(cfg.get('port', 587))
+    srv = smtplib.SMTP_SSL(cfg['host'], port, timeout=30) if port == 465 else smtplib.SMTP(cfg['host'], port, timeout=30)
+    if port != 465:
+        srv.starttls()
+    srv.login(cfg['user'], cfg.get('password', ''))
+    srv.send_message(msg)
+    srv.quit()
+except Exception as e:  # noqa: BLE001
+    sys.stderr.write('studytask-smart-mail: khong gui duoc: %r\n' % (e,))
+    sys.exit(1)

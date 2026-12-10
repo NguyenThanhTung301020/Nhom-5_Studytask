@@ -33,6 +33,7 @@ try:
     r = run(SEED, '--data-dir', D, '--preset', 'small', '--classes', '1', '--no-files', '--workers', '4')
     chk('nạp dữ liệu sinh viên', r.returncode == 0)
     subprocess.run([sys.executable, API, 'create-user', 'that01', 'matkhauthat1', 'student', 'Người thật'], env=dict(os.environ, STUDYTASK_DATA=D), check=True, capture_output=True)
+    subprocess.run([sys.executable, API, 'create-user', 'quantri01', 'matkhauthat1', 'admin', 'Quản trị thử'], env=dict(os.environ, STUDYTASK_DATA=D), check=True, capture_output=True)
     con = sqlite3.connect(os.path.join(D, 'studytask.db'))
     real_uid = [u for u, d in users(con).items() if d['username'] == 'that01'][0]
     d = users(con)[real_uid]; d['avatar'] = '/uploads/avatars/real_own.jpg'            # sinh viên thật đã tự tải ảnh lên
@@ -78,7 +79,8 @@ try:
     sv = us[sorted(seeded)[0]]
     ck = req('POST', '/api/auth/login', {'username': sv['username'], 'password': 'student123'})[2]
     chk('/api/account trả đúng ảnh của sinh viên', req('GET', '/api/account', ck=ck)[1].get('avatar') == sv['avatar'])
-    lst = req('GET', '/api/doc/user', ck=ck)[1]['docs']
+    ad = req('POST', '/api/auth/login', {'username': 'quantri01', 'password': 'matkhauthat1'})[2]     # sinh viên không đọc được cả danh sách
+    lst = req('GET', '/api/doc/user', ck=ad)[1]['docs']
     chk('/api/doc/user (danh bạ) có ảnh của mọi sinh viên', sum(1 for d in lst if d.get('avatar')) == n + 1)
     srv.terminate(); srv.wait(5); srv = None
 
