@@ -69,70 +69,57 @@ Về **JSX**: dự án đang chuyển dần. Ngoài tệp khởi động `main.j
 Mũi tên liền là dữ liệu khi người dùng sử dụng web. Mũi tên đứt là quy trình phát triển, triển khai và vận hành.
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 32, "nodeSpacing": 28, "wrappingWidth": 340}}}%%
 flowchart TB
-  subgraph USERS["Người dùng"]
-    direction LR
-    SV["Sinh viên"]
-    GV["Giáo viên"]
-    DT["Phòng Đào tạo"]
-    TC["Phòng Tài chính"]
-    AD["Quản trị viên"]
-  end
+  USERS["Người dùng: Sinh viên, Giáo viên, Phòng Đào tạo,<br/>Phòng Tài chính, Quản trị viên"]
 
   subgraph BROWSER["Trình duyệt: giao diện React"]
     APP["app.js<br/>giữ trạng thái, chọn trang theo vai trò"]
-    PAGES["Các module giao diện: pages/, components/<br/>học tập, trắc nghiệm, học vụ, tài chính, liên hệ, quản trị"]
-    UTILS["utils/: logic tính toán"]
+    PAGES["Module giao diện: pages/, components/, utils/<br/>học tập, trắc nghiệm, học vụ, tài chính, liên hệ, quản trị"]
     CLIENT["utils/store.js, utils/firebase.js<br/>lớp gọi API bằng fetch"]
-    APP --> PAGES
-    PAGES --> UTILS
     APP --> CLIENT
     PAGES --> CLIENT
   end
 
-  CF["Cloudflare<br/>HTTPS, Cloudflare Tunnel"]
+  CF["Cloudflare: HTTPS, Cloudflare Tunnel"]
 
   subgraph SERVER["Máy chủ Ubuntu của nhóm"]
-    TUN["cloudflared"]
-    NGINX["nginx, cổng 80"]
+    NGINX["cloudflared chuyển vào nginx, cổng 80"]
     DIST[("/var/www/studytask<br/>giao diện đã dựng")]
     subgraph API["API Python, chỉ nghe 127.0.0.1:8787"]
-      AUTH["Xác thực<br/>cookie phiên, mật khẩu băm"]
-      CAN["Phân quyền<br/>can() và các hàm kiểm tra"]
-      BIZ["Nghiệp vụ<br/>tài liệu, nộp bài, trắc nghiệm, thi, chat"]
-      AUTH --> CAN --> BIZ
+      AUTH["Xác thực (cookie phiên)<br/>và phân quyền: can()"]
+      BIZ["Nghiệp vụ: tài liệu, nộp bài,<br/>trắc nghiệm, thi, chat"]
+      AUTH --> BIZ
     end
     DB[("SQLite<br/>studytask.db")]
     FILES[("Tệp trên đĩa<br/>uploads, chat-files, library")]
-    BACKUP[("Bản sao lưu")]
-    TUN --> NGINX
+    BACKUP[("Bản sao lưu<br/>03:00 mỗi ngày")]
     NGINX -->|"trang web"| DIST
     NGINX -->|"/api/"| AUTH
-    NGINX -->|"ảnh, học liệu công khai"| FILES
+    NGINX -->|"tệp công khai"| FILES
     BIZ <-->|"đọc, ghi"| DB
-    BIZ <-->|"tệp cần kiểm tra quyền"| FILES
-    DB -.->|"03:00 mỗi ngày"| BACKUP
+    BIZ <-->|"tệp cần quyền"| FILES
+    DB -.-> BACKUP
     FILES -.-> BACKUP
   end
 
   MAIL["Máy chủ thư SMTP"]
 
   subgraph DEV["Phát triển và triển khai"]
-    direction LR
     PC["Máy cá nhân<br/>sửa mã, dựng bằng Vite"]
     GH["GitHub<br/>nhánh, pull request, master"]
-    CI["GitHub Actions<br/>test, server-tests, e2e, PR guard"]
-    PC -.->|"push, mở PR"| GH
-    GH -.->|"kích hoạt"| CI
-    CI -.->|"đạt hoặc lỗi"| GH
-    GH -.->|"lấy master đã gộp"| PC
+    CI["GitHub Actions: test,<br/>server-tests, e2e, PR guard"]
+    PC <-.->|"push, mở PR; lấy master"| GH
+    GH <-.->|"chạy kiểm tra, trả kết quả"| CI
   end
 
-  USERS -->|"thao tác"| BROWSER
+  USERS -->|"thao tác"| APP
+  USERS -->|"thao tác"| PAGES
   CLIENT <-->|"HTTPS, JSON, SSE"| CF
-  CF <-->|"tunnel do máy chủ mở ra"| TUN
+  CF <-->|"tunnel do máy chủ mở ra"| NGINX
   BIZ -->|"mã xác minh"| MAIL
-  PC -.->|"SSH trong mạng nội bộ:<br/>chép gói, chạy deploy.sh bằng tay"| SERVER
+  CI ~~~ NGINX
+  PC -.->|"SSH nội bộ, chạy<br/>deploy.sh bằng tay"| NGINX
 ```
 
 Ba điểm dễ bị hỏi khi nhìn sơ đồ:
