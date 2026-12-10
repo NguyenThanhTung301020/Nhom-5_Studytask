@@ -636,12 +636,38 @@ Trương Thanh Vui chạy `~/nang-cap-goi.sh` lúc **05/12 01:58–01:59 UTC** (
 
 #### Việc còn mở sau mốc T+30
 
-- **Giám sát truy cập từ ngoài** (điều kiện của giảng viên: có sẵn ở T+30, không dời tiếp): **đã đăng ký ngày 03/12** (UptimeRobot, 5 phút/lần), nhưng **chưa có tỷ lệ uptime**. Trang trạng thái công khai đã tạo (địa chỉ ở trên). Việc còn lại: sau ít nhất 3 đến 7 ngày đọc tỷ lệ uptime và ghi vào điều kiện 4 ở 8.6. Thông báo email đã kiểm tra, gửi được.
+- **Giám sát truy cập từ ngoài** (điều kiện của giảng viên: có sẵn ở T+30, không dời tiếp): **đã đăng ký ngày 03/12** (UptimeRobot, 5 phút/lần). **Cập nhật 10/12: 100% trong 7 ngày, 0 sự cố (8.4i).** Ghi chú ban đầu: chưa có tỷ lệ uptime. Trang trạng thái công khai đã tạo (địa chỉ ở trên). Việc còn lại: sau ít nhất 3 đến 7 ngày đọc tỷ lệ uptime và ghi vào điều kiện 4 ở 8.6. Thông báo email đã kiểm tra, gửi được.
 - Đo lại RSS của API sau vài ngày chạy liên tục để xem có tăng đều không.
-- Theo dõi chỉ số 193 (≈ 77–87 lần/giờ), đọc lại SMART theo quy ước 02 (S2) và so với bảng trên.
-- Theo dõi mã 500 thêm vài ngày để xác nhận bản sửa #106 (hiện 27 giờ không có).
+- Theo dõi chỉ số 193: **đã đọc lại 10/12, ổn định ≈ 77 lần/giờ (8.4i)**; tiếp tục đọc theo quy ước 02 (S2).
+- Theo dõi mã 500 thêm vài ngày để xác nhận bản sửa #106: **đến 10/12 khoảng 7,9 ngày không có (8.4i)**.
 - Gói chờ: **đã nâng 8 gói ngày 05/12**, còn 0 gói chờ (xem trên). Chưa khởi động lại 5 dịch vụ hệ thống mà `needrestart` hoãn.
 - 10 lượt `GET sharedData/global` trả 403 từ 30/11: **đã điều tra ngày 05/12**, xem "Nguyên nhân các lượt 403" ngay dưới. Cả 10 lượt do script kiểm thử, không phải lỗi mã.
+
+### 8.4i. Đóng mốc T+30 (10/12/2026, việc tuần 10)
+
+Đọc lúc **10/12/2026 02:30–02:35 UTC** (09:30 giờ Việt Nam) để đóng các việc còn mở sau mốc T+30 (8.4h). Claude Code (AI) chạy lệnh chỉ đọc qua SSH theo yêu cầu của Trương Thanh Vui; phần cần `sudo` (SMART, cài cảnh báo `smartd`) do Trương Thanh Vui chạy và nhập mật khẩu. Minh chứng ở [bang-chung/2026-12-10](bang-chung/2026-12-10/): [smart-193-2026-12-10-0232.txt](bang-chung/2026-12-10/smart-193-2026-12-10-0232.txt) và [uptime-api-doc-lai-1012.txt](bang-chung/2026-12-10/uptime-api-doc-lai-1012.txt).
+
+**Giám sát từ ngoài (điều kiện 4).** UptimeRobot (HTTP(s), 5 phút/lần, chạy từ 03/12 khoảng 06:30 UTC): **100% trong 24 giờ, 7 ngày và 30 ngày, 0 sự cố, 0 phút ngừng**; bảng điều khiển ghi "Up" liên tục 6 ngày 19 giờ 57 phút (ảnh chụp của Trương Thanh Vui, không lưu trong repo), trang công khai <https://stats.uptimerobot.com/dlgxipBe6x> cùng số liệu và không có sự kiện nào. Thời gian phản hồi trung bình khoảng 0,82–0,9 giây, lớn nhất 1,77 giây. Số liệu **mới dài khoảng 6,8 ngày** (monitor chưa chạy đủ 30 ngày, nên "30 ngày" chỉ là 6,8 ngày đã có); điểm kiểm tra ở châu Âu. Đủ để kết luận điều kiện 4 **đạt** cho khoảng này, cần ghi lại nếu có sự cố về sau.
+
+**Chỉ số 193 `Load_Cycle_Count` (tốc độ).** Ổ `PASSED`; 5, 187, 196, 197, 198 đều **0**; 188 (657.140.220.079) và 199 (7) **không đổi**; 9 = 1.542 giờ; nhiệt độ 36 °C.
+
+| Thời điểm (UTC) | Power_On_Hours | 193 thô | 193 chuẩn hóa | Tốc độ so với mốc trước |
+|---|---|---|---|---|
+| 30/11 09:32 (ổ mới) | 1.309 | 30.980 | | |
+| 03/12 06:23 | 1.377 | 36.293 | 82 | ≈ 77 lần/giờ (8.4h) |
+| **10/12 02:32** | **1.542** | **48.987** | **76** | **+12.694 trong 164,2 giờ = ≈ 77 lần/giờ (≈ 1.860 lần/ngày)** |
+
+Từ lúc lắp ổ (30/11 09:32) đến nay: +18.007 trong 233 giờ, **≈ 77 lần/giờ**. Tốc độ vì vậy **ổn định quanh 77 lần/giờ**, không tăng tiếp so với 03/12; mức ≈ 87 lần/giờ ở đoạn 01–03/12 là dao động ngắn hạn. Giá trị chuẩn hóa giảm 82 → 76 (6 điểm cho 12.694 lần, khoảng 2.100 lần mỗi điểm). Nếu hãng quy đổi tuyến tính và tốc độ giữ nguyên, giá trị chuẩn hóa chạm ngưỡng 0 sau khoảng 160.000 lần nữa, tức **gần 3 tháng**; đây chỉ là **ước lượng thô**, hãng không công bố cách quy đổi, và thuộc tính này loại `Old_age` nên chạm ngưỡng không tự báo hỏng ổ. Nguyên nhân đỗ đầu đọc nhiều lần chưa xác định (thường do chế độ tiết kiệm điện của ổ laptop); chưa thử đổi cài đặt `hdparm -B`/APM, vì sửa cấu hình ổ cần cân nhắc riêng.
+
+**Tự kiểm tra dài (chạy thêm ngày 10/12).** Trương Thanh Vui chạy `smartctl -t long /dev/sda` lúc khoảng 02:37 UTC (dự kiến xong 04:20 UTC, 103 phút; `smartd` ghi "10% remaining" lúc 04:04); đọc kết quả lúc **04:29 UTC** ([smart-long-2026-12-10.txt](bang-chung/2026-12-10/smart-long-2026-12-10.txt)): tự đánh giá `PASSED`; nhật ký tự kiểm tra dòng 1 **`Extended offline: Completed without error`** (lúc 1.543 giờ chạy); nhật ký lỗi ATA "No Errors Logged"; 5, 187, 197, 198 đều 0; 199 = 7 (không đổi). Cả 3 lần tự kiểm tra dài của ổ mới (1.307, 1.311, 1.543 giờ) và 2 lần ngắn đều không lỗi. Bề mặt đĩa đọc hết không lỗi, **không còn vùng đọc lỗi như ổ cũ**. Trong lúc quét, nhiệt độ ổ lên tới 43 °C (36 °C lúc bình thường), trong giới hạn; 193 tăng thêm 41 (48.987 → 49.028) trong khoảng 2 giờ, phù hợp tốc độ đã nêu.
+
+**Mã 500 và `Traceback`.** Từ 03/12 06:25 đến 10/12 02:32 UTC (khoảng 6,8 ngày) nhật ký API có **0 dòng `Traceback`/`BrokenPipe`**; dòng gần nhất là 01/12 03:30:17 (trước bản sửa #106). Cộng với 27 giờ ở 8.4h, bản sửa chạy khoảng **7,9 ngày không có `BrokenPipeError`** (từ 02/12 03:12 UTC). Các tệp `access.log*` của nginx hiện có (từ 26/11) không có dòng nào mã 5xx.
+
+**RSS của API (đo lại 10/12, việc 6 tuần 10).** Kế hoạch yêu cầu đo sau vài ngày không triển khai; **không làm được đúng yêu cầu** vì API khởi động lại ngày 09/12 06:34 UTC khi cài `c678eb2`, nên chỉ đo được tiến trình có tuổi 20–22 giờ. Hai lần đo cùng một tiến trình: **93.460 kB lúc 02:30 UTC và 146.576 kB lúc 04:58 UTC** (đỉnh `VmHWM` 172.340 kB; ba lần đo cách nhau 20 giây không đổi). RSS vì vậy **không đứng yên**: tăng 53 MB trong khoảng 2,5 giờ, đúng lúc lưu lượng cao (nginx ghi 459 và 705 yêu cầu ở giờ 02 và 03 UTC). Mỗi lần đọc `GET /api/doc/sharedData/global` trả về khoảng **3,74–3,83 MB** (cơ sở dữ liệu có 12.826 tài liệu, so với 13 ở T0), nhiều lần trong ngày 09/12. **Giả thuyết hợp lý nhưng chưa kiểm chứng:** RSS tăng theo tải và kích thước tài liệu dùng chung, Python giữ lại bộ nhớ đã cấp phát; chưa chứng minh được rò rỉ, cũng chưa loại trừ. Các mốc trước: 30 MB (T0), 67, 73, 76 (30/11), 127 MB (03/12, sau 2 giờ chạy). **Kết luận:** vẫn trên ngưỡng 60 MB (146 MB, đỉnh 172 MB), điều kiện 3 **chưa đạt**; nếu cần xác định có rò rỉ hay không thì đo RSS theo thời gian trong vài ngày không triển khai, hoặc giảm kích thước `sharedData/global`. Số liệu ở [uptime-api-doc-lai-1012.txt](bang-chung/2026-12-10/uptime-api-doc-lai-1012.txt).
+
+**Cảnh báo `smartd` (chọn và cài ngày 10/12).** Máy chủ thiếu `/usr/bin/mail` nên `run.d/10mail` của `smartmontools` không gửi được. Đã chọn **gửi email qua Gmail SMTP, dùng lại cấu hình thư của StudyTask** (`/var/lib/studytask/mail.json`): thêm tập lệnh [`05studytask-mail`](../../deploy/smartd/05studytask-mail) vào `/etc/smartmontools/run.d/`, chạy cùng đường `smartd-runner` (`run-parts`) nên **không đổi `smartd.conf`** và không cài gói mới. Người nhận mặc định là tài khoản gửi trong `mail.json`; đổi bằng tệp `/etc/studytask-smart-alert.to`. Cài bằng [`cai-canh-bao-smartd.sh`](../../deploy/smartd/cai-canh-bao-smartd.sh). Gửi thử qua `run-parts` trả mã thoát 0; **Trương Thanh Vui xác nhận thư thử "[studytask] THU NGHIEM canh bao smartd" đã đến hộp thư ở Hộp thư đến lúc 09:32 giờ Việt Nam (02:32 UTC) ngày 10/12** (ảnh chụp không lưu trong repo). `10mail` vẫn còn và vẫn báo lỗi thiếu `/usr/bin/mail` mỗi lần cảnh báo (vô hại). Cảnh báo chỉ đi khi `smartd` phát hiện sự cố mới; hiện ổ sạch lỗi nên sẽ không có thư tự nhiên.
+
+**Sao lưu.** Bản `2026-12-10_023119` tạo lúc 02:31 UTC (1,5 GB, `integrity_check` = ok), đã chép về `D:\backup server\studytask-tu-may-chu-2026-12-10` trên máy của Trương Thanh Vui và kiểm lại `SHA256SUMS`: **263/263 tệp khớp**. Đây là bản sao ngoài ổ máy chủ; chưa thử khôi phục lại từ bản này (lần thử khôi phục gần nhất 03/12, đạt). Thư mục chứa mật khẩu ứng dụng email và hash mật khẩu, không đưa lên git.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
@@ -696,6 +722,19 @@ Nếu có điều kiện không đạt, ghi rõ trong báo cáo cùng nguyên nh
 | 5 | Có bản sao lưu trong 24 giờ, thử khôi phục thành công | **Đạt** | Bản 02/12 20:02 UTC (khoảng 10 giờ trước lúc đo); thử khôi phục 03/12 khớp toàn bộ, gồm 262/262 PDF |
 
 **Kết luận chung: chưa đủ điều kiện kết luận "ổn định ở mức đề tài"** (1/5 đạt, 3 chưa đạt, 1 chưa đo). Dịch vụ chạy liên tục từ 30/11, không mất dữ liệu, sao lưu và khôi phục đạt. Hai điểm tiến bộ so với T+15: mã 500 đã dừng sau khi cài bản sửa (cần theo dõi thêm) và ổ đĩa mới sạch lỗi (5, 187, 196, 197, 198 đều bằng 0, tự đánh giá `PASSED`). Rủi ro còn lại: chỉ số 193 của ổ mới tăng khoảng 77–87 lần/giờ và RSS của API cao, cần theo dõi; giám sát từ ngoài, giảng viên yêu cầu có sẵn ở mốc này, mới được đăng ký trong ngày đo (03/12) nên điều kiện 4 vẫn **chưa có số liệu**; ghi tỷ lệ uptime khi có.
+
+**Cập nhật đóng mốc T+30 (đo lại 10/12/2026, chi tiết 8.4i):** chỉ ghi các điều kiện thay đổi so với bảng 03/12.
+
+| # | Điều kiện | Kết quả | Ghi chú |
+|---|---|---|---|
+| 2 | Không có 5xx, không có `Traceback` | **Chưa đạt** (cả kỳ), **ổn định từ 02/12** | Khoảng 7,9 ngày liên tục từ khi cài bản sửa #106 không có `BrokenPipeError`/mã 500; 62 mã 500 và 124 dòng `Traceback` trong 30 ngày vẫn tính vào kỳ |
+| 3 | Tài nguyên không tăng liên tục, trong ngưỡng | **Chưa đạt** | RSS 146 MB (đỉnh 172 MB) sau 22 giờ chạy, tăng 53 MB trong 2,5 giờ lúc tải cao; chưa rõ rò rỉ hay do tải (8.4i); chỉ số 193 ổn định ≈ 77 lần/giờ |
+| 4 | Truy cập từ ngoài thành công ≥ 99% | **Đạt** (trên khoảng 6,8 ngày) | UptimeRobot 100% trong 7 ngày, 0 sự cố. Monitor mới chạy từ 03/12 |
+| 5 | Có bản sao lưu trong 24 giờ, thử khôi phục thành công | **Đạt** | Bản 10/12 02:31 UTC, đã chép ngoài máy chủ và khớp 263/263 checksum |
+
+Điều kiện 1 giữ nguyên **chưa đạt** (cúp điện bảo trì 22/11, nguyên nhân bên ngoài; từ 30/11 đến 10/12 0 lần ngoài kế hoạch).
+
+**Kết luận đóng mốc T+30: 2/5 đạt (4, 5), 3 chưa đạt (1, 2, 3); chưa đủ điều kiện kết luận "ổn định ở mức đề tài".** Các điều kiện chưa đạt đều có nguyên nhân đã biết (cúp điện bên ngoài; `BrokenPipeError` đã sửa và đang theo dõi; RSS cao chưa rõ nguyên nhân). Mốc T+30 được **đóng** với kết luận này; việc theo dõi RSS, mã 500, chỉ số 193 chuyển sang kiểm tra định kỳ theo quy ước 02 (không còn là việc của mốc).
 
 ## 9. Hạn chế của báo cáo
 
