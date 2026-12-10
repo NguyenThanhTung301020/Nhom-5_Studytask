@@ -22,7 +22,7 @@ Hệ quả khi dùng chung một tài khoản (đã đối chiếu mã `server/s
 |---|---|---|
 | Phiên thử | Hai người dùng cùng lúc sẽ thấy và ghi đè thao tác của nhau | Mỗi lần **một người**; người sau bắt đầu khi người trước đã dọn xong (A4) |
 | Nộp bài (N4) | Bài nộp ghi vào tài khoản `sv2610019`; giáo viên môn đó thấy bài nộp | Sau mỗi người, bấm **"Hủy nộp"**: máy chủ xóa bài nộp, tệp và sự kiện trong `activities` (hàm `cancel_submission`, tuyến `DELETE /api/homework/<id>/submission`). Người sau làm lại được |
-| Trắc nghiệm (N7) | Máy chủ chỉ cho **mỗi tài khoản nộp một đề một lần** (khóa `quizResults/<đề>_<uid>`; lần hai báo "Bạn đã nộp bài này rồi."). Kết quả vào Bảng điểm của `sv2610019`; sinh viên không tự xóa được | **Chỉ làm N7 khi có một đề riêng cho mỗi người tham gia** (giáo viên môn tạo trước, không gắn với lịch thi trực tuyến). Trước khi làm, hỏi Admin (Trương Thanh Vui) cách xóa kết quả sau thử; chưa kiểm tra cách xóa. Không có đề riêng thì bỏ N7, ghi vào biên bản |
+| Trắc nghiệm (N7) | Máy chủ chỉ cho **mỗi tài khoản nộp một đề một lần** (khóa `quizResults/<đề>_<uid>`; lần hai báo "Bạn đã nộp bài này rồi."). Kết quả vào Bảng điểm của `sv2610019`; sinh viên không tự xóa được | **Chỉ làm N7 khi có một đề riêng cho mỗi người tham gia** (giáo viên môn tạo trước, không gắn với lịch thi trực tuyến). **Đề đã mở và điểm đã nộp không xóa được, kể cả bằng tài khoản Admin**; mỗi đề còn mặc định thành một cột điểm cho mọi sinh viên học môn đó. Vì vậy nên bỏ N7, trừ khi nhóm chấp nhận để lại các đề này. Không có đề riêng thì bỏ N7, ghi vào biên bản |
 | Chuông thông báo (N8) | Trạng thái "đã xem" lưu trên trình duyệt (`st_notif_seen`), không lưu trên máy chủ | Không dùng số trên chuông để chấm; chỉ hỏi người tham gia chỉ ra một thông báo cụ thể |
 | Đăng nhập (N1) | Máy chủ khóa tạm 5 phút khi một địa chỉ IP nhập sai 10 lần trong 5 phút (`too_many_attempts`) | Nếu nhiều người ngồi chung một mạng, nhắc gõ cẩn thận; bị khóa thì chờ 5 phút, ghi vào "Vấn đề phát sinh" |
 | Hồ sơ, Xét tốt nghiệp, Học phí… | Người tham gia có thể sửa số điện thoại, nộp phiếu xét tốt nghiệp… trên tài khoản dùng chung | Dặn không làm việc ngoài danh sách nhiệm vụ; người điều phối theo dõi |
@@ -32,7 +32,8 @@ Hệ quả khi dùng chung một tài khoản (đã đối chiếu mã `server/s
 
 1. Xác nhận với Trương Thanh Vui: máy chủ đang chạy commit nào (lấy từ biên bản triển khai gần nhất hoặc hỏi trực tiếp). Ghi vào biên bản mục 1 ("Phiên bản ứng dụng").
 2. Đăng nhập `sv2610019`, chọn và **ghi vào biên bản mục 4** (bảng "Dữ liệu dùng cho nhiệm vụ"):
-   - một bài tập **còn hạn, có bật nộp bài**, nhận tệp PDF (cho N4); bài "Tiểu luận cuối học phần" (id 500007) đã hết hạn 05/12/2026 nên không dùng được;
+   - một bài tập **còn hạn, có bật nộp bài**, nhận tệp PDF (cho N4); dùng bài "[Thử nghiệm] Bài nộp thử tuần 10" của Giải tích 1, hạn 19/12/2026 ([kết quả mô phỏng](mo-phong-nhiem-vu-thu-nghiem-tuan-10.md) mục 6); thử sau ngày đó thì nhờ giáo viên dời hạn;
+   - một môn có tài liệu **và thông báo của giáo viên** (cho N3): dùng Giải tích 1;
    - đáp án đúng cho N2 (số việc sắp đến hạn hiện trên Dashboard ngày thử), N5 (deadline gần nhất: tên, hạn), N6 (môn, ngày, giờ, phòng thi), N8 (một thông báo cụ thể trong chuông). Đáp án có thể đổi theo ngày, nên ghi lại **đúng ngày thử**;
    - nếu làm N7: tên đề riêng của từng người.
 3. Chuẩn bị một tệp PDF nhỏ không chứa thông tin cá nhân, đặt tên `thu-nghiem-NTxx.pdf` (`xx` là mã người tham gia). Gửi kèm cho người tham gia hoặc để sẵn trên máy dùng thử.
@@ -62,10 +63,11 @@ Phiên thử qua gọi video có chia sẻ màn hình cũng làm theo các bư�
 
 ### A5. Sau buổi thử
 
-1. Kiểm tra lại bài tập ở N4 trên tài khoản `sv2610019` không còn bài nộp thử; nếu làm N7, nhờ Admin xử lý kết quả các đề thử.
-2. Nhờ Admin đặt lại mật khẩu `sv2610019`.
-3. Tổng hợp số liệu vào biên bản mục 7–9 theo công thức ở mục 5 của biên bản.
-4. Phiếu khảo sát giấy hoặc tệp Google Form: giữ ngoài repo; trong repo chỉ đưa số liệu tổng hợp và trích ý kiến đã ẩn danh.
+1. Kiểm tra lại bài tập ở N4 trên tài khoản `sv2610019` không còn bài nộp thử; nếu làm N7, giáo viên đóng các đề thử (không xóa được, mục A1). Đừng chuyển cột của các đề này sang "Chuyên cần", vì sẽ kéo giảm điểm tham gia của sinh viên không làm.
+2. Giáo viên Giải tích 1 xóa bài "[Thử nghiệm] Bài nộp thử tuần 10" và xóa ghi chú thử nghiệm của môn (menu của thẻ môn → "Sửa môn học").
+3. Nhờ Admin đặt lại mật khẩu `sv2610019`.
+4. Tổng hợp số liệu vào biên bản mục 7–9 theo công thức ở mục 5 của biên bản.
+5. Phiếu khảo sát giấy hoặc tệp Google Form: giữ ngoài repo; trong repo chỉ đưa số liệu tổng hợp và trích ý kiến đã ẩn danh.
 
 ---
 
@@ -90,7 +92,7 @@ Phiên thử qua gọi video có chia sẻ màn hình cũng làm theo các bư�
 | N3 | Mở môn học người điều phối nêu tên, tìm tài liệu và thông báo của giáo viên môn đó | Menu "Môn học" |
 | N4 | Nộp tệp PDF được đưa cho bài tập người điều phối nêu tên. Sau khi nộp, kiểm tra bài đã được ghi nhận | Menu "Môn học" → môn → bài tập → "Nộp bài" |
 | N5 | Tìm deadline gần nhất của bạn: tên và ngày hết hạn | Menu "Deadline" |
-| N6 | Tìm ngày, giờ và phòng thi của môn người điều phối nêu tên | Menu "Lịch học & Lịch thi" hoặc "Lịch theo tháng" |
+| N6 | Tìm ngày, giờ và phòng thi của môn người điều phối nêu tên | Menu "Lịch học & Lịch thi" hoặc "Lịch học theo tháng" |
 | N7 | *(Chỉ khi người điều phối giao)* Làm đề trắc nghiệm được chỉ định và xem điểm | Menu "Trắc nghiệm" → "Làm bài" |
 | N8 | Mở thông báo của website, chỉ ra một thông báo về deadline hoặc lịch thi | Biểu tượng chuông ở thanh trên cùng |
 | N9 | *(Tùy chọn, trên điện thoại)* Cài StudyTask lên màn hình chính | Android (Chrome/Edge): menu tài khoản → "Tùy chỉnh giao diện" → "Cài StudyTask lên màn hình". iPhone (Safari): nút Chia sẻ → "Thêm vào MH chính" |
