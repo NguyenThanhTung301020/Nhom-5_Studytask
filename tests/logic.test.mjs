@@ -1971,3 +1971,30 @@ describe('Học phần chưa đến kỳ (việc 8 tuần 11)', () => {
     assert.equal(early.rows.length, 1)
   })
 })
+
+describe('Điểm thành phần ở Bảng điểm sinh viên (việc 6 tuần 11)', () => {
+  const subjects = [{ id: 1, code: 'A', name: 'A', credits: 3, namHoc: '2024-2025', ky: 1 }, { id: 2, code: 'B', name: 'B', credits: 3, namHoc: '2024-2025', ky: 1, guided: true }]
+  const pol = { auto: false, preset: 'L3', weights: { cc: 10, bt: 20, gk: 20, ck: 50 }, dropLowest: 0, attendance: { method: 'score', participation: 0 }, practice: { enabled: false } }
+  const homeworks = [{ id: 7, subjectId: 1, title: 'BT' }]
+  const run = (cell, policy = pol) => buildTranscript({ subjects, cells: { 1: cell }, policies: { 1: policy }, homeworks }).rows[0]
+  const sum = (d) => Math.round(d.parts.reduce((s, p) => s + p.weight / 100 * p.score, 0) * 10) / 10
+
+  test('đủ điểm: bốn thành phần, tỉ lệ cộng 100%, tính lại ra đúng điểm tổng kết', () => {
+    const r = run({ att: 9, hw: { 7: 8 }, gk: 7, ck: 6 })
+    assert.deepEqual(r.detail.parts.map(p => [p.key, p.weight, p.score]), [['cc', 10, 9], ['bt', 20, 8], ['gk', 20, 7], ['ck', 50, 6]])
+    assert.equal(sum(r.detail), r.final)
+  })
+  test('thiếu điểm cuối kỳ: vẫn hiện phần đã có, chưa có điểm tổng kết', () => {
+    const r = run({ att: 9, hw: { 7: 8 }, gk: 7 })
+    assert.equal(r.final, null); assert.equal(r.detail.parts.find(p => p.key === 'ck').score, null)
+  })
+  test('học phần có thực hành: trả thêm điểm thực hành và số tín chỉ hai phần', () => {
+    const r = run({ att: 8, hw: { 7: 8 }, gk: 8, ck: 8, th: 6 }, { ...pol, practice: { enabled: true, theoryCredits: 2, practiceCredits: 1 } })
+    assert.deepEqual(r.detail.practice, { theoryCredits: 2, practiceCredits: 1, score: 6 })
+    assert.equal(r.final, 7.3)
+  })
+  test('học phần chưa được nhập điểm thì không có phần thành phần', () => {
+    const t = buildTranscript({ subjects, enrolledIds: [1] })
+    assert.equal(t.rows[0].detail, null)
+  })
+})

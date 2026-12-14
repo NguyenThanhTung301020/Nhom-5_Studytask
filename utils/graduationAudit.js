@@ -1,19 +1,28 @@
 // utils/graduationAudit.js – Đối chiếu một sinh viên với chương trình khung khi xét tốt nghiệp (thuần logic)
 import { checkCurriculum, missingCourses } from './curriculum.js'
-import { subjectColumns, countedColumns, defaultPolicy, evaluateStudentSubject, isGuidedSubject } from './grading.js'
+import { subjectColumns, countedColumns, defaultPolicy, evaluateStudentSubject, isGuidedSubject, COMPONENTS, COMPONENT_LABEL } from './grading.js'
 
 export const PASS_SCORE = 4.0                      // điểm môn đạt (thang 10)
 
-// Điểm môn chính thức của một sinh viên, chỉ từ điểm giáo viên đã nhập (grades[uid][sid]); null = chưa đủ điểm
-export function finalScoreFromGrades({ subject, cell = {}, policy, quizzes = [], homeworks = [], colDoc = null }) {
-  if (isGuidedSubject(subject)) return cell.ck ?? null
+// Điểm môn chính thức và các thành phần của một sinh viên, chỉ từ điểm giáo viên đã nhập (grades[uid][sid]).
+//   → { final: null nếu chưa đủ điểm, parts: [{ key, label, weight (%), score }], practice: { theoryCredits, practiceCredits, score } | null, guided }
+export function gradeBreakdown({ subject, cell = {}, policy, quizzes = [], homeworks = [], colDoc = null }) {
+  if (isGuidedSubject(subject)) return { final: cell.ck ?? null, parts: [], practice: null, guided: true }
   const colScore = (key) => { const [t, id] = key.split(':'); return (t === 'q' ? cell.quiz?.[id] : cell.hw?.[id]) ?? null }
   // Điểm trắc nghiệm thật nằm trong nhật ký hoạt động của sinh viên (Đào tạo không đọc được), nên chỉ xét các cột đã có điểm trong bảng điểm
   const columns = subjectColumns(subject.id, quizzes, homeworks).filter(c => colScore(c.key) != null)
   const r = evaluateStudentSubject({ policy: { ...defaultPolicy(subject), ...(policy || {}) }, columns, counted: countedColumns(colDoc, columns),
-    colScore, colDone: (k) => colScore(k) != null, cell }).result
-  return r.final
+    colScore, colDone: (k) => colScore(k) != null, cell })
+  const pr = r.eff.practice
+  return {
+    final: r.result.final,
+    parts: COMPONENTS.filter(k => Number(r.eff.weights[k]) > 0).map(k => ({ key: k, label: COMPONENT_LABEL[k], weight: Number(r.eff.weights[k]), score: r.scores[k] })),
+    practice: pr?.enabled ? { theoryCredits: Number(pr.theoryCredits) || 0, practiceCredits: Number(pr.practiceCredits) || 0, score: r.scores.th } : null,
+    guided: false,
+  }
 }
+
+export const finalScoreFromGrades = (input) => gradeBreakdown(input).final
 
 const norm = (c) => String(c || '').trim().toUpperCase()
 

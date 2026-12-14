@@ -1,5 +1,5 @@
 // pages/Transcript.js – Bảng điểm toàn khóa của sinh viên: mỗi học phần một dòng (học phần | điểm), nhóm theo học kỳ.
-// Chỉ hiện điểm tổng kết học phần (thang 10 và điểm chữ); điểm thành phần xem ở trang Môn học.
+// Mỗi học phần có điểm mở được phần điểm thành phần và tỉ lệ, tính từ cùng dữ liệu với điểm tổng kết.
 // useTranscript dùng chung cho trang Hồ sơ và Xét tốt nghiệp để số tín chỉ tích lũy, GPA ở mọi nơi trùng nhau.
 import ContactButton from '../components/ContactButton.js'
 import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
@@ -43,6 +43,20 @@ const STATUS = {
   'chua-co-diem': { text: 'Chưa có điểm', cls: 'text-muted' },
 }
 const fmt = (v) => v == null ? '' : v.toFixed(1).replace('.', ',')
+const part = (v) => v == null ? 'Chưa có' : fmt(Number(v))
+
+// Điểm thành phần của một học phần: thành phần | tỉ lệ | điểm
+function Breakdown({ detail }) {
+  if (detail.guided) return h('div', { className: 'small text-muted' }, 'Học phần hướng dẫn: điểm tổng kết là điểm giảng viên hướng dẫn đánh giá, không chia thành phần.')
+  const { parts, practice } = detail
+  const rows = parts.map(p => h('tr', { key: p.key }, h('td', null, p.label), h('td', { className: 'text-end' }, `${p.weight}%`), h('td', { className: 'text-end fw-semibold' }, part(p.score))))
+  return h('div', { style: { maxWidth: 420 } },
+    h('table', { className: 'table table-sm small mb-1' },
+      h('thead', null, h('tr', null, h('th', null, 'Thành phần'), h('th', { className: 'text-end' }, 'Tỉ lệ'), h('th', { className: 'text-end' }, 'Điểm'))),
+      h('tbody', null, rows)),
+    practice && h('div', { className: 'small text-muted' },
+      `Các thành phần trên là phần lý thuyết (${practice.theoryCredits} TC); điểm thực hành (${practice.practiceCredits} TC): ${part(practice.score)}. Điểm môn tính theo số tín chỉ hai phần.`))
+}
 
 function Stat({ icon, color, label, value, note }) {
   return h('div', { className: 'col-6 col-md-3' },
@@ -57,6 +71,7 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
   const enrolled = useMemo(() => mySubjects.map(s => s.id), [mySubjects])
   const { transcript: t, error, loading } = useTranscript(user, subjects, enrolled)
   const [open, setOpen] = useState({})
+  const [shownParts, setShownParts] = useState({})
   const [requiredCredits, setRequired] = useState(0)
   useEffect(() => {
     listDocuments('curriculum').then(ps => setRequired(Number(pickProgram(ps, profile?.major)?.totalCredits) || 0)).catch(() => {})
@@ -68,7 +83,7 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
   const terms = t.terms.slice().reverse()        // học kỳ mới nhất lên đầu
   return h('div', { className: 'container-fluid p-3 p-md-4' },
     h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-card-checklist me-2 text-primary' }), 'Bảng điểm'),
-    h('p', { className: 'text-muted small mb-3' }, 'Điểm tổng kết từng học phần theo học kỳ. Điểm thành phần (chuyên cần, bài tập, giữa kỳ, cuối kỳ) xem ở trang Môn học.'),
+    h('p', { className: 'text-muted small mb-3' }, 'Điểm tổng kết từng học phần theo học kỳ. Bấm "Điểm thành phần" để xem chuyên cần, bài tập, giữa kỳ, cuối kỳ và tỉ lệ của từng phần.'),
     h('div', { className: 'mb-3' }, h(ContactButton, { role: user.role, to: 'training', label: 'Hỏi Phòng Đào tạo về bảng điểm', text: 'Về bảng điểm của tôi: ' })),
     h('div', { className: 'row g-3 mb-3' },
       h(Stat, { icon: 'award', color: 'success', label: 'Tín chỉ tích lũy', value: t.earnedCredits, note: requiredCredits ? `trên ${requiredCredits} TC của chương trình` : 'học phần đã đạt' }),
@@ -91,10 +106,14 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
               h('th', { className: 'text-end pe-3', style: { width: 150 } }, 'Điểm'))),
             h('tbody', null, term.rows.map(r => {
               const st = STATUS[r.status]
-              return h('tr', { key: r.id },
+              const expanded = !!shownParts[r.id]
+              const row = h('tr', { key: r.id },
                 h('td', { className: 'ps-3' },
                   h('div', { className: 'fw-semibold' }, r.name),
                   h('div', { className: 'small text-muted' }, `${r.code} · ${r.credits} TC`),
+                  r.detail && h('button', { type: 'button', className: 'btn btn-link btn-sm p-0 me-3', 'aria-expanded': expanded,
+                    onClick: () => setShownParts(o => ({ ...o, [r.id]: !expanded })) },
+                    h('i', { className: `bi bi-chevron-${expanded ? 'down' : 'right'} me-1` }), 'Điểm thành phần'),
                   h(ContactButton, { role: user.role, to: 'teacher', subjectId: r.id, label: 'Hỏi giảng viên', className: 'btn btn-link btn-sm p-0',
                     text: `Về điểm môn ${r.name} (${r.code})${r.final != null ? `, điểm tổng kết ${fmt(r.final)}` : ''}: ` })),
                 h('td', { className: 'text-end pe-3' },
@@ -102,6 +121,9 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
                     ? h('div', null, h('span', { className: `fw-bold ${st.cls}` }, fmt(r.final)), h('span', { className: 'badge bg-light text-dark border ms-2' }, r.letter))
                     : h('span', { className: `small ${st.cls}` }, st.text),
                   r.status === 'chua-dat' && h('div', { className: 'small text-danger' }, 'Chưa đạt – cần học lại')))
+              return expanded && r.detail
+                ? [row, h('tr', { key: r.id + '-parts' }, h('td', { colSpan: 2, className: 'ps-3 bg-light' }, h(Breakdown, { detail: r.detail })))]
+                : row
             })))))
     }))
 }
