@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 // changeOrigin: false để giữ header Host như nginx; nếu đổi, API từ chối với "Origin không hợp lệ".
 const server = { host: '127.0.0.1', proxy: { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false },
   // tệp đính kèm tin tức: giống location /uploads/notices/ của nginx
+  '/uploads/theses': { target: 'http://127.0.0.1:8787', changeOrigin: false, rewrite: p => p.replace('/uploads/theses', '/api/files/theses') },
   '/uploads/notices': { target: 'http://127.0.0.1:8787', changeOrigin: false, rewrite: p => p.replace('/uploads/notices', '/api/files/notices') } } }
 
 export default defineConfig({

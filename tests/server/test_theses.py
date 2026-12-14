@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Khóa luận (việc 7 tuần 11): gắn đúng tài khoản sinh viên, giảng viên hướng dẫn; quyền tải tệp minh chứng lên và về; bộ nạp mẫu.
+Chạy trên API tạm (cổng 8796, dữ liệu tạm): python3 tests/server/test_theses.py"""
+import http.client, json, os, shutil, sqlite3, subprocess, sys, tempfile, time
+
+DATA = tempfile.mkdtemp()
+ENV = dict(os.environ, STUDYTASK_DATA=DATA, STUDYTASK_PORT='8796', PYTHONIOENCODING='utf-8')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+API = os.path.join(ROOT, 'server', 'studytask_api.py')
+SEED = os.path.join(ROOT, 'scripts', 'seed_theses.py')
+PW = 'pass123456'
+for name, role in (('sv01', 'student'), ('sv02', 'student'), ('sv03', 'student'), ('gv01', 'teacher'), ('gv02', 'teacher'),
+                   ('tr01', 'training'), ('fi01', 'finance'), ('ad01', 'admin')):
+    subprocess.run([sys.executable, API, 'create-user', name, PW, role, name.upper()], env=ENV, check=True, capture_output=True)
+LOG = open(os.path.join(DATA, 'srv.log'), 'w')
+srv = subprocess.Popen([sys.executable, API, 'serve'], env=ENV, stderr=LOG, stdout=LOG)
+fails = []
+
+
+def check(name, cond, extra=''):
+    print(('PASS ' if cond else 'FAIL ') + name + ((' | ' + str(extra)) if (extra and not cond) else ''))
+    if not cond:
+        fails.append(name)
+
+
+class C:
+    def __init__(self, user=None):
+        self.cookie = self.uid = ''
+        if user:
+            _, j = self.req('POST', '/api/auth/login', {'username': user, 'password': PW})
+            self.uid = json.loads(j)['user']['uid']
+
+    def req(self, method, path, body=None):
+        c = http.client.HTTPConnection('127.0.0.1', 8796, timeout=30)
+        data = json.dumps(body).encode() if isinstance(body, dict) else body
+        try:
+            c.request(method, path, body=data, headers={'Cookie': self.cookie, 'Origin': 'http://127.0.0.1:8796'})
+            r = c.getresponse()
+        except ConnectionError:        # máy chủ ngắt kết nối khi tệp vượt giới hạn
+            return 413, b''
+        sc = r.getheader('Set-Cookie')
+        if sc and 'st_session=' in sc:
+            self.cookie = sc.split(';')[0]
+        return r.status, r.read()
+
+    def upload(self, name, data=b'%PDF-1.4 minh chung'):
+        st, body = self.req('POST', f'/api/upload?purpose=thesis&filename={name}', data)
+        return st, (json.loads(body) if st == 200 else {})
+
+    def thesis(self, doc_id, data):
+        return self.req('PUT', f'/api/doc/theses/{doc_id}', {'data': data, 'merge': False})[0]
+
+    def get_file(self, url):          # nginx chuyển /uploads/theses/* sang /api/files/theses/*
+        return self.req('GET', url.replace('/uploads/theses/', '/api/files/theses/'))[0]
+
+
+try:
+    for _ in range(75):
+        try:
+            if C().req('GET', '/api/auth/me')[0] == 200:
+                break
+        except OSError:
+            pass
+        time.sleep(0.2)
+    sv1, sv2, sv3, gv1, gv2, tr, fi, ad = (C(x) for x in ('sv01', 'sv02', 'sv03', 'gv01', 'gv02', 'tr01', 'fi01', 'ad01'))
+
+    for who, c in (('sinh viên', sv1), ('giảng viên', gv1), ('phòng Tài chính', fi)):
+        check(f'Tải tệp minh chứng bằng {who}: bị từ chối', c.upload('a.pdf')[0] == 403)
+    check('Chưa đăng nhập tải lên: bị từ chối', C().upload('a.pdf')[0] == 401)
+    check('Đuôi .exe: bị từ chối', tr.upload('a.exe')[0] == 400)
+    check('Nội dung không phải PDF: bị từ chối', tr.upload('a.pdf', b'MZ khong phai pdf')[0] == 400)
+    check('Tệp quá 10 MB: bị từ chối', tr.upload('to.pdf', b'%PDF' + b'0' * (10 * 1024 * 1024))[0] == 413)
+    st, f = tr.upload('bien-ban.pdf')
+    check('Phòng Đào tạo tải tệp minh chứng: được', st == 200 and f.get('url', '').startswith('/uploads/theses/'), (st, f))
+
+    base = {'title': 'Đề tài', 'studentName': 'SV01', 'advisor': 'GV01', 'year': 2026, 'studentUid': sv1.uid, 'advisorUid': gv1.uid, 'evidence': [f]}
+    check('Gắn giảng viên vào ô sinh viên: bị từ chối', tr.thesis('t1', {**base, 'studentUid': gv2.uid}) == 403)
+    check('Gắn sinh viên vào ô giảng viên: bị từ chối', tr.thesis('t1', {**base, 'advisorUid': sv2.uid}) == 403)
+    check('Uid không tồn tại: bị từ chối', tr.thesis('t1', {**base, 'studentUid': 'khong-co'}) == 403)
+    check('Tệp minh chứng trỏ ra ngoài: bị từ chối', tr.thesis('t1', {**base, 'evidence': [{**f, 'url': 'https://x.vn/a.pdf'}]}) == 403)
+    check('Tệp minh chứng chưa tải lên: bị từ chối', tr.thesis('t1', {**base, 'evidence': [{**f, 'url': '/uploads/theses/0123456789abcdef_a.pdf'}]}) == 403)
+    check('Quá 5 tệp: bị từ chối', tr.thesis('t1', {**base, 'evidence': [f] * 6}) == 403)
+    check('Sinh viên tự công bố khóa luận: bị từ chối', sv1.thesis('t1', base) == 403)
+    check('Phòng Đào tạo công bố khóa luận gắn tài khoản và tệp: được', tr.thesis('t1', base) == 200)
+    check('Khóa luận cũ chưa gắn tài khoản vẫn lưu được', tr.thesis('cu', {'title': 'Cũ', 'studentName': 'A', 'advisor': 'B', 'year': 2025}) == 200)
+
+    for who, c, want in (('sinh viên thực hiện', sv1, 200), ('giảng viên hướng dẫn', gv1, 200), ('Phòng Đào tạo', tr, 200), ('Admin', ad, 200),
+                         ('sinh viên khác', sv2, 403), ('giảng viên khác', gv2, 403), ('phòng Tài chính', fi, 403)):
+        got = c.get_file(f['url'])
+        check(f'Tải tệp minh chứng bằng {who}: {want}', got == want, got)
+    check('Chưa đăng nhập tải tệp: 401', C().get_file(f['url']) == 401)
+
+    check('Đổi sinh viên thực hiện', tr.thesis('t1', {**base, 'studentUid': sv2.uid}) == 200)
+    check('Sinh viên cũ không còn mở được tệp', sv1.get_file(f['url']) == 403)
+    check('Sinh viên mới mở được tệp', sv2.get_file(f['url']) == 200)
+    check('Gỡ khóa luận', tr.req('DELETE', '/api/doc/theses/t1')[0] == 200)
+    check('Gỡ rồi thì sinh viên, giảng viên không mở được tệp', sv2.get_file(f['url']) == 403 and gv1.get_file(f['url']) == 403)
+
+    # ── bộ nạp khóa luận mẫu ──
+    con = sqlite3.connect(os.path.join(DATA, 'studytask.db'))
+    for i, c in enumerate((sv1, sv2, sv3), 1):
+        u = json.loads(con.execute("SELECT data FROM docs WHERE col='user' AND id=?", (c.uid,)).fetchone()[0])
+        u.update(cohort='2022-2026', studentId=f'2201{i:03d}', daHocXong=True)
+        con.execute("UPDATE docs SET data=? WHERE col='user' AND id=?", (json.dumps(u), c.uid))
+    con.commit()
+
+    def seed(*args):
+        r = subprocess.run([sys.executable, SEED, '--data-dir', DATA, *args], env=ENV, capture_output=True, text=True, encoding='utf-8')
+        return r.returncode, r.stdout + r.stderr
+
+    count = lambda: con.execute("SELECT COUNT(*) FROM docs WHERE col='theses'").fetchone()[0]
+    rc, out = seed('--dry-run')
+    check('Xem trước: không ghi gì', rc == 0 and count() == 1 and '3 khóa luận' in out, out)
+    rc, out = seed()
+    check('Nạp cả khóa đã học xong: 3 khóa luận', rc == 0 and count() == 4, out)
+    rows = [json.loads(r[0]) for r in con.execute("SELECT data FROM docs WHERE col='theses' AND id LIKE 'kl-%'")]
+    mine = next((t for t in rows if t['studentUid'] == sv1.uid), None)
+    check('Mỗi khóa luận gắn sinh viên, giảng viên và có tệp', len(rows) == 3 and all(t['advisorUid'] in (gv1.uid, gv2.uid) and t['evidence'] for t in rows))
+    check('Sinh viên mở được tệp mẫu của mình, không mở được của bạn', mine and sv1.get_file(mine['evidence'][0]['url']) == 200
+          and sv2.get_file(mine['evidence'][0]['url']) == 403)
+    rc, out = seed()
+    check('Chạy lại không nạp trùng', rc == 0 and count() == 4, out)
+    rc, out = seed('--remove')
+    left = con.execute("SELECT COUNT(*) FROM submission_files WHERE uid='seed-theses'").fetchone()[0]
+    check('Gỡ dữ liệu mẫu: giữ khóa luận người dùng tạo', rc == 0 and count() == 1 and left == 0, out)
+    con.close()
+finally:
+    srv.terminate(); srv.wait(); LOG.close()
+    shutil.rmtree(DATA, ignore_errors=True)
+
+print(f'\n{len(fails)} lỗi')
+sys.exit(1 if fails else 0)
