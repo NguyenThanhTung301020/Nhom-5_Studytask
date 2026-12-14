@@ -1,18 +1,52 @@
 // pages/Theses.js – Trang công bố khóa luận tốt nghiệp
 //   Mọi người: tra cứu khóa luận đã công bố (tìm kiếm, lọc theo năm / ngành), xem tóm tắt, mở toàn văn
-//   Phòng Đào tạo / Admin: công bố, sửa, gỡ khóa luận (theses/{id})
+//   Phòng Đào tạo / Admin: công bố, sửa, gỡ khóa luận (theses/{id}); gắn với tài khoản sinh viên, giảng viên hướng dẫn và tệp minh chứng
+//   Tệp minh chứng: chỉ Đào tạo, Admin, sinh viên thực hiện và giảng viên hướng dẫn mở được (máy chủ kiểm tra khi tải lên, tải về)
 import { setDocument, listDocuments, deleteDocument, errorText } from '../utils/store.js'
+import { uploadFile } from '../utils/firebase.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 
 const { useState, useEffect, createElement: h } = window.React
 const EMPTY = { title: '', studentName: '', studentId: '', advisor: '', major: '', year: new Date().getFullYear(), defenseDate: '',
-                council: '', score: '', abstract: '', keywords: '', fileUrl: '' }
+                council: '', score: '', abstract: '', keywords: '', fileUrl: '', studentUid: '', advisorUid: '', evidence: [] }
+const MAX_FILES = 5                                   // khớp THESIS_FILES_MAX, MAX_THESIS_FILE của máy chủ
+const MAX_SIZE = 10 * 1024 * 1024
+const idOf = (u) => u.uid || u.id
+const studentLabel = (u) => `${u.studentId || u.username} – ${u.name}`
+const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi')
 
-function ThesisModal({ item, onSave, onClose }) {
+function ThesisModal({ item, students, teachers, onSave, onClose }) {
   const [f, setF] = useState(item ? { ...EMPTY, ...item, keywords: (item.keywords || []).join(', ') } : EMPTY)
+  const picked = students.find(u => idOf(u) === f.studentUid)
+  const [studentText, setStudentText] = useState(picked ? studentLabel(picked) : item?.studentName ? `${item.studentId || ''} – ${item.studentName}` : '')
+  const [busy, setBusy] = useState(false)
+  const [fileErr, setFileErr] = useState('')
+  const chooseStudent = (text) => {
+    setStudentText(text)
+    const u = students.find(s => studentLabel(s) === text)
+    setF(x => u ? { ...x, studentUid: idOf(u), studentName: u.name || '', studentId: u.studentId || '', major: u.major || x.major } : { ...x, studentUid: '' })
+  }
+  const chooseAdvisor = (uid) => {
+    const u = teachers.find(s => idOf(s) === uid)
+    setF(x => ({ ...x, advisorUid: uid, advisor: u ? u.name || '' : x.advisor }))
+  }
+  const addFiles = async (e) => {
+    const files = [...e.target.files]; e.target.value = ''
+    setFileErr('')
+    if (f.evidence.length + files.length > MAX_FILES) return setFileErr(`Tối đa ${MAX_FILES} tệp.`)
+    if (files.some(x => x.size > MAX_SIZE)) return setFileErr('Mỗi tệp tối đa 10 MB.')
+    setBusy(true)
+    try {
+      for (const file of files) {
+        const r = await uploadFile(file, undefined, 'thesis')
+        setF(x => ({ ...x, evidence: [...x.evidence, { url: r.url, name: r.name, size: r.size }] }))
+      }
+    } catch (err) { setFileErr(err.message) }
+    setBusy(false)
+  }
   const urlOk = !f.fileUrl || /^https?:\/\//i.test(f.fileUrl)
   const scoreOk = f.score === '' || (Number(f.score) >= 0 && Number(f.score) <= 10)
-  const valid = f.title.trim() && f.studentName.trim() && f.advisor.trim() && Number(f.year) > 2000 && urlOk && scoreOk
+  const valid = f.title.trim() && f.studentUid && f.advisorUid && Number(f.year) > 2000 && urlOk && scoreOk && !busy
   const inp = (k, label, col = 'col-12 col-md-6', props = {}) => h('div', { className: col },
     h('label', { className: 'form-label small fw-semibold' }, label),
     h('input', { className: 'form-control form-control-sm', value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }), ...props }))
@@ -22,13 +56,28 @@ function ThesisModal({ item, onSave, onClose }) {
         h('div', { className: 'modal-header' }, h('h5', { className: 'modal-title fw-bold' }, item ? 'Sửa khóa luận' : 'Công bố khóa luận'), h('button', { className: 'btn-close', onClick: onClose })),
         h('div', { className: 'modal-body' }, h('div', { className: 'row g-3' },
           inp('title', 'Tên khóa luận *', 'col-12'),
-          inp('studentName', 'Sinh viên thực hiện *'), inp('studentId', 'MSSV', 'col-6 col-md-3'), inp('year', 'Năm *', 'col-6 col-md-3', { type: 'number' }),
-          inp('advisor', 'Giảng viên hướng dẫn *'), inp('major', 'Ngành'),
+          h('div', { className: 'col-12 col-md-6' }, h('label', { className: 'form-label small fw-semibold', htmlFor: 'th-sv' }, 'Sinh viên thực hiện *'),
+            h('input', { id: 'th-sv', className: 'form-control form-control-sm', list: 'th-sv-list', value: studentText, autoComplete: 'off',
+              placeholder: 'Gõ MSSV hoặc họ tên rồi chọn', onChange: e => chooseStudent(e.target.value) }),
+            h('datalist', { id: 'th-sv-list' }, students.map(u => h('option', { key: idOf(u), value: studentLabel(u) }))),
+            !f.studentUid && h('div', { className: 'form-text text-danger' }, 'Chọn một tài khoản sinh viên trong danh sách.')),
+          h('div', { className: 'col-12 col-md-6' }, h('label', { className: 'form-label small fw-semibold', htmlFor: 'th-gv' }, 'Giảng viên hướng dẫn *'),
+            h('select', { id: 'th-gv', className: 'form-select form-select-sm', value: f.advisorUid, onChange: e => chooseAdvisor(e.target.value) },
+              h('option', { value: '' }, item?.advisor && !item.advisorUid ? `— Chọn tài khoản cho: ${item.advisor} —` : '— Chọn giảng viên —'),
+              teachers.map(u => h('option', { key: idOf(u), value: idOf(u) }, u.name || u.username)))),
+          inp('major', 'Ngành'), inp('year', 'Năm *', 'col-6 col-md-3', { type: 'number' }),
           inp('defenseDate', 'Ngày bảo vệ', 'col-6 col-md-4', { type: 'date' }), inp('score', 'Điểm bảo vệ (tùy chọn)', 'col-6 col-md-4', { type: 'number', min: 0, max: 10, step: 0.1 }),
           inp('council', 'Hội đồng', 'col-12 col-md-4'),
           h('div', { className: 'col-12' }, h('label', { className: 'form-label small fw-semibold' }, 'Tóm tắt'),
             h('textarea', { className: 'form-control form-control-sm', rows: 4, value: f.abstract, onChange: e => setF({ ...f, abstract: e.target.value }) })),
-          inp('keywords', 'Từ khóa (cách nhau dấu phẩy)'), inp('fileUrl', 'Link toàn văn (PDF)', 'col-12 col-md-6', { type: 'url', placeholder: 'https://…' })
+          inp('keywords', 'Từ khóa (cách nhau dấu phẩy)'), inp('fileUrl', 'Link toàn văn (PDF)', 'col-12 col-md-6', { type: 'url', placeholder: 'https://…' }),
+          h('div', { className: 'col-12' }, h('label', { className: 'form-label small fw-semibold', htmlFor: 'th-file' }, 'Tệp minh chứng (PDF hoặc ảnh, tối đa 5 tệp, mỗi tệp 10 MB)'),
+            h('input', { id: 'th-file', type: 'file', multiple: true, accept: '.pdf,.jpg,.jpeg,.png', className: 'form-control form-control-sm', disabled: busy, onChange: addFiles }),
+            busy && h('div', { className: 'form-text' }, 'Đang tải tệp lên…'),
+            fileErr && h('div', { className: 'form-text text-danger' }, fileErr),
+            f.evidence.map(x => h('div', { key: x.url, className: 'd-flex align-items-center gap-2 small mt-1' },
+              h('i', { className: 'bi bi-paperclip' }), h('span', { className: 'text-truncate' }, x.name),
+              h('button', { type: 'button', className: 'btn btn-link btn-sm text-danger p-0 ms-auto', onClick: () => setF(v => ({ ...v, evidence: v.evidence.filter(y => y.url !== x.url) })) }, 'Bỏ'))))
         ),
           !urlOk && h('div', { className: 'small text-danger mt-2' }, 'Link phải bắt đầu bằng http:// hoặc https://'),
           !scoreOk && h('div', { className: 'small text-danger mt-2' }, 'Điểm phải từ 0 đến 10.')),
@@ -42,8 +91,10 @@ function ThesisModal({ item, onSave, onClose }) {
   )
 }
 
-export default function Theses({ user }) {
+export default function Theses({ user, allUsers = [] }) {
   const canEdit = user.role === 'training' || user.role === 'admin'
+  const students = canEdit ? allUsers.filter(u => u.role === 'student').sort(byName) : []
+  const teachers = canEdit ? allUsers.filter(u => u.role === 'teacher').sort(byName) : []
   const [items, setItems]   = useState(null)
   const [q, setQ]           = useState('')
   const [year, setYear]     = useState('')
@@ -115,6 +166,11 @@ export default function Theses({ user }) {
               ['Điểm', view.score != null ? view.score : ''],
             ].filter(([, v]) => v !== '' && v != null).map(([k, v]) => h('div', { key: k, className: 'col-12 col-md-6' }, h('span', { className: 'text-muted' }, k + ': '), h('strong', null, v)))),
             view.abstract && h('div', null, h('div', { className: 'fw-semibold mb-1' }, 'Tóm tắt'), h('p', { className: 'small', style: { whiteSpace: 'pre-line' } }, view.abstract)),
+            (view.evidence || []).length > 0 && h('div', { className: 'mb-3' },
+              h('div', { className: 'fw-semibold mb-1' }, 'Tệp minh chứng'),
+              canEdit || [view.studentUid, view.advisorUid].includes(user.uid || user.id)
+                ? view.evidence.map(x => h('a', { key: x.url, className: 'd-block small', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, h('i', { className: 'bi bi-paperclip me-1' }), x.name))
+                : h('div', { className: 'small text-muted' }, `${view.evidence.length} tệp. Chỉ Phòng Đào tạo, sinh viên thực hiện và giảng viên hướng dẫn mở được.`)),
             (view.keywords || []).length > 0 && h('div', { className: 'd-flex flex-wrap gap-1' }, view.keywords.map(k => h('span', { key: k, className: 'badge bg-primary-subtle text-primary' }, k)))),
           h('div', { className: 'modal-footer' },
             canEdit && h('button', { className: 'btn btn-outline-danger me-auto', onClick: () => setConfirm(view) }, h('i', { className: 'bi bi-trash me-1' }), 'Gỡ'),
@@ -122,7 +178,7 @@ export default function Theses({ user }) {
             view.fileUrl && h('a', { className: 'btn btn-primary', href: view.fileUrl, target: '_blank', rel: 'noopener noreferrer' }, h('i', { className: 'bi bi-file-earmark-pdf me-1' }), 'Xem toàn văn'))
         ))),
 
-    modal && h(ThesisModal, { item: modal.item, onSave: save, onClose: () => setModal(null) }),
+    modal && h(ThesisModal, { item: modal.item, students, teachers, onSave: save, onClose: () => setModal(null) }),
     confirm && h(ConfirmModal, { message: `Gỡ khóa luận "${confirm.title}" khỏi trang công bố?`, confirmLabel: 'Gỡ', onConfirm: () => { remove(confirm); setConfirm(null) }, onClose: () => setConfirm(null) })
   )
 }

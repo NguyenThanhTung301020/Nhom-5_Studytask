@@ -39,6 +39,9 @@ GRAD_FILES_MAX = 10                              # số file minh chứng tối 
 NOTICE_EXTS = {'pdf', 'doc', 'docx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png'}   # công văn, minh chứng đính kèm Tin tức/Biểu mẫu
 MAX_NOTICE_FILE = 10 * 1024 * 1024
 NOTICE_FILES_MAX = 5                               # số tệp đính kèm tối đa mỗi tin
+THESIS_EXTS = {'pdf', 'jpg', 'jpeg', 'png'}     # tệp minh chứng khóa luận (biên bản bảo vệ, bản nộp) do Phòng Đào tạo/Admin tải lên
+MAX_THESIS_FILE = 10 * 1024 * 1024
+THESIS_FILES_MAX = 5                               # số tệp minh chứng tối đa mỗi khóa luận
 NOTICE_SCOPES = ('school', 'training', 'finance')  # khớp SCOPES trong utils/notices.js
 UNIT_NAMES = {'training': 'Phòng Đào tạo', 'finance': 'Phòng Tài chính'}
 UNIT_BOXES = ('admin', 'training', 'finance')   # hộp thư dùng chung của đơn vị; hộp thư giáo viên mang uid của chính giáo viên đó
@@ -954,6 +957,43 @@ def shared_write_ok(user, role, old, new):
     return role in STAFF
 
 
+THESIS_URL = re.compile(r'/uploads/theses/([0-9a-f]{16}_[A-Za-z0-9._-]{1,70}\.[a-z0-9]{1,5})')
+
+
+def _thesis_file_ok(f):
+    if not (isinstance(f, dict) and set(f) == {'url', 'name', 'size'} and isinstance(f['url'], str)
+            and isinstance(f['name'], str) and 0 < len(f['name']) <= 200 and type(f['size']) is int and f['size'] >= 0):
+        return False
+    m = THESIS_URL.fullmatch(f['url'])
+    return bool(m) and db().execute("SELECT 1 FROM submission_files WHERE stored=? AND hw='thesis'", (m.group(1),)).fetchone() is not None
+
+
+def thesis_ok(old, new):
+    """Khóa luận gắn với tài khoản: `studentUid` phải là sinh viên, `advisorUid` phải là giáo viên, tệp minh chứng phải là tệp
+    đã tải lên bằng purpose=thesis. Chỉ kiểm tra trường được thay đổi, để khóa luận cũ chưa gắn tài khoản vẫn sửa được."""
+    for key, role in (('studentUid', 'student'), ('advisorUid', 'teacher')):
+        v = new.get(key)
+        if v != old.get(key) and v not in (None, '') and not (isinstance(v, str) and role_of({'uid': v}) == role):
+            return False
+    ev = new.get('evidence')
+    if ev != old.get('evidence') and ev is not None:
+        if not (isinstance(ev, list) and len(ev) <= THESIS_FILES_MAX and all(_thesis_file_ok(f) for f in ev)):
+            return False
+    return True
+
+
+def thesis_file_readable(user, role, url):
+    """Tệp minh chứng: Phòng Đào tạo, Admin, và đúng sinh viên / giáo viên hướng dẫn của khóa luận đang dẫn tới tệp đó."""
+    if role in ('admin', 'training'):
+        return True
+    for (data,) in db().execute("SELECT data FROM docs WHERE col='theses'").fetchall():
+        t = json.loads(data)
+        if user['uid'] in (t.get('studentUid'), t.get('advisorUid')) and any(
+                isinstance(f, dict) and f.get('url') == url for f in (t.get('evidence') or [])):
+            return True
+    return False
+
+
 def can(op, col, id_, user, old=None, new=None):
     """Chuyển từ firestore.rules. op: read | create | update | delete."""
     signed = user is not None
@@ -993,8 +1033,11 @@ def can(op, col, id_, user, old=None, new=None):
         if id_ == 'global' and op in ('create', 'update'):
             return signed and shared_write_ok(user, role, old or {}, new or {})
         return role in STAFF
-    if col in ('gradingPolicies', 'curriculum', 'theses'):
+    if col in ('gradingPolicies', 'curriculum'):
         return signed if op == 'read' else role in ('admin', 'training')
+    if col == 'theses':
+        if op == 'read': return signed
+        return role in ('admin', 'training') and (op == 'delete' or thesis_ok(old or {}, new or {}))
     if col == 'financeConfig': return signed if op == 'read' else role in ('admin', 'finance')
     if col == 'settings':      return signed if op == 'read' else admin     # cấu hình hệ thống (vd. retention: số năm học hiển thị)
     if col == 'tuition':       return (owner or role in ('admin', 'finance')) if op == 'read' else role in ('admin', 'finance')
@@ -2047,6 +2090,23 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.write(raw)
 
+    def send_private_file(self, path, stored):
+        """Trả tệp chỉ dành cho người có quyền (đã kiểm tra trước khi gọi): không cho lưu đệm."""
+        if not os.path.isfile(path):
+            raise ApiError(404, 'not-found', 'Không tìm thấy.')
+        with open(path, 'rb') as f:
+            data = f.read()
+        ext = stored.rsplit('.', 1)[-1].lower()
+        inline = ext in ('pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp')
+        self.send_response(200)
+        self.send_header('Content-Type', INLINE_TYPES.get(ext, 'application/octet-stream'))
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Content-Disposition', ('inline' if inline else 'attachment') + f'; filename="{stored}"')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Cache-Control', 'private, no-store')
+        self.end_headers()
+        self.write(data)
+
     def current_user(self):
         c = cookies.SimpleCookie(self.headers.get('Cookie') or '')
         if 'st_session' not in c:
@@ -2942,6 +3002,16 @@ class Handler(BaseHTTPRequestHandler):
             remove_submission_files(gone)
             return self.send(200, {'ok': True, 'removed': len(gone)})
 
+        # ── tệp minh chứng khóa luận (nginx chuyển /uploads/theses/* về đây) ──
+        if len(p) == 3 and p[:2] == ['files', 'theses'] and method == 'GET':
+            u = self.need_user()
+            stored = p[2]
+            if not SUBMISSION_NAME.fullmatch(stored):
+                raise ApiError(404, 'not-found', 'Không tìm thấy.')
+            if not thesis_file_readable(u, role_of(u), f'/uploads/theses/{stored}'):
+                raise ApiError(403, 'permission-denied', 'Chỉ Phòng Đào tạo, Admin, sinh viên thực hiện và giảng viên hướng dẫn mở được tệp này.')
+            return self.send_private_file(os.path.join(UPLOAD_DIR, 'theses', stored), stored)
+
         # ── tải bài nộp về: chỉ người nộp và nhân viên (nginx chuyển /uploads/submissions/* về đây); minh chứng xét tốt nghiệp: chỉ người nộp, Đào tạo, Admin ──
         if len(p) == 3 and p[:1] == ['files'] and p[1] in ('submissions', 'graduation', 'notices') and method == 'GET':
             u = self.need_user()
@@ -2956,22 +3026,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404, 'not-found', 'Không tìm thấy.')
             if role_of(u) not in who and owner[0] != u['uid']:
                 raise ApiError(403, 'permission-denied', 'Bạn không có quyền xem bài nộp này.')
-            path = os.path.join(UPLOAD_DIR, p[1], stored)
-            if not os.path.isfile(path):
-                raise ApiError(404, 'not-found', 'Không tìm thấy.')
-            with open(path, 'rb') as f:
-                data = f.read()
-            ext = stored.rsplit('.', 1)[-1].lower()
-            inline = ext in ('pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp')
-            self.send_response(200)
-            self.send_header('Content-Type', INLINE_TYPES.get(ext, 'application/octet-stream'))
-            self.send_header('Content-Length', str(len(data)))
-            self.send_header('Content-Disposition', ('inline' if inline else 'attachment') + f'; filename="{stored}"')
-            self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Cache-Control', 'private, no-store')
-            self.end_headers()
-            self.write(data)
-            return
+            return self.send_private_file(os.path.join(UPLOAD_DIR, p[1], stored), stored)
 
         # ── tải file lên ──
         if p == ['upload'] and method == 'POST':
@@ -2983,7 +3038,14 @@ class Handler(BaseHTTPRequestHandler):
             sub_dir, limit = '', MAX_UPLOAD
             grad = (q.get('purpose') or [''])[0] == 'graduation'
             notice = (q.get('purpose') or [''])[0] == 'notice'
-            if notice:     # công văn, minh chứng, biểu mẫu: chỉ người được đăng
+            thesis = (q.get('purpose') or [''])[0] == 'thesis'
+            if thesis:     # tệp minh chứng khóa luận: chỉ Phòng Đào tạo, Admin
+                if role not in ('admin', 'training'):
+                    raise ApiError(403, 'permission-denied', 'Chỉ Phòng Đào tạo và Admin tải tệp minh chứng khóa luận.')
+                if ext not in THESIS_EXTS:
+                    raise ApiError(400, 'bad-file-type', 'Tệp minh chứng chỉ nhận: ' + ', '.join('.' + x for x in sorted(THESIS_EXTS)) + '.')
+                sub_dir, limit, hw_id = 'theses', MAX_THESIS_FILE, 'thesis'
+            elif notice:     # công văn, minh chứng, biểu mẫu: chỉ người được đăng
                 if not post_scopes(u, role):
                     raise ApiError(403, 'permission-denied', 'Bạn không được phân công đăng tin, biểu mẫu.')
                 if ext not in NOTICE_EXTS:
@@ -3019,7 +3081,7 @@ class Handler(BaseHTTPRequestHandler):
             if not data:
                 raise ApiError(400, 'empty', 'File rỗng.')
             sig = MAGIC.get(ext)
-            if (hw_id or grad or notice) and sig and not data.startswith(sig):
+            if (hw_id or grad or notice or thesis) and sig and not data.startswith(sig):
                 raise ApiError(400, 'bad-file-content', f'Nội dung file không đúng định dạng .{ext}.')
             stem = re.sub(r'[^A-Za-z0-9._-]+', '_', name.rsplit('.', 1)[0])[:60] or 'file'
             stored = f'{secrets.token_hex(8)}_{stem}.{ext}'
