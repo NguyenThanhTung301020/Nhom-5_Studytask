@@ -576,6 +576,72 @@ def subject_usage(shared, sid):
     return out
 
 
+# ── Quy chế điểm: kiểm tra tỉ lệ khi ghi gradingPolicies (việc 2 tuần 11) ──
+# Cùng quy tắc với validatePolicy trong utils/grading.js, trừ các quy tắc cần biết cột bài tập giáo viên chọn
+# (tỉ lệ mỗi bài, có bài tập mà chưa chọn cột, phần trực tuyến): cột được chọn sau khi lưu quy chế.
+POLICY_COMPONENTS = ('cc', 'bt', 'gk', 'ck')
+POLICY_PRESET_CAT = {'L1': 'lt', 'L2': 'qt', 'L3': 'lt', 'H1': 'th', 'Q50': 'lt', 'Q70': 'qt'}
+POLICY_LIMITS = {
+    'lt': {'cc': (0, 10), 'bt': (10, 35), 'gk': (10, 30), 'ck': (50, 70)},
+    'th': {'cc': (5, 15), 'bt': (40, 60), 'gk': (0, 20), 'ck': (30, 50)},
+    'qt': {'cc': (0, 15), 'bt': (10, 60), 'gk': (0, 30), 'ck': (30, 70)},
+}
+POLICY_CC_MAX = 20
+
+
+def _num(x):
+    """Số hợp lệ của tỉ lệ; '' hoặc thiếu coi là 0 như giao diện (Number('') || 0). Không phải số thì None."""
+    if x is None or x == '':
+        return 0
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x:
+        return None
+    return x
+
+
+def check_grading_policy(id_, pol):
+    """Gọi thẳng API cũng phải theo quy chế: tổng 100%, từng tỉ lệ trong giới hạn của nhóm môn. Sai thì 400 bad-policy."""
+    if pol.get('guided'):
+        return                                   # môn hướng dẫn: không có tỉ lệ
+    preset = pol.get('preset', 'L1')
+    if preset not in POLICY_PRESET_CAT:
+        raise ApiError(400, 'bad-policy', f'Loại môn không hợp lệ: {preset}.')
+    w = pol.get('weights')
+    if w is None:
+        return                                   # chưa đặt tỉ lệ: giao diện dùng bộ gợi ý của loại môn
+    if not isinstance(w, dict):
+        raise ApiError(400, 'bad-policy', 'Tỉ lệ điểm phải gồm cc, bt, gk, ck.')
+    v = {k: _num(w.get(k)) for k in POLICY_COMPONENTS}
+    bad = [k for k, x in v.items() if x is None]
+    if bad:
+        raise ApiError(400, 'bad-policy', 'Tỉ lệ phải là số: ' + ', '.join(bad) + '.')
+    lim = POLICY_LIMITS[POLICY_PRESET_CAT[preset]]
+    errs = []
+    total = sum(v.values())
+    if total != 100:
+        errs.append(f'tổng tỉ lệ phải bằng 100% (hiện {total:g}%)')
+    for k in POLICY_COMPONENTS:
+        lo, hi = lim[k]
+        if not lo <= v[k] <= hi:
+            errs.append(f'{k} {v[k]:g}% ngoài giới hạn {lo}–{hi}%')
+    if v['cc'] > POLICY_CC_MAX:
+        errs.append(f'chuyên cần không quá {POLICY_CC_MAX}%')
+    if not v['ck'] > 0:
+        errs.append('bắt buộc có điểm cuối kỳ')
+    subj = next((s for s in (doc_get('sharedData', 'global') or {}).get('subjects') or []
+                 if isinstance(s, dict) and str(s.get('id')) == str(id_)), {})
+    credits = _num(subj.get('credits'))
+    credits = 3 if not credits else credits     # như giao diện: không có số tín chỉ thì coi là 3
+    if sum(1 for x in v.values() if x > 0) < 2 and credits >= 2:
+        errs.append('học phần từ 2 tín chỉ phải có ít nhất 2 điểm thành phần')
+    pr = pol.get('practice')
+    if isinstance(pr, dict) and pr.get('enabled'):
+        t, p = _num(pr.get('theoryCredits')), _num(pr.get('practiceCredits'))
+        if not (t and t > 0 and p and p > 0):
+            errs.append('môn có thực hành cần số tín chỉ lý thuyết và thực hành lớn hơn 0')
+    if errs:
+        raise ApiError(400, 'bad-policy', 'Quy chế điểm không hợp lệ: ' + '; '.join(errs) + '.')
+
+
 def check_subject_removal(old, merged):
     """Bớt/xóa môn khi môn còn dữ liệu thì chặn hẳn (R2, R4 review PR9 lần 2; nhóm chọn chặn hẳn thay vì xóa mềm).
     Giao diện đã chặn (Chương trình ĐT, Môn học), nhưng gọi thẳng API vẫn bớt được và để lại dữ liệu mồ côi.
@@ -1242,6 +1308,320 @@ def guard_exams(old_doc, merged):
         q = quizzes.get(str(e.get('quizId')))
         if q is None or q.get('subjectId') != e.get('subjectId'):
             raise ApiError(400, 'bad-exam-quiz', 'Đề thi trực tuyến phải là đề trắc nghiệm có sẵn của cùng môn với lịch thi.')
+
+
+# ── Kiểm tra cấu trúc, kiểu dữ liệu khi ghi sharedData/global (việc 1 tuần 11; [Bảng 2] mục 8, [D3] mục 5) ─────────────
+# Trước đây can() chỉ kiểm tra QUYỀN ghi deadline, bài tập, tài liệu, lịch học, điểm nhập tay; nội dung từng mục chỉ do form ở giao
+# diện kiểm tra, nên gọi thẳng API vẫn lưu được mục thiếu tên, ngày sai, điểm 99, link `javascript:`… Quy tắc dưới đây lấy từ form
+# nhập ở giao diện (pages/Deadlines.js, pages/Subjects.js, pages/Schedule.js, components/GradeBook.js, utils/gradeGrid.js),
+# hằng số ở utils/constants.js, utils/periods.js và script nạp dữ liệu (scripts/seed_curriculum.py, scripts/seed_semester.py).
+# Chỉ kiểm tra mục MỚI hoặc mục ĐÃ ĐỔI so với bản đang lưu (so theo `id`; điểm so theo sinh viên và môn), giống guard_exams:
+# giao diện ghi ngược cả danh sách, nên mục cũ không đụng tới được ghi lại nguyên vẹn, không bị chặn.
+SHARED_TITLE_MAX = 200          # tên deadline, bài tập, tài liệu: như tiêu đề đề trắc nghiệm (quiz_shape_ok)
+SHARED_TEXT_MAX = 5000          # mô tả, ghi chú: như nội dung câu hỏi (question_shape_ok)
+SHARED_NAME_MAX = 100           # tên giáo viên, người đăng, phòng, lớp: như họ tên tài khoản (can, collection `user`)
+SHARED_LINK_MAX = 500
+SHARED_FILE_NAME_MAX = 255
+SHARED_TAG_MAX = 40             # nhãn `seed` do script nạp dữ liệu đặt (vd. curriculum-v1, semester-v1)
+DEADLINE_PRIORITIES = ('low', 'medium', 'high')                          # pages/Deadlines.js
+TASK_STATUSES = ('pending', 'in_progress', 'completed')                  # trạng thái deadline (pages/Deadlines.js) và bài tập (SAMPLE_HOMEWORKS)
+HOMEWORK_TYPES = ('assign', 'submit', 'quiz')                            # pages/Subjects.js, SAMPLE_HOMEWORKS, scripts/seed_semester.py
+MATERIAL_KINDS = ('giaoTrinh', 'slide', 'baiTap', 'thamKhao', 'khac')    # MATERIAL_TYPES ở utils/constants.js
+CLASS_FORMATS = ('offline', 'online', 'hybrid')                          # CLASS_FORMATS ở utils/constants.js
+SCHEDULE_DAY_MIN, SCHEDULE_DAY_MAX = 2, 8                                # 2 = Thứ Hai … 8 = Chủ nhật (DAY_ORDER)
+TERM_KY = (1, 2)                                                         # học kỳ 1 | 2 (utils/scope.js)
+TIET_TIMES = {1: ('07:30', '08:15'), 2: ('08:15', '09:00'), 3: ('09:00', '09:45'), 4: ('10:00', '10:45'), 5: ('10:45', '11:30'),
+              6: ('11:30', '12:15'), 7: ('12:45', '13:30'), 8: ('13:30', '14:15'), 9: ('14:15', '15:00'), 10: ('15:15', '16:00'),
+              11: ('16:00', '16:45'), 12: ('16:45', '17:30'), 13: ('18:00', '18:45'), 14: ('18:45', '19:30'), 15: ('19:30', '20:15'),
+              16: ('20:15', '21:00')}                                    # TIET ở utils/periods.js
+YEARS_RE = re.compile(r'[0-9]{4}-[0-9]{4}')                              # khoa "2024-2028", năm học "2025-2026"
+UPLOAD_URL_RE = re.compile(r'/uploads/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*')    # đường dẫn /api/upload trả về
+GRADE_SCORE_KEYS = ('att', 'gk', 'ck', 'th')                             # chuyên cần, giữa kỳ, cuối kỳ, thực hành: điểm 0–10
+GRADE_MAP_KEYS = ('quiz', 'hw')                                          # {mã đề | mã bài tập: điểm 0–10}
+GRADE_ATT_COUNTS = ('present', 'unexcused', 'excused', 'late')           # số buổi có mặt, vắng có/không phép, đi muộn (số nguyên ≥ 0)
+
+
+def session_of_tiet(n):
+    return 'sang' if n <= 6 else 'chieu' if n <= 12 else 'toi'
+
+
+def _text(max_len, required=False):
+    return lambda v: isinstance(v, str) and len(v) <= max_len and (not required or v.strip() != '')
+
+
+def _one_of(values):
+    return lambda v: isinstance(v, str) and v in values
+
+
+def _int_between(lo, hi):
+    return lambda v: isinstance(v, int) and not isinstance(v, bool) and lo <= v <= hi
+
+
+def valid_date(v):
+    """Ngày dạng YYYY-MM-DD và là ngày có thật (2026-02-30 bị từ chối)."""
+    if not isinstance(v, str) or not DATE_RE.fullmatch(v):
+        return False
+    try:
+        datetime.strptime(v, '%Y-%m-%d')
+    except ValueError:
+        return False
+    return True
+
+
+def _date_or_empty(v):
+    return v == '' or valid_date(v)
+
+
+def _years_or_empty(v):
+    return isinstance(v, str) and (v == '' or YEARS_RE.fullmatch(v) is not None)
+
+
+def valid_link(v):
+    """Link để trống, http(s) hoặc tệp đã tải lên máy chủ (/uploads/…). Giao diện đưa giá trị này vào href."""
+    if not isinstance(v, str) or len(v) > SHARED_LINK_MAX:
+        return False
+    v = v.strip()
+    if v == '' or re.fullmatch(r'https?://\S+', v, re.I):
+        return True
+    return UPLOAD_URL_RE.fullmatch(v) is not None and not any(s in ('.', '..') for s in v.split('/'))
+
+
+def valid_item_id(v):
+    """Mã mục: số nguyên (giao diện dùng Date.now()) hoặc chuỗi 1–100 ký tự (như refId của nhật ký)."""
+    if isinstance(v, bool):
+        return False
+    return isinstance(v, int) or (isinstance(v, str) and 0 < len(v) <= ACTIVITY_REF_MAX)
+
+
+def valid_score(v):
+    return is_number(v) and 0 <= v <= 10
+
+
+def _score_or_none(v):
+    return v is None or valid_score(v)
+
+
+def _submit_exts(v):
+    return (isinstance(v, list) and len(v) <= len(SUBMIT_EXTS) and len(set(map(str, v))) == len(v)
+            and all(isinstance(x, str) and x in SUBMIT_EXTS for x in v))
+
+
+# (bắt buộc, hàm kiểm tra, tên trường hiện trong thông báo lỗi). `id`, `subjectId` kiểm tra riêng ở check_shared_item.
+DEADLINE_FIELDS = {
+    'title': (True, _text(SHARED_TITLE_MAX, True), 'tên deadline'),
+    'dueDate': (True, valid_date, 'ngày hết hạn (YYYY-MM-DD)'),
+    'priority': (False, _one_of(DEADLINE_PRIORITIES), 'mức ưu tiên'),
+    'status': (False, _one_of(TASK_STATUSES), 'trạng thái'),
+    'description': (False, _text(SHARED_TEXT_MAX), 'ghi chú'),
+    'seed': (False, _text(SHARED_TAG_MAX), 'nhãn dữ liệu'),
+}
+HOMEWORK_FIELDS = {
+    'title': (True, _text(SHARED_TITLE_MAX, True), 'tiêu đề'),
+    'dueDate': (True, valid_date, 'hạn nộp (YYYY-MM-DD)'),
+    'type': (False, _one_of(HOMEWORK_TYPES), 'loại bài tập'),
+    'status': (False, _one_of(TASK_STATUSES), 'trạng thái'),
+    'description': (False, _text(SHARED_TEXT_MAX), 'nội dung'),
+    'fileUrl': (False, valid_link, 'file đề bài'),
+    'fileName': (False, _text(SHARED_FILE_NAME_MAX), 'tên file đề bài'),
+    'allowSubmit': (False, lambda v: isinstance(v, bool), 'cho phép nộp bài'),
+    'allowedExts': (False, _submit_exts, 'định dạng file được nhận'),
+    'score': (False, _score_or_none, 'điểm'),
+    'seed': (False, _text(SHARED_TAG_MAX), 'nhãn dữ liệu'),
+}
+MATERIAL_FIELDS = {
+    'title': (True, _text(SHARED_TITLE_MAX, True), 'tên tài liệu'),
+    'type': (False, _one_of(MATERIAL_KINDS), 'loại tài liệu'),
+    'description': (False, _text(SHARED_TEXT_MAX), 'mô tả'),
+    'url': (False, valid_link, 'đường dẫn'),
+    'fileName': (False, _text(SHARED_FILE_NAME_MAX), 'tên file'),
+    'stored': (False, _text(SHARED_FILE_NAME_MAX), 'tên file lưu'),
+    'size': (False, _int_between(0, MAX_UPLOAD), 'dung lượng'),
+    'uploadedBy': (False, _text(SHARED_NAME_MAX), 'người đăng'),
+    'uploadedAt': (False, valid_date, 'ngày đăng (YYYY-MM-DD)'),
+    'seed': (False, _text(SHARED_TAG_MAX), 'nhãn dữ liệu'),
+}
+SCHEDULE_FIELDS = {
+    'day': (True, _int_between(SCHEDULE_DAY_MIN, SCHEDULE_DAY_MAX), 'thứ (2–8)'),
+    'start': (True, lambda v: isinstance(v, str) and TIME_RE.fullmatch(v) is not None, 'giờ bắt đầu (HH:MM)'),
+    'end': (True, lambda v: isinstance(v, str) and TIME_RE.fullmatch(v) is not None, 'giờ kết thúc (HH:MM)'),
+    'tietStart': (False, _int_between(1, 16), 'tiết bắt đầu'),
+    'tietEnd': (False, _int_between(1, 16), 'tiết kết thúc'),
+    'startDate': (False, _date_or_empty, 'học từ ngày'),
+    'endDate': (False, _date_or_empty, 'đến ngày'),
+    'room': (False, _text(SHARED_NAME_MAX), 'phòng'),
+    'teacher': (False, _text(SHARED_NAME_MAX), 'giáo viên'),
+    'format': (False, _one_of(CLASS_FORMATS), 'hình thức'),
+    'link': (False, valid_link, 'link học trực tuyến'),
+    'description': (False, _text(SHARED_TEXT_MAX), 'ghi chú'),
+    'classId': (False, _text(SHARED_NAME_MAX), 'lớp'),
+    'className': (False, _text(SHARED_NAME_MAX), 'tên lớp'),
+    'khoa': (False, _years_or_empty, 'khóa'),
+    'namHoc': (False, _years_or_empty, 'năm học'),
+    'ky': (False, lambda v: isinstance(v, int) and not isinstance(v, bool) and v in TERM_KY, 'học kỳ'),
+    'seed': (False, _text(SHARED_TAG_MAX), 'nhãn dữ liệu'),
+}
+# khóa trong sharedData/global → (bảng trường, mã lỗi, tên hiện trong thông báo)
+SHARED_ITEM_RULES = {
+    'deadlines': (DEADLINE_FIELDS, 'bad-deadline', 'Deadline'),
+    'homeworks': (HOMEWORK_FIELDS, 'bad-homework', 'Bài tập'),
+    'materials': (MATERIAL_FIELDS, 'bad-material', 'Tài liệu'),
+    'schedule': (SCHEDULE_FIELDS, 'bad-schedule', 'Lịch học'),
+}
+
+
+def _homework_rules(x):
+    if x.get('allowSubmit') is not False and 'allowedExts' in x and not x['allowedExts']:
+        return 'cho phép nộp bài nhưng chưa chọn định dạng file nào'
+    return None
+
+
+def _schedule_rules(x):
+    if x['start'] >= x['end']:
+        return 'giờ kết thúc phải sau giờ bắt đầu'
+    if ('tietStart' in x) != ('tietEnd' in x):
+        return 'cần cả tiết bắt đầu và tiết kết thúc'
+    if 'tietStart' in x:
+        ts, te = x['tietStart'], x['tietEnd']
+        if ts > te or session_of_tiet(ts) != session_of_tiet(te):
+            return 'khối tiết phải nằm trong một buổi: sáng tiết 1–6, chiều tiết 7–12, tối tiết 13–16'
+        if (x['start'], x['end']) != (TIET_TIMES[ts][0], TIET_TIMES[te][1]):
+            return f'giờ học không khớp tiết {ts}–{te} ({TIET_TIMES[ts][0]}–{TIET_TIMES[te][1]})'
+    if x.get('startDate') and x.get('endDate') and x['endDate'] < x['startDate']:
+        return 'ngày kết thúc phải sau ngày bắt đầu'
+    return None
+
+
+CROSS_RULES = {'homeworks': _homework_rules, 'schedule': _schedule_rules}
+
+
+def check_shared_item(key, x, subject_keys):
+    """Lỗi đầu tiên của một mục (chuỗi) hoặc None nếu hợp lệ."""
+    fields = SHARED_ITEM_RULES[key][0]
+    if not isinstance(x, dict):
+        return 'mỗi mục phải là một đối tượng'
+    if 'id' not in x or not valid_item_id(x['id']):
+        return 'thiếu mã (id) hoặc mã không hợp lệ'
+    # Không có `subjectId` là mục chung của mọi môn (project_shared, teacher_shared_ok đã có quy tắc này); có thì phải là môn đang có
+    if 'subjectId' in x and (isinstance(x['subjectId'], bool) or json.dumps(x['subjectId']) not in subject_keys):
+        return 'môn học không tồn tại'
+    extra = sorted(set(x) - set(fields) - {'id', 'subjectId'})
+    if extra:
+        return 'có trường không được phép: ' + ', '.join(extra)
+    for f, (required, ok, label) in fields.items():
+        if f not in x:
+            if required:
+                return 'thiếu ' + label
+        elif not ok(x[f]):
+            return f'{label} không hợp lệ'
+    cross = CROSS_RULES.get(key)
+    return cross(x) if cross else None
+
+
+def guard_shared_items(old_doc, merged):
+    """Kiểm tra deadline, bài tập, tài liệu, lịch học mới hoặc đã đổi trong sharedData/global. Sai thì ApiError 400, không ghi gì."""
+    old_doc = old_doc or {}
+    subjects = merged.get('subjects')
+    subject_keys = {json.dumps(s['id']) for s in subjects if isinstance(s, dict) and 'id' in s} if isinstance(subjects, list) else set()
+    for key, (_, code, label) in SHARED_ITEM_RULES.items():
+        if key not in merged:
+            continue
+        items = merged[key]
+        if not isinstance(items, list):
+            raise ApiError(400, code, f'Danh sách {label.lower()} không hợp lệ (phải là một danh sách).')
+        old_items = old_doc.get(key) if isinstance(old_doc.get(key), list) else []
+        old_by_id = {json.dumps(o['id']): o for o in old_items if isinstance(o, dict) and 'id' in o}
+        id_count = {}
+        for x in items:
+            if isinstance(x, dict) and 'id' in x:
+                k = json.dumps(x['id'])
+                id_count[k] = id_count.get(k, 0) + 1
+        for x in items:
+            if isinstance(x, dict) and 'id' in x:
+                o = old_by_id.get(json.dumps(x['id']))
+                if o is not None and same_json(o, x):
+                    continue                     # mục cũ ghi lại nguyên vẹn
+            elif any(same_json(o, x) for o in old_items):
+                continue
+            ref = f' (id {x["id"]})' if isinstance(x, dict) and 'id' in x and valid_item_id(x['id']) else ''
+            err = check_shared_item(key, x, subject_keys)
+            if err is None and id_count[json.dumps(x['id'])] > 1:
+                err = 'trùng mã (id) với mục khác'
+            if err:
+                raise ApiError(400, code, f'{label} không hợp lệ{ref}: {err}.')
+
+
+def check_grade_cell(cell):
+    """Một ô điểm nhập tay của một sinh viên ở một môn: { quiz:{mã:điểm}, hw:{mã:điểm}, att, gk, ck, th, attData:{…} }."""
+    if not isinstance(cell, dict):
+        return 'ô điểm phải là một đối tượng'
+    extra = sorted(set(cell) - set(GRADE_SCORE_KEYS) - set(GRADE_MAP_KEYS) - {'attData'})
+    if extra:
+        return 'có trường không được phép: ' + ', '.join(extra)
+    for k in GRADE_SCORE_KEYS:
+        if k in cell and not valid_score(cell[k]):
+            return f'điểm {k} phải là số từ 0 đến 10'
+    for k in GRADE_MAP_KEYS:
+        if k not in cell:
+            continue
+        m = cell[k]
+        if not isinstance(m, dict):
+            return f'điểm {k} phải là bảng {{mã: điểm}}'
+        for ref, v in m.items():
+            if not 0 < len(ref) <= ACTIVITY_REF_MAX:
+                return f'mã trong điểm {k} không hợp lệ'
+            if not valid_score(v):
+                return f'điểm {k} {ref} phải là số từ 0 đến 10'
+    if 'attData' in cell:
+        ad = cell['attData']
+        if not isinstance(ad, dict):
+            return 'dữ liệu điểm danh phải là một đối tượng'
+        extra = sorted(set(ad) - {'score'} - set(GRADE_ATT_COUNTS))
+        if extra:
+            return 'dữ liệu điểm danh có trường không được phép: ' + ', '.join(extra)
+        if 'score' in ad and not valid_score(ad['score']):
+            return 'điểm danh phải là số từ 0 đến 10'
+        for k in GRADE_ATT_COUNTS:
+            if k in ad and not (isinstance(ad[k], int) and not isinstance(ad[k], bool) and ad[k] >= 0):
+                return f'số buổi {k} phải là số nguyên không âm'
+    return None
+
+
+def guard_grades(old_doc, merged):
+    """Điểm nhập tay sharedData/global.grades = { uid sinh viên: { mã môn: ô điểm } }. Chỉ kiểm tra phần mới hoặc đã đổi."""
+    if 'grades' not in merged:
+        return
+    grades = merged['grades']
+    old_grades = (old_doc or {}).get('grades')
+    old_grades = old_grades if isinstance(old_grades, dict) else {}
+    if same_json(grades, old_grades):
+        return
+    bad = lambda msg: ApiError(400, 'bad-grades', f'Điểm nhập tay không hợp lệ: {msg}.')
+    if not isinstance(grades, dict):
+        raise bad('phải là bảng theo sinh viên')
+    subjects = merged.get('subjects')
+    subject_keys = {str(s['id']) for s in subjects if isinstance(s, dict) and 'id' in s} if isinstance(subjects, list) else set()
+    for uid, per_subject in grades.items():
+        old_ps = old_grades.get(uid)
+        if same_json(per_subject, old_ps):
+            continue
+        if (doc_get('user', uid) or {}).get('role') != 'student':
+            raise bad(f'{uid} không phải tài khoản sinh viên')
+        if not isinstance(per_subject, dict):
+            raise bad(f'điểm của sinh viên {uid} phải là bảng theo môn')
+        old_ps = old_ps if isinstance(old_ps, dict) else {}
+        for sid, cell in per_subject.items():
+            if sid in old_ps and same_json(cell, old_ps[sid]):
+                continue
+            if sid not in subject_keys:
+                raise bad(f'môn {sid} không tồn tại (sinh viên {uid})')
+            err = check_grade_cell(cell)
+            if err:
+                raise bad(f'sinh viên {uid}, môn {sid}: {err}')
+
+
+def guard_shared_data(old_doc, merged):
+    guard_shared_items(old_doc, merged)
+    guard_grades(old_doc, merged)
 
 
 # ── Thi trực tuyến ngay trên trang ──────────────────────────────────
@@ -2517,7 +2897,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not can('update' if old is not None else 'create', col, id_, u, old or {}, merged):
                     raise ApiError(403, 'permission-denied', 'Bạn không có quyền thực hiện thao tác này.')
                 if col == 'sharedData' and id_ == 'global':
+                    guard_shared_data(old, merged)       # sau can(): người không có quyền vẫn nhận 403 như trước
                     check_subject_removal(old, merged)
+                if col == 'gradingPolicies':
+                    check_grading_policy(id_, merged)
                 if col == 'user':
                     err = teacher_limit_error(id_, old or {}, merged)
                     if err:
@@ -2572,7 +2955,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not can('update' if old is not None else 'create', col, id_, u, old or {}, merged):
                     raise ApiError(403, 'permission-denied', 'Bạn không có quyền thực hiện thao tác này.')
                 if col == 'sharedData' and id_ == 'global':
+                    guard_shared_data(old, merged)
                     check_subject_removal(old, merged)
+                if col == 'gradingPolicies':
+                    check_grading_policy(id_, merged)
                 apply_quiz_ops(quiz_ops, u)
                 doc_put(col, id_, merged)
                 return self.send(200, {'ok': True})
