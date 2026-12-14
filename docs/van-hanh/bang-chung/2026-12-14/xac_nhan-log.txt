@@ -1,0 +1,13 @@
+tai khoan thu: 200 sinh vien, 10 giao vien
+{"dot": "khoi-dong", "rss_kb": 36752}
+{"dot": "D-20", "nguoi": 20, "yc": 2177, "loi": 0, "rps": 11.2, "p95": 228, "rss_sau_kb": 71552, "dinh_kb": 88812}
+{"dot": "D-50", "nguoi": 50, "yc": 4955, "loi": 0, "rps": 25.5, "p95": 617, "rss_sau_kb": 79624, "dinh_kb": 95920}
+{"dot": "D-100", "nguoi": 100, "yc": 5563, "loi": 0, "rps": 27.9, "p95": 2376, "rss_sau_kb": 80836, "dinh_kb": 121316}
+{"dot": "E1-50", "nguoi": 50, "yc": 4997, "loi": 0, "rps": 26.2, "p95": 520, "rss_sau_kb": 79476, "dinh_kb": 121316}
+{"dot": "E2-50", "nguoi": 50, "yc": 5034, "loi": 0, "rps": 26.4, "p95": 475, "rss_sau_kb": 79460, "dinh_kb": 121316}
+{"dot": "E3-50", "nguoi": 50, "yc": 5028, "loi": 0, "rps": 25.9, "p95": 476, "rss_sau_kb": 82160, "dinh_kb": 121316}
+{"dot": "E4-50", "nguoi": 50, "yc": 5030, "loi": 0, "rps": 26.1, "p95": 477, "rss_sau_kb": 79048, "dinh_kb": 121316}
+{"dot": "E5-50", "nguoi": 50, "yc": 5057, "loi": 0, "rps": 26.3, "p95": 470, "rss_sau_kb": 79012, "dinh_kb": 121316}
+{"dot": "E6-50", "nguoi": 50, "yc": 5057, "loi": 0, "rps": 26.1, "p95": 435, "rss_sau_kb": 78888, "dinh_kb": 121316}
+{"dot": "nghi-5-phut", "rss_kb": 78888, "dinh_kb": 121316}
+XONG

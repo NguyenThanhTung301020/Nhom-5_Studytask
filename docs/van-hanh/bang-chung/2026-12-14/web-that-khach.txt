@@ -1,0 +1,6 @@
+[03:08:39 UTC] khach-5: 5 luồng, 40s
+{"dot": "khach-5", "luong": 5, "yeu_cau": 310, "loi": 0, "yc_giay": 7.1, "p50_ms": 130, "p95_ms": 253, "max_ms": 3463, "MB": 35.2, "ma": {"200": 310}}
+[03:09:22 UTC] khach-10: 10 luồng, 40s
+{"dot": "khach-10", "luong": 10, "yeu_cau": 617, "loi": 0, "yc_giay": 15.2, "p50_ms": 123, "p95_ms": 277, "max_ms": 1383, "MB": 69.0, "ma": {"200": 617}}
+[03:10:02 UTC] khach-20: 20 luồng, 40s
+{"dot": "khach-20", "luong": 20, "yeu_cau": 1255, "loi": 0, "yc_giay": 29.9, "p50_ms": 121, "p95_ms": 209, "max_ms": 1457, "MB": 141.8, "ma": {"200": 1255}}
