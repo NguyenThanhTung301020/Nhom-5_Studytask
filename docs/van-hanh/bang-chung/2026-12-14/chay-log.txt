@@ -1,0 +1,16 @@
+{"pha": "khoi-dau", "rss_sau_nghi_kb": 36924, "dinh_kb": 36924}
+{"pha": "A1-auth-me-x20", "rss_sau_nghi_kb": 37360, "dinh_kb": 37572, "n": 400, "dong_thoi": 20, "kb": 0, "loi": 0, "p50_ms": 30, "p95_ms": 33}
+{"pha": "A2-shared-tuan-tu", "rss_sau_nghi_kb": 77768, "dinh_kb": 77768, "n": 200, "dong_thoi": 1, "kb": 83, "loi": 0, "p50_ms": 54, "p95_ms": 55}
+{"pha": "A3-shared-x20", "rss_sau_nghi_kb": 278120, "dinh_kb": 278136, "n": 200, "dong_thoi": 20, "kb": 83, "loi": 0, "p50_ms": 1086, "p95_ms": 1110}
+{"pha": "A4-shared-x20-lap", "rss_sau_nghi_kb": 278168, "dinh_kb": 278168, "n": 200, "dong_thoi": 20, "kb": 83, "loi": 0, "p50_ms": 1087, "p95_ms": 1117}
+{"pha": "B-20", "rss_sau_nghi_kb": 147776, "dinh_kb": 338380, "nguoi": 20, "yeu_cau": 2170, "loi": 0, "rps": 11.2, "p95_ms": 224}
+{"pha": "B-50", "rss_sau_nghi_kb": 174240, "dinh_kb": 530828, "nguoi": 50, "yeu_cau": 4995, "loi": 0, "rps": 25.3, "p95_ms": 584}
+{"pha": "B-100", "rss_sau_nghi_kb": 134996, "dinh_kb": 558216, "nguoi": 100, "yeu_cau": 5874, "loi": 0, "rps": 30.0, "p95_ms": 2197}
+{"pha": "C1-50", "rss_sau_nghi_kb": 140740, "dinh_kb": 558216, "nguoi": 50, "yeu_cau": 5095, "loi": 0, "rps": 26.0, "p95_ms": 441}
+{"pha": "C2-50", "rss_sau_nghi_kb": 135740, "dinh_kb": 558216, "nguoi": 50, "yeu_cau": 5084, "loi": 0, "rps": 26.1, "p95_ms": 423}
+{"pha": "C3-50", "rss_sau_nghi_kb": 157636, "dinh_kb": 558216, "nguoi": 50, "yeu_cau": 5080, "loi": 0, "rps": 25.9, "p95_ms": 444}
+{"pha": "C4-50", "rss_sau_nghi_kb": 176972, "dinh_kb": 558216, "nguoi": 50, "yeu_cau": 5079, "loi": 0, "rps": 26.0, "p95_ms": 441}
+{"pha": "C5-50", "rss_sau_nghi_kb": 161948, "dinh_kb": 558216, "nguoi": 50, "yeu_cau": 5118, "loi": 0, "rps": 26.3, "p95_ms": 423}
+{"pha": "C6-50", "rss_sau_nghi_kb": 173016, "dinh_kb": 558216, "nguoi": 50, "yeu_cau": 5114, "loi": 0, "rps": 26.2, "p95_ms": 408}
+{"pha": "nghi-5-phut", "rss_sau_nghi_kb": 173016, "dinh_kb": 558216}
+XONG

@@ -1,0 +1,14 @@
+tai khoan thu: 200 sinh vien, 10 giao vien
+{"bam_sv": "1a549109d818", "bam_nv": "58194d785be3"}
+{"dot": "khoi-dong", "rss_kb": 59436}
+{"dot": "F-20", "nguoi": 20, "yc": 2169, "loi": 0, "rps": 11.4, "p95": 244, "rss_sau_kb": 53924, "dinh_kb": 84900}
+{"dot": "F-50", "nguoi": 50, "yc": 4496, "loi": 0, "rps": 22.9, "p95": 868, "rss_sau_kb": 58572, "dinh_kb": 99364}
+{"dot": "F-100", "nguoi": 100, "yc": 4729, "loi": 0, "rps": 24.0, "p95": 3148, "rss_sau_kb": 63216, "dinh_kb": 114752}
+{"dot": "K1-50", "nguoi": 50, "yc": 4617, "loi": 0, "rps": 23.9, "p95": 724, "rss_sau_kb": 59460, "dinh_kb": 114752}
+{"dot": "K2-50", "nguoi": 50, "yc": 4630, "loi": 0, "rps": 24.0, "p95": 714, "rss_sau_kb": 59132, "dinh_kb": 114752}
+{"dot": "K3-50", "nguoi": 50, "yc": 4626, "loi": 0, "rps": 24.1, "p95": 725, "rss_sau_kb": 59164, "dinh_kb": 114752}
+{"dot": "K4-50", "nguoi": 50, "yc": 4670, "loi": 0, "rps": 24.5, "p95": 680, "rss_sau_kb": 59416, "dinh_kb": 114752}
+{"dot": "K5-50", "nguoi": 50, "yc": 4638, "loi": 0, "rps": 24.1, "p95": 744, "rss_sau_kb": 59240, "dinh_kb": 114752}
+{"dot": "K6-50", "nguoi": 50, "yc": 4620, "loi": 0, "rps": 24.2, "p95": 726, "rss_sau_kb": 59360, "dinh_kb": 114752}
+{"dot": "nghi-5-phut", "rss_kb": 59360, "dinh_kb": 114752}
+XONG

@@ -21,7 +21,7 @@ import { scheduleText, navLabel } from '../utils/roleText.js'
 import { serverRejected, keysToReload, saveErrorText, echoGuard, recoverFromSaveError, USAGE_KEYS } from '../utils/sharedSync.js'
 import { GENRES, genreOf, foldText, filterBooks, sortBooks, genreCounts, formatSize, bookFileUrl, sourceLine, safeSourceUrl } from '../utils/library.js'
 import { hasRoomQuiz, canUseRoomQuiz, examWindow, examPhase, quizzesForExam, formatCountdown, validAccessCode, examErrorText, isExamQuiz, quizOver } from '../utils/exams.js'
-import { teacherSections, scopeBySubject, scopeByClass, studentInScope, classCatalog, classOptionsForSubject, classesInItems, semestersOf, visibleTeachers, sortBySemester, scopeSubjects, termLabel, semesterLabel, yearOfStudy, termOfYear, studyYear, khungPosition, currentTerm, termKey, offeringTitle, inTerm, inKhoa, khoaChoices, termChoices, defaultTermSel, groupOfferings, groupTitle, semesterLabel as semLabel2 } from '../utils/scope.js'
+import { teacherSections, scopeBySubject, scopeByClass, studentInScope, classCatalog, classOptionsForSubject, classesInItems, semestersOf, visibleTeachers, sortBySemester, scopeSubjects, termLabel, semesterLabel, yearOfStudy, termOfYear, studyYear, khungPosition, currentTerm, termKey, offeringTitle, inTerm, inKhoa, khoaChoices, termChoices, defaultTermSel, groupOfferings, groupTitle, semesterLabel as semLabel2, isUpcoming, openedSubjects } from '../utils/scope.js'
 import { parseClassList, validateRow, usernameOf, MAX_ROWS } from '../utils/classImport.js'
 import { recentFrom, itemStartYear, isOldItem, splitTermChoices, clampDisplayYears, TERM_RECENT, TERM_OLD, namHocFrom } from '../utils/scope.js'
 
@@ -1943,4 +1943,31 @@ test('liên hệ: lọc tệp đính kèm theo định dạng, dung lượng, s�
   assert.match(addFiles([], [f('a.exe')]).error, /định dạng/)
   assert.match(addFiles([], [f('a.png', 11 * 1024 * 1024)]).error, /10MB/)
   assert.equal(addFiles([], Array.from({ length: 7 }, (_, i) => f(i + '.jpg'))).files.length, 5)
+})
+
+describe('Học phần chưa đến kỳ (việc 8 tuần 11)', () => {
+  const cur = { start: 2026, ky: 1, namHoc: '2026-2027' }
+  const subs = [
+    { id: 1, code: 'A', credits: 3, namHoc: '2025-2026', ky: 2, trangThai: 'da-ket-thuc' },
+    { id: 2, code: 'B', credits: 3, namHoc: '2026-2027', ky: 1, trangThai: 'dang-hoc' },
+    { id: 3, code: 'C', credits: 3, namHoc: '2026-2027', ky: 2, trangThai: 'ke-hoach' },
+    { id: 4, code: 'D', credits: 3, namHoc: '2027-2028', ky: 1, trangThai: 'ke-hoach' },
+    { id: 5, code: 'E', credits: 3 },
+    { id: 6, code: 'F', credits: 3, trangThai: 'ke-hoach' },
+  ]
+  test('xác định theo học kỳ; chưa gắn năm học thì theo trạng thái', () => {
+    assert.deepEqual(subs.filter(s => isUpcoming(s, cur)).map(s => s.id), [3, 4, 6])
+    assert.equal(isUpcoming(subs[2], { start: 2026, ky: 2, namHoc: '2026-2027' }), false)   // sang học kỳ 2 thì mở, không cần sửa dữ liệu
+  })
+  test('ô chọn môn và bảng điểm giáo viên bỏ học phần chưa đến kỳ, giữ môn của mục đang sửa', () => {
+    assert.deepEqual(openedSubjects(subs, null, cur).map(s => s.id), [1, 2, 5])
+    assert.deepEqual(openedSubjects(subs, 4, cur).map(s => s.id), [1, 2, 4, 5])
+  })
+  test('bảng điểm sinh viên không ghi "Đang học" cho học phần chưa đến kỳ, đã có điểm thì vẫn giữ', () => {
+    const t = buildTranscript({ subjects: subs, enrolledIds: [2, 3, 4], cur })
+    assert.deepEqual(t.rows.map(r => r.id), [2])
+    assert.equal(t.inProgressCredits, 3)
+    const early = buildTranscript({ subjects: subs, cells: { 3: { att: 8, gk: 8, ck: 8 } }, cur })
+    assert.equal(early.rows.length, 1)
+  })
 })

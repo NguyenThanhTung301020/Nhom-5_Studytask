@@ -49,6 +49,8 @@ Không cần khởi động lại dịch vụ. Lỗi gửi được ghi dòng `M
 
 Phân quyền theo vai trò nằm trong hàm `can()`, chuyển từ `firestore.rules`.
 
+Ghi `sharedData/global` (`PUT` và `append`): sau khi qua `can()`, máy chủ kiểm tra cấu trúc, kiểu dữ liệu của deadline, bài tập, tài liệu, lịch học mới hoặc đã đổi và của điểm nhập tay (`guard_shared_data`). Sai thì trả 400 `bad-deadline`, `bad-homework`, `bad-material`, `bad-schedule` hoặc `bad-grades`, không ghi gì. Quy tắc từng trường: [docs/sua-loi/22-kiem-tra-cau-truc-du-lieu-ghi.md](../docs/sua-loi/22-kiem-tra-cau-truc-du-lieu-ghi.md).
+
 Danh sách tài khoản `GET /api/doc/user`: Admin, giáo viên, Đào tạo, Tài chính nhận mọi tài khoản; sinh viên chỉ nhận hồ sơ của mình và `name`, `role`, `subjectIds` của giáo viên dạy môn mình học. Sinh viên đọc lẻ `GET /api/doc/user/{uid}` của người khác bị từ chối (403).
 
 ## Kiểm thử

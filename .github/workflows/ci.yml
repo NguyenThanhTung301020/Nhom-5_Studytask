@@ -72,6 +72,8 @@ jobs:
         run: python3 tests/server/test_shared_scope.py
       - name: Giáo viên không làm mất dữ liệu môn khác khi ghi dữ liệu dùng chung (R1)
         run: python3 tests/server/test_teacher_shared.py
+      - name: Kiểm tra cấu trúc, kiểu dữ liệu khi ghi deadline, bài tập, tài liệu, lịch học, điểm nhập tay (việc 1 tuần 11)
+        run: python3 tests/server/test_shared_validation.py
       - name: Bớt/xóa môn còn dữ liệu bị chặn hẳn (R2, R4 review PR9)
         run: python3 tests/server/test_subject_removal.py
       - name: Dữ liệu kiểm tải từ khung đào tạo (lớp 20–30 SV, mật khẩu mặc định, purge)

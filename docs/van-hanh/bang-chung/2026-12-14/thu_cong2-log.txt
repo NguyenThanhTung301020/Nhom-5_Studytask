@@ -1,0 +1,5 @@
+tai khoan thu: 200 sinh vien, 10 giao vien
+{"cach": "H1-mot-vung", "khoi_dong_kb": 37012, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1578, "sv20_kb": 40664, "nv10_p95": 1417, "nv10_kb": 41820, "loi": 0, "tai50_loi": 0, "tai50_p95": 1320, "trong_tai_giua_kb": 75188, "trong_tai_p95_kb": 82476, "tai50_sau_kb": 79300, "dinh_kb": 92000, "nghi_60s_kb": 79300}
+{"cach": "H2-tra-dinh-ky", "khoi_dong_kb": 37608, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1883, "sv20_kb": 40276, "nv10_p95": 1416, "nv10_kb": 41628, "loi": 0, "tai50_loi": 0, "tai50_p95": 990, "trong_tai_giua_kb": 74596, "trong_tai_p95_kb": 83668, "tai50_sau_kb": 58888, "dinh_kb": 92620, "nghi_60s_kb": 58888}
+{"cach": "H3-dinh-ky-pymalloc", "khoi_dong_kb": 37264, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1173, "sv20_kb": 53988, "nv10_p95": 1196, "nv10_kb": 57896, "loi": 0, "tai50_loi": 0, "tai50_p95": 446, "trong_tai_giua_kb": 76020, "trong_tai_p95_kb": 83260, "tai50_sau_kb": 61004, "dinh_kb": 88304, "nghi_60s_kb": 61004}
+XONG

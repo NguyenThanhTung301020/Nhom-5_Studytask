@@ -1,0 +1,38 @@
+Bắt đầu: 100 người dùng ảo, tăng dần trong 20s, chạy tổng 180s, think trung bình 3000 ms → http://127.0.0.1:8788
+  [   2s] 10 người dùng đã vào, 52 lần gọi, 0 lỗi
+  [   4s] 20 người dùng đã vào, 114 lần gọi, 0 lỗi
+  [   6s] 30 người dùng đã vào, 172 lần gọi, 0 lỗi
+  [   8s] 40 người dùng đã vào, 239 lần gọi, 0 lỗi
+  [  10s] 50 người dùng đã vào, 292 lần gọi, 0 lỗi
+  [  12s] 60 người dùng đã vào, 354 lần gọi, 0 lỗi
+  [  14s] 70 người dùng đã vào, 418 lần gọi, 0 lỗi
+  [  16s] 80 người dùng đã vào, 473 lần gọi, 0 lỗi
+  [  18s] 90 người dùng đã vào, 532 lần gọi, 0 lỗi
+
+Điểm cuối       Số gọi    Lỗi   p50 ms   p95 ms   p99 ms   Max ms   KB/lần
+activities          23      0     1569     2342     2362     2362    136.6
+all-users          505      0     1631     2202     2489     2604     30.3
+auth-me            883      0     1628     2206     2483     2607      0.1
+login              505      0     1637     2232     2529     2586      0.1
+logout             505      0     1569     2121     2338     2427      0.0
+quiz-mine          830      0     1601     2197     2434     2527      2.2
+quiz-results        57      0     1676     2370     2439     2439     10.1
+quiz-submit        224      0     1652     2158     2403     2503      0.1
+shared-global     1255      0     1668     2213     2477     2591    302.3
+user-data         1064      0     1629     2185     2418     2573      1.7
+user-doc            23      0     1519     2354     2435     2435      1.4
+
+Tổng 5874 lần gọi trong 196s = 30.0 yêu cầu/s, 2.11 MB/s tải xuống | lỗi 0 (0.00%) | p95 chung 2197 ms
+Theo thời gian (mỗi 19s):  giây | yêu cầu/s | lỗi | p95 ms
+      0s |      29.1 |   0 |   1576
+     19s |      30.8 |   0 |   2491
+     38s |      31.3 |   0 |   2147
+     57s |      31.1 |   0 |   2026
+     76s |      32.2 |   0 |   2168
+     95s |      31.6 |   0 |   2377
+    114s |      31.0 |   0 |   2154
+    133s |      31.7 |   0 |   2007
+    152s |      31.1 |   0 |   1812
+    171s |      28.7 |   0 |   2381
+    190s |       0.6 |   0 |     34
+KẾT LUẬN: KHÔNG ĐẠT (p95 2197 ms > 2000 ms)

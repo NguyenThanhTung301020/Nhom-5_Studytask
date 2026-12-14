@@ -146,7 +146,7 @@ try:
     reset()
     check('Thêm môn mới: được', tr.put({'subjects': [S[i] for i in range(1, 9)] + [{'id': 9, 'code': 'X9', 'name': 'Môn 9'}]})[0] == 200)
     reset()
-    check('Dữ liệu mồ côi có từ trước (môn 99) không chặn việc sửa khác', tr.put({'deadlines': SEED['deadlines'] + [{'id': 302, 'subjectId': 1}]})[0] == 200)
+    check('Dữ liệu mồ côi có từ trước (môn 99) không chặn việc sửa khác', tr.put({'deadlines': SEED['deadlines'] + [{'id': 302, 'subjectId': 1, 'title': 'DL mới', 'dueDate': '2026-12-20'}]})[0] == 200)
     reset()
     check('Bớt môn 5 không còn dữ liệu, không ai được phân: được', tr.put({'subjects': without(5)})[0] == 200)
 

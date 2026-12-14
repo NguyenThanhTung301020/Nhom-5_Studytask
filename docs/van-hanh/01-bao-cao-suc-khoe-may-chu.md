@@ -7,6 +7,8 @@
 
 ## 1. Kết luận tóm tắt
 
+> **Trạng thái mới nhất (14/12/2026):** bảng dưới đây là kết quả lần đo đầu (06/11). Kết quả đo RSS và tải ở [mục 8.4j](#84j-rss-của-api-có-rò-rỉ-bộ-nhớ-không-14122026-việc-5-tuần-11); các hạng mục chưa đạt và cách khắc phục ở [mục 8.7](#87-cách-khắc-phục-các-hạng-mục-chưa-đạt-cập-nhật-14122026).
+
 Trong khoảng theo dõi, máy chủ **hoạt động ổn định**. Chưa ghi nhận sự cố làm gián đoạn dịch vụ.
 
 | Hạng mục | Kết quả |
@@ -663,11 +665,117 @@ Từ lúc lắp ổ (30/11 09:32) đến nay: +18.007 trong 233 giờ, **≈ 77 
 
 **Mã 500 và `Traceback`.** Từ 03/12 06:25 đến 10/12 02:32 UTC (khoảng 6,8 ngày) nhật ký API có **0 dòng `Traceback`/`BrokenPipe`**; dòng gần nhất là 01/12 03:30:17 (trước bản sửa #106). Cộng với 27 giờ ở 8.4h, bản sửa chạy khoảng **7,9 ngày không có `BrokenPipeError`** (từ 02/12 03:12 UTC). Các tệp `access.log*` của nginx hiện có (từ 26/11) không có dòng nào mã 5xx.
 
-**RSS của API (đo lại 10/12, việc 6 tuần 10).** Kế hoạch yêu cầu đo sau vài ngày không triển khai; **không làm được đúng yêu cầu** vì API khởi động lại ngày 09/12 06:34 UTC khi cài `c678eb2`, nên chỉ đo được tiến trình có tuổi 20–22 giờ. Hai lần đo cùng một tiến trình: **93.460 kB lúc 02:30 UTC và 146.576 kB lúc 04:58 UTC** (đỉnh `VmHWM` 172.340 kB; ba lần đo cách nhau 20 giây không đổi). RSS vì vậy **không đứng yên**: tăng 53 MB trong khoảng 2,5 giờ, đúng lúc lưu lượng cao (nginx ghi 459 và 705 yêu cầu ở giờ 02 và 03 UTC). Mỗi lần đọc `GET /api/doc/sharedData/global` trả về khoảng **3,74–3,83 MB** (cơ sở dữ liệu có 12.826 tài liệu, so với 13 ở T0), nhiều lần trong ngày 09/12. **Giả thuyết hợp lý nhưng chưa kiểm chứng:** RSS tăng theo tải và kích thước tài liệu dùng chung, Python giữ lại bộ nhớ đã cấp phát; chưa chứng minh được rò rỉ, cũng chưa loại trừ. Các mốc trước: 30 MB (T0), 67, 73, 76 (30/11), 127 MB (03/12, sau 2 giờ chạy). **Kết luận:** vẫn trên ngưỡng 60 MB (146 MB, đỉnh 172 MB), điều kiện 3 **chưa đạt**; nếu cần xác định có rò rỉ hay không thì đo RSS theo thời gian trong vài ngày không triển khai, hoặc giảm kích thước `sharedData/global`. Số liệu ở [uptime-api-doc-lai-1012.txt](bang-chung/2026-12-10/uptime-api-doc-lai-1012.txt).
+**RSS của API (đo lại 10/12, việc 6 tuần 10).** Kế hoạch yêu cầu đo sau vài ngày không triển khai; **không làm được đúng yêu cầu** vì API khởi động lại ngày 09/12 06:34 UTC (**đính chính 14/12:** không phải do cài `c678eb2`, bản này cài lúc 03:45; 06:34 là cập nhật tự động `unattended-upgrades` nâng `libc6`, hệ thống khởi động lại các dịch vụ), nên chỉ đo được tiến trình có tuổi 20–22 giờ. Hai lần đo cùng một tiến trình: **93.460 kB lúc 02:30 UTC và 146.576 kB lúc 04:58 UTC** (đỉnh `VmHWM` 172.340 kB; ba lần đo cách nhau 20 giây không đổi). RSS vì vậy **không đứng yên**: tăng 53 MB trong khoảng 2,5 giờ, đúng lúc lưu lượng cao (nginx ghi 459 và 705 yêu cầu ở giờ 02 và 03 UTC). Mỗi lần đọc `GET /api/doc/sharedData/global` trả về khoảng **3,74–3,83 MB** (cơ sở dữ liệu có 12.826 tài liệu, so với 13 ở T0), nhiều lần trong ngày 09/12. **Giả thuyết hợp lý nhưng chưa kiểm chứng:** RSS tăng theo tải và kích thước tài liệu dùng chung, Python giữ lại bộ nhớ đã cấp phát; chưa chứng minh được rò rỉ, cũng chưa loại trừ. Các mốc trước: 30 MB (T0), 67, 73, 76 (30/11), 127 MB (03/12, sau 2 giờ chạy). **Kết luận:** vẫn trên ngưỡng 60 MB (146 MB, đỉnh 172 MB), điều kiện 3 **chưa đạt**; nếu cần xác định có rò rỉ hay không thì đo RSS theo thời gian trong vài ngày không triển khai, hoặc giảm kích thước `sharedData/global`. Số liệu ở [uptime-api-doc-lai-1012.txt](bang-chung/2026-12-10/uptime-api-doc-lai-1012.txt).
 
 **Cảnh báo `smartd` (chọn và cài ngày 10/12).** Máy chủ thiếu `/usr/bin/mail` nên `run.d/10mail` của `smartmontools` không gửi được. Đã chọn **gửi email qua Gmail SMTP, dùng lại cấu hình thư của StudyTask** (`/var/lib/studytask/mail.json`): thêm tập lệnh [`05studytask-mail`](../../deploy/smartd/05studytask-mail) vào `/etc/smartmontools/run.d/`, chạy cùng đường `smartd-runner` (`run-parts`) nên **không đổi `smartd.conf`** và không cài gói mới. Người nhận mặc định là tài khoản gửi trong `mail.json`; đổi bằng tệp `/etc/studytask-smart-alert.to`. Cài bằng [`cai-canh-bao-smartd.sh`](../../deploy/smartd/cai-canh-bao-smartd.sh). Gửi thử qua `run-parts` trả mã thoát 0; **Trương Thanh Vui xác nhận thư thử "[studytask] THU NGHIEM canh bao smartd" đã đến hộp thư ở Hộp thư đến lúc 09:32 giờ Việt Nam (02:32 UTC) ngày 10/12** (ảnh chụp không lưu trong repo). `10mail` vẫn còn và vẫn báo lỗi thiếu `/usr/bin/mail` mỗi lần cảnh báo (vô hại). Cảnh báo chỉ đi khi `smartd` phát hiện sự cố mới; hiện ổ sạch lỗi nên sẽ không có thư tự nhiên.
 
 **Sao lưu.** Bản `2026-12-10_023119` tạo lúc 02:31 UTC (1,5 GB, `integrity_check` = ok), đã chép về `D:\backup server\studytask-tu-may-chu-2026-12-10` trên máy của Trương Thanh Vui và kiểm lại `SHA256SUMS`: **263/263 tệp khớp**. Đây là bản sao ngoài ổ máy chủ; chưa thử khôi phục lại từ bản này (lần thử khôi phục gần nhất 03/12, đạt). Thư mục chứa mật khẩu ứng dụng email và hash mật khẩu, không đưa lên git.
+
+### 8.4j. RSS của API: có rò rỉ bộ nhớ không (14/12/2026, việc 5 tuần 11)
+
+**Kết luận: trong các phép đo này không thấy rò rỉ bộ nhớ.** RSS tăng theo **số luồng đọc `sharedData/global` đồng thời** vì bộ cấp phát bộ nhớ (glibc) giữ lại phần đã giải phóng; lặp lại cùng một tải thì đỉnh không tăng thêm. Đã **sửa** (mục 8, 9): trên API thử, sau các đợt tải RSS đứng ở khoảng **58 MB** (trước 130–173 MB), đỉnh 112 MB (trước 545 MB), dưới ngưỡng 60 MB trừ sau đợt 100 người dùng ảo (62 MB). Bản sửa **chưa cài lên máy chủ**, nên điều kiện 3 mốc T+30 **chưa được xác nhận đạt trên máy chủ thật**.
+
+Đo trên máy chủ, Claude Code (AI) chạy theo yêu cầu của Trương Thanh Vui. Vì nhóm không mời được nhiều người truy cập cùng lúc, tải được **giả lập**. Minh chứng: [bang-chung/2026-12-14](bang-chung/2026-12-14/).
+
+**1. API thật, không triển khai.** Chạy liên tục 09/12 06:34 → 14/12 01:13 UTC (4,8 ngày): 93 MB (10/12 02:30), 146 MB (10/12 04:58), 112 MB (14/12 01:10); đỉnh 172 MB ngày 10/12, 174 MB ngày 14/12. Sau khi cài `dfed7fe` (14/12 01:13), RSS lúc mới chạy 37 MB, 48 MB lúc 02:00 (đỉnh 64 MB), khi chưa có nhiều người dùng. Từ 14/12, `cron` ghi RSS mỗi 10 phút vào `~/health-logs/rss.csv`.
+
+**2. Cách giả lập.** Một API thứ hai (cổng 8788, chỉ nghe nội bộ, cùng mã `dfed7fe`) chạy trên **bản sao CSDL**, không có cấu hình email; mật khẩu thử đặt riêng trong bản sao. Người dùng ảo (`scripts/loadtest_studytask.py`, tỉ lệ giáo viên mặc định, nghỉ trung bình 3 giây giữa các thao tác) đăng nhập, tải dữ liệu, làm trắc nghiệm, đăng xuất. Máy phát tải chạy cùng máy chủ (ưu tiên thấp), không qua nginx và Cloudflare. API thật và web không nhận yêu cầu ghi nào; trong lúc thử, API thật phản hồi lâu nhất 2,5 ms, RSS 48 MB không đổi, RAM còn trống ít nhất 5,7 GB. Bản sao CSDL đã xóa sau khi đo.
+
+**3. Đọc `sharedData/global` so với yêu cầu nhẹ** (RSS đo sau 20 giây nghỉ):
+
+| Pha | Yêu cầu | Đồng thời | Cỡ trả về | RSS sau pha |
+|---|---|---|---|---|
+| Khởi động | | | | 36 MB |
+| `GET /api/auth/me` | 400 | 20 | < 1 KB | 36 MB |
+| Sinh viên đọc dữ liệu chung | 200 | 1 | 83 KB | 76 MB |
+| Sinh viên đọc dữ liệu chung | 200 | 20 | 83 KB | **272 MB** |
+| Lặp lại y hệt | 200 | 20 | 83 KB | 272 MB (không tăng) |
+
+**4. Tải giả lập** (mỗi đợt khoảng 3 phút, RSS đo sau 20 giây nghỉ):
+
+| Đợt | Người dùng ảo | Yêu cầu | Lỗi | p95 | RSS đỉnh trong đợt | RSS sau đợt |
+|---|---|---|---|---|---|---|
+| B-20 | 20 | 2.170 | 0 | 224 ms | 331 MB | 144 MB |
+| B-50 | 50 | 4.995 | 0 | 584 ms | 516 MB | 170 MB |
+| B-100 | 100 | 5.874 | 0 | **2.197 ms** | 542 MB | 132 MB |
+| C1 | 50 | 5.095 | 0 | 441 ms | 516 MB | 137 MB |
+| C2 | 50 | 5.084 | 0 | 423 ms | 515 MB | 133 MB |
+| C3 | 50 | 5.080 | 0 | 444 ms | 511 MB | 154 MB |
+| C4 | 50 | 5.079 | 0 | 441 ms | 512 MB | 173 MB |
+| C5 | 50 | 5.118 | 0 | 423 ms | 512 MB | 158 MB |
+| C6 | 50 | 5.114 | 0 | 408 ms | 516 MB | 169 MB |
+
+Sáu đợt C giống nhau: đỉnh đứng ở 511–516 MB, RSS sau đợt dao động 133–173 MB, không tăng đều. Sau 5 phút nghỉ còn 169 MB.
+
+**5. Tài khoản nhân viên** (nhận bản đầy đủ 3,7 MB):
+
+| Yêu cầu | Đồng thời | p95 | RSS sau pha |
+|---|---|---|---|
+| 50 | 1 | 118 ms | 162 MB |
+| 100 | 5 | 558 ms | 193 MB |
+| 100 | 10 | 1.125 ms | 245 MB |
+| 100 (lặp lại) | 10 | 1.116 ms | 245 MB (không tăng) |
+
+**6. Nguyên nhân.** Mỗi lần `GET sharedData/global`, API đọc và phân tích cả tài liệu chung (khoảng 3,8 MB, khoảng 17 MB sau khi thành đối tượng Python) rồi mới lọc theo quyền, kể cả khi sinh viên chỉ nhận 83 KB. API xử lý các yêu cầu **lần lượt** (khóa chung `_lock` trong `dispatch`), nên không phải nhiều bản dữ liệu cùng được xử lý; nhưng mỗi kết nối chạy trên một luồng riêng, glibc cấp vùng nhớ riêng cho các luồng đồng thời (mặc định tới 32 vùng trên máy 4 lõi) và mỗi vùng giữ lại phần đã giải phóng. Vì vậy RSS tăng theo số luồng đọc đồng thời. Mục 8 kiểm chứng điều này.
+
+**7. Đo trên web thật** (14/12, chỉ đọc, script [tai_chi_doc_web.py](../../scripts/van-hanh/tai_chi_doc_web.py)).
+
+*Không đăng nhập* (trang chủ, tệp giao diện, `/api/auth/me`): 5, 10, 20 luồng qua Cloudflare có 310, 617, 1.255 yêu cầu, p95 253, 277, 209 ms, 0 lỗi; đi thẳng nginx trong mạng LAN p95 32, 35, 39 ms. RSS API đứng ở 47 MB ([khách](bang-chung/2026-12-14/web-that-khach.txt), [LAN](bang-chung/2026-12-14/web-lan-khach.txt), [máy chủ](bang-chung/2026-12-14/web-that-may-chu.csv)).
+
+*Đăng nhập tài khoản giảng viên* (Trương Thanh Vui tự nhập mật khẩu và chạy; mỗi lần đọc trả 3,74 MB; mỗi đợt 40 giây):
+
+| Luồng | Lượt đọc | Lỗi | p50 | p95 | RSS API thật |
+|---|---|---|---|---|---|
+| 1 | 18 | 0 | 1,0 s | 3,7 s | không lấy mẫu |
+| 5 | 85 | 0 | 1,4 s | 2,3 s | 111 MB |
+| 10 | 135 | 0 | 2,1 s | 3,5 s | 154 MB |
+| 20 | 137 | 0 | 5,3 s | **7,0 s** | 248 MB |
+
+RSS lấy từ [web-that-may-chu-dang-nhap.csv](bang-chung/2026-12-14/web-that-may-chu-dang-nhap.csv) (đo mỗi 2 giây từ 03:24:38; trước khi chạy 47 MB; đỉnh 258.088 kB theo `rss.csv`, sau đợt không giảm); kết quả script chép từ ảnh chụp cửa sổ PowerShell ([web-that-dang-nhap.txt](bang-chung/2026-12-14/web-that-dang-nhap.txt)). Ở 20 luồng script tự dừng vì p95 quá 5 giây. Số lượt đọc không tăng từ 10 lên 20 luồng (khoảng 13 MB/giây) trong khi máy chủ rảnh CPU (load ≤ 1,8, một phần do vòng thử ở mục 9 chạy song song) và còn hơn 6 GB RAM: **nghẽn ở đường truyền Internet của mạng nhà** (máy đo cùng mạng với máy chủ nên không tách được chiều lên hay xuống). nginx bật `gzip` nhưng mặc định không nén JSON; nén bản sao lưu của tài liệu chung cho 377 KB thay vì 3,72 MB. Đã thêm cấu hình nén JSON vào [nginx-studytask.conf](../../deploy/nginx-studytask.conf), **chưa cài, chưa đo lại**.
+
+**8. So sánh cách giảm RSS** (API thử, cùng tải cho mọi cách, mỗi cách đo một lần; dữ liệu trả về giống nhau theo mã băm; [log](bang-chung/2026-12-14/so_sanh-log.txt)):
+
+| Cách chạy | RSS đỉnh | RSS sau đọc 20 luồng | p95 tải 50 người |
+|---|---|---|---|
+| Hiện tại | 496 MB | 272 MB | 858 ms |
+| `MALLOC_ARENA_MAX=2` | 108 MB | 78 MB | 399 ms |
+| Thêm `MALLOC_TRIM_THRESHOLD_` và `MALLOC_MMAP_THRESHOLD_` = 131072 | **91 MB** | **56 MB** | 424 ms |
+| Sửa mã: giữ sẵn tài liệu đã phân tích | 528 MB | 248 MB | 206 ms |
+| Giữ sẵn tài liệu và `MALLOC_ARENA_MAX=2` | 131 MB | 85 MB | 197 ms |
+
+Chỉ đổi biến môi trường, không đổi mã, RSS đỉnh giảm còn dưới 1/5. Đề xuất "giữ sẵn tài liệu" một mình **không** giảm RSS (chỉ nhanh hơn), chưa đưa vào mã.
+
+**9. Vòng thử thêm và cấu hình chọn cuối.** Sau mục 8, RSS sau tải 50 người vẫn khoảng 77 MB nên thử tiếp:
+
+- Cho xử lý lần lượt các lượt đọc: **không tác dụng** vì API vốn đã xử lý lần lượt ([log](bang-chung/2026-12-14/thu_cong-log.txt)).
+- `PYTHONMALLOC=malloc`, `MALLOC_ARENA_MAX=1` và trả bộ nhớ định kỳ 5 giây ([log](bang-chung/2026-12-14/thu_cong2-log.txt)): sau tải 50 người 58.888 kB.
+
+Một lần đo với ba biến ở mục 8, chưa đổi gì thêm ([log](bang-chung/2026-12-14/xac_nhan-log.txt)): 9 đợt, đỉnh 121.316 kB, sau đợt 77–80 MB, p95 ở 50 người 435–617 ms.
+
+**Cấu hình chọn cuối** (đúng mã trong nhánh và các biến trong [studytask-api.service](../../deploy/studytask-api.service); dữ liệu trả về trùng mã băm với bản đang chạy; [log](bang-chung/2026-12-14/xac_nhan2-log.txt); 1 MB = 1.024 kB):
+
+| Đợt | Người dùng ảo | Yêu cầu | Lỗi | p95 | RSS đỉnh (lũy kế) | RSS sau đợt |
+|---|---|---|---|---|---|---|
+| F-20 | 20 | 2.169 | 0 | 244 ms | 83 MB | 53 MB |
+| F-50 | 50 | 4.496 | 0 | 868 ms | 97 MB | 57 MB |
+| F-100 | 100 | 4.729 | 0 | **3.148 ms** | 112 MB | **62 MB** |
+| K1–K6 | 50 | 4.617–4.670 | 0 | 680–744 ms | 112 MB | 58 MB |
+
+Sau 5 phút nghỉ: 59.360 kB (58 MB), không tăng qua sáu đợt K.
+
+**Đánh đổi:** chậm hơn. p95 ở 50 người từ 408–584 ms lên 680–868 ms, ở 100 người từ 2,2 giây lên 3,1 giây; thông lượng ở 100 người giảm từ 30 còn 24 yêu cầu/giây. Số người dùng thật hiện ít hơn nhiều mức này. Khoảng cách tới ngưỡng chỉ khoảng 2 MB, và trong lúc đang chịu tải RSS còn cao hơn (đỉnh 112 MB).
+
+Cài bằng `deploy.sh` sau khi gộp PR; sau đó đọc `rss.csv` 2–3 tuần và đo lại đường truyền với nén JSON.
+
+**Giới hạn của phép đo:** tải giả lập, máy phát tải chung CPU với API, không qua nginx (trừ mục 7); số người dùng ảo lớn hơn người dùng thật hiện có. Rò rỉ rất chậm (theo ngày) chỉ loại trừ được bằng số đo nhiều ngày của `rss.csv`.
+
+**Điều kiện 3:** lúc ít tải, API thật đang chạy bản cũ ở khoảng 48 MB. Với bản sửa, API thử đạt dưới 60 MB sau các đợt tải tới 50 người dùng ảo. Chỉ ghi **đạt** khi đã cài và `rss.csv` trên máy chủ thật cho thấy RSS dưới 60 MB, không tăng dần.
+
+**Việc vận hành còn treo (rà 14/12):**
+- Máy chủ có `/var/run/reboot-required` (nhân `7.0.0-48`, `libc6`, `dbus`) và 15 gói chờ cập nhật: cần lên lịch khởi động lại (cần `sudo`, web gián đoạn ngắn).
+- Ổ `/` dùng 4%, `/mnt/backup` 3%, 0 dịch vụ lỗi, sao lưu mới nhất 14/12 01:11 UTC (chạy tay trước khi cài).
+- `cron` ghi RSS mỗi 10 phút đang chạy; gỡ khi đo xong.
+- API chỉ cho 5 kết nối chờ (`listen` mặc định), chưa gây lỗi ở 100 người dùng ảo.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
@@ -681,7 +789,7 @@ Từ lúc lắp ổ (30/11 09:32) đến nay: +18.007 trong 233 giờ, **≈ 77 
 | 403 tăng | `grep ' 403 '` theo đường dẫn (script đã liệt kê) | Xác định tài khoản/trình duyệt gây ra, kiểm tra quyền; nếu là dò quét thì chặn bằng Cloudflare |
 | Có 429 hoặc đăng nhập sai nhiều | `journalctl -u studytask-api \| grep 429` | Kiểm tra nguồn; khóa tài khoản bị dò, đổi mật khẩu |
 | SSH có nguồn lạ hoặc cổng lạ đang lắng nghe | `journalctl -u ssh`, `ss -tlnp` | Kiểm tra router, tắt chuyển tiếp cổng, cân nhắc chỉ cho phép khóa SSH |
-| Mất điện / khởi động lại ngoài kế hoạch | `journalctl --list-boots`, `journalctl -b -1 -n 50` | Ghi nguyên nhân; kiểm tra toàn vẹn CSDL; cân nhắc UPS |
+| Mất điện / khởi động lại ngoài kế hoạch | `journalctl --list-boots`, `journalctl -b -1 -n 50` | Ghi nguyên nhân; kiểm tra toàn vẹn CSDL và ba dịch vụ. Mất điện là rủi ro đã chấp nhận, không trang bị UPS (8.7) |
 
 ### 8.6. Tiêu chí kết luận ở mốc T+15
 
@@ -735,6 +843,27 @@ Nếu có điều kiện không đạt, ghi rõ trong báo cáo cùng nguyên nh
 Điều kiện 1 giữ nguyên **chưa đạt** (cúp điện bảo trì 22/11, nguyên nhân bên ngoài; từ 30/11 đến 10/12 0 lần ngoài kế hoạch).
 
 **Kết luận đóng mốc T+30: 2/5 đạt (4, 5), 3 chưa đạt (1, 2, 3); chưa đủ điều kiện kết luận "ổn định ở mức đề tài".** Các điều kiện chưa đạt đều có nguyên nhân đã biết (cúp điện bên ngoài; `BrokenPipeError` đã sửa và đang theo dõi; RSS cao chưa rõ nguyên nhân). Mốc T+30 được **đóng** với kết luận này; việc theo dõi RSS, mã 500, chỉ số 193 chuyển sang kiểm tra định kỳ theo quy ước 02 (không còn là việc của mốc).
+
+### 8.7. Cách khắc phục các hạng mục chưa đạt (cập nhật 14/12/2026)
+
+Số đo lấy lúc 14/12 03:55 UTC, chỉ đọc. Bảng đóng mốc T+30 (8.6) giữ nguyên theo số liệu lúc đóng mốc; bảng này ghi đã sửa gì và còn phải làm gì.
+
+| Điều kiện chưa đạt | Nguyên nhân | Cách khắc phục | Tình trạng 14/12 | Còn phải làm, và khi nào coi là đạt |
+|---|---|---|---|---|
+| 1. Không khởi động lại ngoài kế hoạch | Cúp điện bảo trì 22/11 (bên ngoài) | **Ghi nhận là rủi ro vận hành được chấp nhận.** Bộ lưu điện (UPS) ngoài khả năng kinh phí của nhóm. Đây là đánh đổi đã nêu khi chuyển từ Firebase sang máy chủ riêng ([tài liệu 06](../thiet-ke/06-chuyen-firebase-sang-may-chu-rieng.md): "một máy chủ duy nhất, máy hỏng hoặc mất điện thì dịch vụ dừng") | Từ 30/11 09:21 đến 14/12 máy chủ không khởi động lại, `NRestarts` 0/0/0. Ngày 09/12 06:34 các dịch vụ được cập nhật tự động khởi động lại (không phải lỗi) | Cả kỳ vẫn tính chưa đạt. Không xử lý thêm về phần cứng; khi mất điện thì ghi nguyên nhân, kiểm tra toàn vẹn CSDL và ba dịch vụ (8.5); sao lưu hằng ngày giữ dữ liệu |
+| 2. Không có 5xx, không có `Traceback` | `BrokenPipeError` khi trình duyệt đóng kết nối giữa chừng | **Đã sửa** ở PR #106, cài 02/12 03:12 UTC | Từ lúc cài đến 14/12 (gần 12 ngày): 0 `Traceback`, 0 `BrokenPipeError`, 0 mã 500 trong nhật ký API | Đã khắc phục. Cả kỳ vẫn còn 62 mã 500 cũ; xét kỳ mới từ 02/12 thì đạt |
+| 3. RSS API trong ngưỡng 60 MB | Nhiều luồng đọc `sharedData/global` cùng lúc; glibc giữ lại bộ nhớ (8.4j) | **Đã sửa trong mã nguồn**: API trả bộ nhớ định kỳ (`start_memory_trim`) và 4 biến trong `studytask-api.service`; thêm nén JSON ở nginx | **Chưa cài.** API thử: sau tải 58 MB (100 người ảo: 62 MB), đỉnh 112 MB. API thật đang chạy bản cũ | Gộp PR, cài, khởi động lại, theo dõi `rss.csv` 2–3 tuần. Đạt khi RSS dưới 60 MB và không tăng dần. Nếu vẫn vượt khi có tải: giảm kích thước `sharedData/global` |
+
+Điều kiện 4 và 5 đã đạt ở mốc T+30.
+
+**Việc vận hành khác còn treo:**
+
+| Việc | Cách làm | Tình trạng |
+|---|---|---|
+| Nhân và thư viện mới chưa có hiệu lực, 15 gói chờ | `sudo apt update && sudo apt upgrade`, rồi `sudo reboot` vào giờ ít dùng; sau đó kiểm tra ba dịch vụ `active` và web trả 200 | Chưa làm (cần `sudo`) |
+| Chỉ số 193 của ổ đĩa tăng khoảng 69 lần/giờ (10/12 → 14/12: 49.674 → 55.897; trước đó 77 lần/giờ) | Đề xuất giảm tự hạ đầu đọc: `sudo hdparm -B 254 /dev/sda`, đo lại sau 1 ngày | Chưa thử. Các chỉ số 5, 187, 197, 198 đều 0 |
+| Sao lưu cùng ổ vật lý với dữ liệu | Chép định kỳ bản mới nhất sang máy khác (đã làm 10/12, khớp checksum) hoặc gắn ổ ngoài | Chưa có lịch cố định |
+| `cron` ghi RSS tạm thời | `crontab -r` cho tài khoản `studytask` sau khi đo xong | Đang chạy |
 
 ## 9. Hạn chế của báo cáo
 
