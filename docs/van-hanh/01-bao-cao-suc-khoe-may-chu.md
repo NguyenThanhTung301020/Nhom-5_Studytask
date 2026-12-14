@@ -789,7 +789,7 @@ Cài bằng `deploy.sh` sau khi gộp PR; sau đó đọc `rss.csv` 2–3 tuần
 | 403 tăng | `grep ' 403 '` theo đường dẫn (script đã liệt kê) | Xác định tài khoản/trình duyệt gây ra, kiểm tra quyền; nếu là dò quét thì chặn bằng Cloudflare |
 | Có 429 hoặc đăng nhập sai nhiều | `journalctl -u studytask-api \| grep 429` | Kiểm tra nguồn; khóa tài khoản bị dò, đổi mật khẩu |
 | SSH có nguồn lạ hoặc cổng lạ đang lắng nghe | `journalctl -u ssh`, `ss -tlnp` | Kiểm tra router, tắt chuyển tiếp cổng, cân nhắc chỉ cho phép khóa SSH |
-| Mất điện / khởi động lại ngoài kế hoạch | `journalctl --list-boots`, `journalctl -b -1 -n 50` | Ghi nguyên nhân; kiểm tra toàn vẹn CSDL; cân nhắc UPS |
+| Mất điện / khởi động lại ngoài kế hoạch | `journalctl --list-boots`, `journalctl -b -1 -n 50` | Ghi nguyên nhân; kiểm tra toàn vẹn CSDL và ba dịch vụ. Mất điện là rủi ro đã chấp nhận, không trang bị UPS (8.7) |
 
 ### 8.6. Tiêu chí kết luận ở mốc T+15
 
@@ -850,7 +850,7 @@ Số đo lấy lúc 14/12 03:55 UTC, chỉ đọc. Bảng đóng mốc T+30 (8.6
 
 | Điều kiện chưa đạt | Nguyên nhân | Cách khắc phục | Tình trạng 14/12 | Còn phải làm, và khi nào coi là đạt |
 |---|---|---|---|---|
-| 1. Không khởi động lại ngoài kế hoạch | Cúp điện bảo trì 22/11 (bên ngoài) | Đề xuất gắn bộ lưu điện (UPS) cho máy chủ; **chưa mua, chưa gắn** | Từ 30/11 09:21 đến 14/12 máy chủ không khởi động lại, `NRestarts` 0/0/0. Ngày 09/12 06:34 các dịch vụ được cập nhật tự động khởi động lại (không phải lỗi) | Cả kỳ vẫn tính chưa đạt. Xét kỳ mới từ 30/11: đạt nếu đến nghiệm thu không có lần ngoài kế hoạch |
+| 1. Không khởi động lại ngoài kế hoạch | Cúp điện bảo trì 22/11 (bên ngoài) | **Ghi nhận là rủi ro vận hành được chấp nhận.** Bộ lưu điện (UPS) ngoài khả năng kinh phí của nhóm. Đây là đánh đổi đã nêu khi chuyển từ Firebase sang máy chủ riêng ([tài liệu 06](../thiet-ke/06-chuyen-firebase-sang-may-chu-rieng.md): "một máy chủ duy nhất, máy hỏng hoặc mất điện thì dịch vụ dừng") | Từ 30/11 09:21 đến 14/12 máy chủ không khởi động lại, `NRestarts` 0/0/0. Ngày 09/12 06:34 các dịch vụ được cập nhật tự động khởi động lại (không phải lỗi) | Cả kỳ vẫn tính chưa đạt. Không xử lý thêm về phần cứng; khi mất điện thì ghi nguyên nhân, kiểm tra toàn vẹn CSDL và ba dịch vụ (8.5); sao lưu hằng ngày giữ dữ liệu |
 | 2. Không có 5xx, không có `Traceback` | `BrokenPipeError` khi trình duyệt đóng kết nối giữa chừng | **Đã sửa** ở PR #106, cài 02/12 03:12 UTC | Từ lúc cài đến 14/12 (gần 12 ngày): 0 `Traceback`, 0 `BrokenPipeError`, 0 mã 500 trong nhật ký API | Đã khắc phục. Cả kỳ vẫn còn 62 mã 500 cũ; xét kỳ mới từ 02/12 thì đạt |
 | 3. RSS API trong ngưỡng 60 MB | Nhiều luồng đọc `sharedData/global` cùng lúc; glibc giữ lại bộ nhớ (8.4j) | **Đã sửa trong mã nguồn**: API trả bộ nhớ định kỳ (`start_memory_trim`) và 4 biến trong `studytask-api.service`; thêm nén JSON ở nginx | **Chưa cài.** API thử: sau tải 58 MB (100 người ảo: 62 MB), đỉnh 112 MB. API thật đang chạy bản cũ | Gộp PR, cài, khởi động lại, theo dõi `rss.csv` 2–3 tuần. Đạt khi RSS dưới 60 MB và không tăng dần. Nếu vẫn vượt khi có tải: giảm kích thước `sharedData/global` |
 
