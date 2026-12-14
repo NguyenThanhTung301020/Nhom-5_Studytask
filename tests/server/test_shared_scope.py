@@ -56,11 +56,14 @@ try:
     req('PUT', f'/api/doc/user/{uid["svold"]}', {'data': old, 'merge': False}, ad)
     s1, s2, s12, s0, sold, gv = (login(u) for u in ('sv1', 'sv2', 'sv12', 'sv0', 'svold', 'gv01'))
 
+    # Mục có đủ trường bắt buộc: từ việc 1 tuần 11 máy chủ kiểm tra cấu trúc deadline, bài tập, tài liệu, lịch học khi ghi
+    task = {'title': 'Việc', 'dueDate': '2026-12-20'}
+    lesson = {'day': 2, 'start': '07:30', 'end': '09:45'}
     full = {'subjects': [{'id': 1, 'name': 'Toan'}, {'id': 2, 'name': 'Ly'}],
-            'deadlines': [{'id': 11, 'subjectId': 1}, {'id': 12, 'subjectId': 2}, {'id': 13}],
-            'homeworks': [{'id': 21, 'subjectId': 1}, {'id': 22, 'subjectId': 2}],
-            'materials': [{'id': 31, 'subjectId': 1}, {'id': 32, 'subjectId': 2}],
-            'schedule': [{'id': 41, 'subjectId': 1}, {'id': 42, 'subjectId': 2}],
+            'deadlines': [{'id': 11, 'subjectId': 1, **task}, {'id': 12, 'subjectId': 2, **task}, {'id': 13, **task}],
+            'homeworks': [{'id': 21, 'subjectId': 1, **task}, {'id': 22, 'subjectId': 2, **task}],
+            'materials': [{'id': 31, 'subjectId': 1, 'title': 'TL'}, {'id': 32, 'subjectId': 2, 'title': 'TL'}],
+            'schedule': [{'id': 41, 'subjectId': 1, **lesson}, {'id': 42, 'subjectId': 2, **lesson}],
             'exams': [{'id': 51, 'subjectId': 1}, {'id': 52, 'subjectId': 2}],
             'news': [{'id': 61}], 'forms': [{'id': 71}],
             'grades': {uid['sv1']: {'1': {'att': 9}}, uid['sv2']: {'2': {'att': 5}}}}

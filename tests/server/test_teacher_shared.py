@@ -56,13 +56,16 @@ class C:
 S1 = {'id': 1, 'code': 'X1', 'name': 'Môn 1', 'credits': 3}
 S2 = {'id': 2, 'code': 'X2', 'name': 'Môn 2', 'credits': 3}
 S3 = {'id': 3, 'code': 'X3', 'name': 'Môn 3', 'credits': 2}
+DUE = '2026-12-20'
+LESSON = {'day': 2, 'start': '07:30', 'end': '09:45'}     # mục có đủ trường bắt buộc (việc 1 tuần 11: máy chủ kiểm tra cấu trúc)
 SEED = {
     'subjects': [S1, S2, S3],
-    'deadlines': [{'id': 11, 'subjectId': 1, 'title': 'DL môn 1'}, {'id': 12, 'subjectId': 2, 'title': 'DL môn 2'}, {'id': 13, 'title': 'DL chung'}],
-    'schedule': [{'id': 21, 'subjectId': 1}, {'id': 22, 'subjectId': 2}],
+    'deadlines': [{'id': 11, 'subjectId': 1, 'title': 'DL môn 1', 'dueDate': DUE}, {'id': 12, 'subjectId': 2, 'title': 'DL môn 2', 'dueDate': DUE},
+                  {'id': 13, 'title': 'DL chung', 'dueDate': DUE}],
+    'schedule': [{'id': 21, 'subjectId': 1, **LESSON}, {'id': 22, 'subjectId': 2, **LESSON}],
     'exams': [{'id': 31, 'subjectId': 2}],
-    'homeworks': [{'id': 41, 'subjectId': 2, 'title': 'BT môn 2'}],
-    'materials': [{'id': 51, 'subjectId': 1}, {'id': 52, 'subjectId': 3}],
+    'homeworks': [{'id': 41, 'subjectId': 2, 'title': 'BT môn 2', 'dueDate': DUE}],
+    'materials': [{'id': 51, 'subjectId': 1, 'title': 'TL môn 1'}, {'id': 52, 'subjectId': 3, 'title': 'TL môn 3'}],
     'news': [],
 }
 
@@ -98,13 +101,13 @@ try:
     reset()
     dl = SEED['deadlines']
     check('GV thêm deadline cho môn mình: được',
-          gv.put({'deadlines': dl + [{'id': 14, 'subjectId': 1, 'title': 'mới'}]}) == 200)
+          gv.put({'deadlines': dl + [{'id': 14, 'subjectId': 1, 'title': 'mới', 'dueDate': DUE}]}) == 200)
     check('GV sửa deadline môn mình, giữ deadline khác: được',
           gv.put({'deadlines': [{**dl[0], 'title': 'sửa'}, dl[1], dl[2]]}) == 200)
     check('GV sửa deadline chung (không có subjectId): được', gv.put({'deadlines': [dl[0], dl[1], {**dl[2], 'title': 'sửa'}]}) == 200)
     check('GV sửa deadline môn 2: bị từ chối', gv.put({'deadlines': [dl[0], {**dl[1], 'title': 'sửa'}, dl[2]]}) == 403)
     check('GV thêm deadline cho môn 2: bị từ chối',
-          gv.put({'deadlines': dl + [{'id': 15, 'subjectId': 2, 'title': 'lạ'}]}) == 403)
+          gv.put({'deadlines': dl + [{'id': 15, 'subjectId': 2, 'title': 'lạ', 'dueDate': DUE}]}) == 403)
     check('GV chuyển deadline môn 2 sang môn mình: bị từ chối',
           gv.put({'deadlines': [dl[0], {**dl[1], 'subjectId': 1}, dl[2]]}) == 403)
     check('GV chuyển deadline môn mình sang môn 2: bị từ chối',
