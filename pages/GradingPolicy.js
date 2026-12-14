@@ -7,6 +7,7 @@ import SubjectPicker from '../components/SubjectPicker.js'
 import { setDocument, listDocuments, errorText } from '../utils/store.js'
 import { PRESETS, LIMITS, COMPONENTS, COMPONENT_LABEL, defaultPolicy, effectivePolicy, validatePolicy,
          subjectColumns, countedColumns, processFinalSplit, suggestBtWeight, isGuidedSubject } from '../utils/grading.js'
+import { openedSubjects } from '../utils/scope.js'
 
 const { useState, useEffect, createElement: h } = window.React
 const Frag = window.React.Fragment
@@ -32,8 +33,9 @@ function GuidedNote({ subject }) {
       h('p', { className: 'mb-0 text-muted small' }, 'Kết quả phụ thuộc việc người học có đáp ứng yêu cầu của giáo viên hướng dẫn hay không: giáo viên hướng dẫn đánh giá và nhập điểm tổng kết (thang 10) ở Bảng điểm; điểm này là điểm môn.')))
 }
 
-export default function GradingPolicy({ user, subjects = [], quizzes = [], homeworks = [] }) {
+export default function GradingPolicy({ user, subjects: allSubjects = [], quizzes = [], homeworks = [] }) {
   const role = user.role
+  const subjects = openedSubjects(allSubjects)          // học phần chưa đến kỳ chỉ xem ở Chương trình đào tạo
   const canPolicy = role === 'training' || role === 'admin'
   const canColumnsFor = (sid) => role === 'admin' || (role === 'teacher' && (user.subjectIds || []).includes(sid))
 
@@ -54,7 +56,7 @@ export default function GradingPolicy({ user, subjects = [], quizzes = [], homew
   }
   useEffect(() => { load() }, [])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chọn môn đầu tiên khi danh sách môn tới
-  useEffect(() => { if (sid == null && subjects.length) setSid(subjects[0].id) }, [subjects])
+  useEffect(() => { if (sid == null && subjects.length) setSid(subjects[0].id) }, [allSubjects])
 
   const subject = subjects.find(s => s.id === sid)
   const columns = subject ? subjectColumns(subject.id, quizzes, homeworks) : []

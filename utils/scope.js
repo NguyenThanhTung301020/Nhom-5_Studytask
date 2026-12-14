@@ -171,6 +171,16 @@ export function termInfoOf(item, subjectOf) {
   return termKey(s) ? s : null
 }
 
+// Học phần chưa đến kỳ: học kỳ của học phần sau học kỳ hiện tại; học phần chưa gắn năm học thì theo trangThai.
+// Tính theo ngày chứ không theo trangThai đã lưu, nên sang học kỳ mới không phải cập nhật lại dữ liệu.
+export function isUpcoming(s, cur = currentTerm()) {
+  if (termKey(s)) return termSortValue(s.namHoc, s.ky) > termSortValue(cur.namHoc, cur.ky)
+  return s?.trangThai === 'ke-hoach'
+}
+// Học phần cho ô chọn môn và bảng điểm của giáo viên (học phần chưa đến kỳ chỉ xem ở Chương trình đào tạo).
+// keepId giữ lại môn đang gắn với mục được sửa, để ô chọn không bị trống.
+export const openedSubjects = (subjects = [], keepId = null, cur = currentTerm()) => subjects.filter(s => s.id === keepId || !isUpcoming(s, cur))
+
 // ── Khoảng hiển thị: chỉ N năm học gần nhất (settings/retention.displayYears do Admin đặt, mặc định 3) ──────────────────
 // Dữ liệu cũ hơn không bị ẩn hẳn: bộ lọc học kỳ có nhóm "Dữ liệu cũ" để xem và trích lục; Admin xóa hẳn ở trang Quản trị.
 export const DISPLAY_YEARS_DEFAULT = 3, DISPLAY_YEARS_MIN = 2, DISPLAY_YEARS_MAX = 5

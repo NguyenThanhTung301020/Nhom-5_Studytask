@@ -8,13 +8,13 @@
 //   scripts/seed_semester.py (transcript_summary) tính đúng như vậy khi giả lập số liệu.
 import { finalScoreFromGrades, PASS_SCORE } from './graduationAudit.js'
 import { toLetter } from './studyTools.js'
-import { termKey, termName } from './scope.js'
+import { termKey, termName, isUpcoming } from './scope.js'
 
 const norm = (c) => String(c || '').trim().toUpperCase()
 
 // → { rows, terms: [{ key, label, rows, credits, gpa }], earnedCredits, gpa, inProgressCredits, failed: [mã] }
 //   row: { id, code, name, credits, final, letter, gpa4, status: 'dat' | 'chua-dat' | 'dang-hoc' | 'chua-co-diem', namHoc, ky }
-export function buildTranscript({ subjects = [], cells = {}, enrolledIds = [], policies = {}, columns = {}, quizzes = [], homeworks = [] }) {
+export function buildTranscript({ subjects = [], cells = {}, enrolledIds = [], policies = {}, columns = {}, quizzes = [], homeworks = [], cur }) {
   const byId = new Map(subjects.map(s => [String(s.id), s]))
   const ids = new Set([...Object.keys(cells || {}), ...enrolledIds.map(String)])
   const rows = []
@@ -23,6 +23,7 @@ export function buildTranscript({ subjects = [], cells = {}, enrolledIds = [], p
     if (!s) continue
     const cell = cells?.[id]
     const final = cell ? finalScoreFromGrades({ subject: s, cell, policy: policies[id], quizzes, homeworks, colDoc: columns[id] }) : null
+    if (final == null && isUpcoming(s, cur)) continue     // chưa đến kỳ: chỉ hiện ở Chương trình đào tạo, không ghi "Đang học"
     const lt = final == null ? null : toLetter(final)
     const status = final != null ? (final >= PASS_SCORE ? 'dat' : 'chua-dat') : s.trangThai === 'da-ket-thuc' ? 'chua-co-diem' : 'dang-hoc'
     rows.push({ id: s.id, code: s.code || '', name: s.name || '', credits: Number(s.credits) || 0, final,
