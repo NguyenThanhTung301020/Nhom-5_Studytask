@@ -576,6 +576,72 @@ def subject_usage(shared, sid):
     return out
 
 
+# ── Quy chế điểm: kiểm tra tỉ lệ khi ghi gradingPolicies (việc 2 tuần 11) ──
+# Cùng quy tắc với validatePolicy trong utils/grading.js, trừ các quy tắc cần biết cột bài tập giáo viên chọn
+# (tỉ lệ mỗi bài, có bài tập mà chưa chọn cột, phần trực tuyến): cột được chọn sau khi lưu quy chế.
+POLICY_COMPONENTS = ('cc', 'bt', 'gk', 'ck')
+POLICY_PRESET_CAT = {'L1': 'lt', 'L2': 'qt', 'L3': 'lt', 'H1': 'th', 'Q50': 'lt', 'Q70': 'qt'}
+POLICY_LIMITS = {
+    'lt': {'cc': (0, 10), 'bt': (10, 35), 'gk': (10, 30), 'ck': (50, 70)},
+    'th': {'cc': (5, 15), 'bt': (40, 60), 'gk': (0, 20), 'ck': (30, 50)},
+    'qt': {'cc': (0, 15), 'bt': (10, 60), 'gk': (0, 30), 'ck': (30, 70)},
+}
+POLICY_CC_MAX = 20
+
+
+def _num(x):
+    """Số hợp lệ của tỉ lệ; '' hoặc thiếu coi là 0 như giao diện (Number('') || 0). Không phải số thì None."""
+    if x is None or x == '':
+        return 0
+    if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x:
+        return None
+    return x
+
+
+def check_grading_policy(id_, pol):
+    """Gọi thẳng API cũng phải theo quy chế: tổng 100%, từng tỉ lệ trong giới hạn của nhóm môn. Sai thì 400 bad-policy."""
+    if pol.get('guided'):
+        return                                   # môn hướng dẫn: không có tỉ lệ
+    preset = pol.get('preset', 'L1')
+    if preset not in POLICY_PRESET_CAT:
+        raise ApiError(400, 'bad-policy', f'Loại môn không hợp lệ: {preset}.')
+    w = pol.get('weights')
+    if w is None:
+        return                                   # chưa đặt tỉ lệ: giao diện dùng bộ gợi ý của loại môn
+    if not isinstance(w, dict):
+        raise ApiError(400, 'bad-policy', 'Tỉ lệ điểm phải gồm cc, bt, gk, ck.')
+    v = {k: _num(w.get(k)) for k in POLICY_COMPONENTS}
+    bad = [k for k, x in v.items() if x is None]
+    if bad:
+        raise ApiError(400, 'bad-policy', 'Tỉ lệ phải là số: ' + ', '.join(bad) + '.')
+    lim = POLICY_LIMITS[POLICY_PRESET_CAT[preset]]
+    errs = []
+    total = sum(v.values())
+    if total != 100:
+        errs.append(f'tổng tỉ lệ phải bằng 100% (hiện {total:g}%)')
+    for k in POLICY_COMPONENTS:
+        lo, hi = lim[k]
+        if not lo <= v[k] <= hi:
+            errs.append(f'{k} {v[k]:g}% ngoài giới hạn {lo}–{hi}%')
+    if v['cc'] > POLICY_CC_MAX:
+        errs.append(f'chuyên cần không quá {POLICY_CC_MAX}%')
+    if not v['ck'] > 0:
+        errs.append('bắt buộc có điểm cuối kỳ')
+    subj = next((s for s in (doc_get('sharedData', 'global') or {}).get('subjects') or []
+                 if isinstance(s, dict) and str(s.get('id')) == str(id_)), {})
+    credits = _num(subj.get('credits'))
+    credits = 3 if not credits else credits     # như giao diện: không có số tín chỉ thì coi là 3
+    if sum(1 for x in v.values() if x > 0) < 2 and credits >= 2:
+        errs.append('học phần từ 2 tín chỉ phải có ít nhất 2 điểm thành phần')
+    pr = pol.get('practice')
+    if isinstance(pr, dict) and pr.get('enabled'):
+        t, p = _num(pr.get('theoryCredits')), _num(pr.get('practiceCredits'))
+        if not (t and t > 0 and p and p > 0):
+            errs.append('môn có thực hành cần số tín chỉ lý thuyết và thực hành lớn hơn 0')
+    if errs:
+        raise ApiError(400, 'bad-policy', 'Quy chế điểm không hợp lệ: ' + '; '.join(errs) + '.')
+
+
 def check_subject_removal(old, merged):
     """Bớt/xóa môn khi môn còn dữ liệu thì chặn hẳn (R2, R4 review PR9 lần 2; nhóm chọn chặn hẳn thay vì xóa mềm).
     Giao diện đã chặn (Chương trình ĐT, Môn học), nhưng gọi thẳng API vẫn bớt được và để lại dữ liệu mồ côi.
@@ -2518,6 +2584,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(403, 'permission-denied', 'Bạn không có quyền thực hiện thao tác này.')
                 if col == 'sharedData' and id_ == 'global':
                     check_subject_removal(old, merged)
+                if col == 'gradingPolicies':
+                    check_grading_policy(id_, merged)
                 if col == 'user':
                     err = teacher_limit_error(id_, old or {}, merged)
                     if err:
@@ -2573,6 +2641,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(403, 'permission-denied', 'Bạn không có quyền thực hiện thao tác này.')
                 if col == 'sharedData' and id_ == 'global':
                     check_subject_removal(old, merged)
+                if col == 'gradingPolicies':
+                    check_grading_policy(id_, merged)
                 apply_quiz_ops(quiz_ops, u)
                 doc_put(col, id_, merged)
                 return self.send(200, {'ok': True})
