@@ -1,6 +1,6 @@
 // pages/Deadlines.js – Quản lý Deadline
 import { PRIORITY_LABEL, STATUS_LABEL, PRIORITY_CLASS, STATUS_CLASS } from '../utils/constants.js'
-import { offeringTitle, inTerm, isOldItem, TERM_RECENT } from '../utils/scope.js'
+import { offeringTitle, inTerm, isOldItem, openedSubjects, TERM_RECENT } from '../utils/scope.js'
 import { RangeSelect, ExportButton } from '../components/TermFilter.js'
 import { isOverdue, getDaysUntil, compareTodo } from '../utils/helpers.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
@@ -8,9 +8,10 @@ import ConfirmModal from '../components/ConfirmModal.jsx'
 const { useState, useEffect, createElement: h } = window.React
 
 function DeadlineModal({ item, subjects, onSave, onClose }) {
+  const choices = openedSubjects(subjects, item?.subjectId)
   const [form, setForm] = useState(
     item ? { ...item, subjectId: String(item.subjectId) }
-         : { title: '', subjectId: subjects[0] ? String(subjects[0].id) : '', dueDate: '', priority: 'medium', status: 'pending', description: '' }
+         : { title: '', subjectId: choices[0] ? String(choices[0].id) : '', dueDate: '', priority: 'medium', status: 'pending', description: '' }
   )
   const valid = form.title.trim() && form.dueDate && form.subjectId
   return (
@@ -30,7 +31,7 @@ function DeadlineModal({ item, subjects, onSave, onClose }) {
               h('label', { className: 'form-label fw-semibold' }, 'Môn học ', h('span', { className: 'text-danger' }, '*')),
               h('select', { className: 'form-select', value: form.subjectId, onChange: (e) => setForm({ ...form, subjectId: e.target.value }) },
                 h('option', { value: '' }, '— Chọn môn học —'),
-                subjects.map((s) => h('option', { key: s.id, value: String(s.id) }, offeringTitle(s)))
+                choices.map((s) => h('option', { key: s.id, value: String(s.id) }, offeringTitle(s)))
               )
             ),
             h('div', { className: 'mb-3' },
@@ -175,7 +176,7 @@ export default function Deadlines({ subjects, deadlines, setDeadlines, filterPre
             h('div', { className: 'col-6 col-md-2' },
               h('select', { className: 'form-select', value: fSubject, onChange: (e) => setFSubject(e.target.value) },
                 h('option', { value: '' }, 'Tất cả môn'),
-                subjects.map((s) => h('option', { key: s.id, value: s.id }, offeringTitle(s)))
+                openedSubjects(subjects).map((s) => h('option', { key: s.id, value: s.id }, offeringTitle(s)))
               )
             ),
             h('div', { className: 'col-6 col-md-2' },

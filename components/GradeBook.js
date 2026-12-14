@@ -6,7 +6,7 @@ import { load, save } from '../utils/helpers.js'
 import { listDocuments } from '../utils/store.js'
 import { COMPONENT_LABEL, defaultPolicy, subjectColumns, countedColumns, evaluateStudentSubject, round1, isGuidedSubject } from '../utils/grading.js'
 import { toCSV } from '../utils/sanitize.js'
-import { studentInScope, defaultOfferingId, offeringTitle } from '../utils/scope.js'
+import { studentInScope, defaultOfferingId, offeringTitle, openedSubjects } from '../utils/scope.js'
 import GradeGrid from './GradeGrid.js'
 import { gridColumns } from '../utils/gradeGrid.js'
 import { quizScoresErrorText } from '../utils/quizScores.js'
@@ -25,7 +25,7 @@ function downloadCSV(filename, rows) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], homeworks = [], fetchActivities, user }) {
+export default function GradeBook({ subjects: allSubjects = [], allUsers = [], quizzes = [], homeworks = [], fetchActivities, user }) {
   const [activities, setActivities] = useState(null)
   const [grades,     setGrades]     = useState({})   // { uid: { sid: { quiz:{qid:s}, hw:{hwId:s}, att:n } } }
   const [studentUid, setStudentUid] = useState(null)
@@ -37,6 +37,7 @@ export default function GradeBook({ subjects = [], allUsers = [], quizzes = [], 
   const [mode,       setMode]       = useState('class')   // 'class' = nhập cả lớp (bảng), 'student' = từng sinh viên
   const [gridSubId,  setGridSubId]  = useState(null)
   const fb = isFirebaseReady()
+  const subjects = useMemo(() => openedSubjects(allSubjects), [allSubjects])   // học phần chưa đến kỳ chưa có điểm để nhập
 
   // Sinh viên có đăng ký ít nhất 1 môn trong phạm vi đang xem
   const subjectIds = useMemo(() => new Set(subjects.map(s => s.id)), [subjects])

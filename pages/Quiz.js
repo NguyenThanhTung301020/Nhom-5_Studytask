@@ -5,6 +5,7 @@ import { assignIds } from '../utils/quizFile.js'
 import { ImportQuizModal, BankModal, QuizViewer, hasKey } from './QuizTools.js'
 import { formatCountdown, isExamQuiz, quizOver } from '../utils/exams.js'
 import { quizDuePassed, countSubmissionsByQuiz } from '../utils/quizScores.js'
+import { openedSubjects } from '../utils/scope.js'
 
 const { useState, useMemo, useEffect, useRef, createElement: h } = window.React
 
@@ -113,7 +114,7 @@ function QuestionEditor({ q, idx, onChange, onRemove }) {
 
 function QuizModal({ item, seed, subjects, onSave, onClose, user, role }) {
   // V3: đề mới luôn ở dạng bản nháp; mở đề (nháp → đang mở) chỉ sau khi đã lưu đề và đáp án đúng; đề đã mở bị khóa nội dung
-  const blank = { title:'', subjectId: subjects[0]?.id || '', description:'', dueDate:'', status:'draft', questions:[
+  const blank = { title:'', subjectId: openedSubjects(subjects)[0]?.id || '', description:'', dueDate:'', status:'draft', questions:[
     { id:1, text:'', type:'single', answers:[
       {id:'a',text:'',correct:false},{id:'b',text:'',correct:false},
       {id:'c',text:'',correct:false},{id:'d',text:'',correct:false},
@@ -180,7 +181,7 @@ function QuizModal({ item, seed, subjects, onSave, onClose, user, role }) {
                   h('label', { className:'form-label fw-semibold' }, 'Môn học ', h('span',{className:'text-danger'},'*')),
                   h('select', { className:'form-select', value:form.subjectId, disabled: !!item, onChange:e=>setForm({...form,subjectId:Number(e.target.value)}) },
                     h('option', { value:'' }, '— Chọn môn —'),
-                    subjects.map(s => h('option',{key:s.id,value:s.id},s.name))
+                    openedSubjects(subjects, form.subjectId).map(s => h('option',{key:s.id,value:s.id},s.name))
                   )
                 ),
                 h('div', { className:'col-md-6' },
@@ -538,7 +539,7 @@ export default function Quiz({ quizzes, setQuizzes, submissions, setSubmissions,
       h('div', { className:'d-flex gap-2 align-items-center' },
         h('select', { className:'form-select form-select-sm', style:{width:180}, value:filterSub, onChange:e=>setFilterSub(e.target.value) },
           h('option',{value:''},'Tất cả môn học'),
-          subjects.map(s=>h('option',{key:s.id,value:s.id},s.name))
+          openedSubjects(subjects).map(s=>h('option',{key:s.id,value:s.id},s.name))
         ),
         isTeacher && h('button', { className:'btn btn-primary btn-sm', onClick:()=>{ setEditItem(null); setSeed(null); setModal('add') } },
           h('i',{className:'bi bi-plus-lg me-1'}), 'Tạo đề mới'
