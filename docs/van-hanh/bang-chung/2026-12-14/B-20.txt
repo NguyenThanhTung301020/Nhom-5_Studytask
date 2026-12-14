@@ -1,0 +1,38 @@
+Bắt đầu: 20 người dùng ảo, tăng dần trong 20s, chạy tổng 180s, think trung bình 3000 ms → http://127.0.0.1:8788
+  [   3s] 2 người dùng đã vào, 12 lần gọi, 0 lỗi
+  [   5s] 4 người dùng đã vào, 27 lần gọi, 0 lỗi
+  [   7s] 6 người dùng đã vào, 42 lần gọi, 0 lỗi
+  [   9s] 8 người dùng đã vào, 60 lần gọi, 0 lỗi
+  [  11s] 10 người dùng đã vào, 76 lần gọi, 0 lỗi
+  [  13s] 12 người dùng đã vào, 94 lần gọi, 0 lỗi
+  [  15s] 14 người dùng đã vào, 121 lần gọi, 0 lỗi
+  [  17s] 16 người dùng đã vào, 151 lần gọi, 0 lỗi
+  [  19s] 18 người dùng đã vào, 183 lần gọi, 0 lỗi
+
+Điểm cuối       Số gọi    Lỗi   p50 ms   p95 ms   p99 ms   Max ms   KB/lần
+activities           8      0      153      272      272      272    243.7
+all-users          181      0       55      184      366      403     29.4
+auth-me            330      0       41      219      328      377      0.1
+login              181      0      148      310      432      444      0.1
+logout             181      0       51      176      320      403      0.0
+quiz-mine          329      0       97      206      318      524      1.7
+quiz-results        31      0      100      308      367      367      4.4
+quiz-submit         60      0       77      213      233      233      0.1
+shared-global      463      0       87      228      333      535    329.7
+user-data          398      0       44      172      301      370      1.5
+user-doc             8      0      107      263      263      263      3.3
+
+Tổng 2170 lần gọi trong 194s = 11.2 yêu cầu/s, 0.85 MB/s tải xuống | lỗi 0 (0.00%) | p95 chung 224 ms
+Theo thời gian (mỗi 19s):  giây | yêu cầu/s | lỗi | p95 ms
+      0s |       9.6 |   0 |    149
+     19s |      10.9 |   0 |    163
+     38s |      13.2 |   0 |    209
+     57s |      12.9 |   0 |    209
+     76s |      10.9 |   0 |    215
+     95s |      12.5 |   0 |    310
+    114s |      13.5 |   0 |    331
+    133s |      10.3 |   0 |    199
+    152s |      11.8 |   0 |    182
+    171s |       8.5 |   0 |    135
+    190s |       0.2 |   0 |     46
+KẾT LUẬN: ĐẠT

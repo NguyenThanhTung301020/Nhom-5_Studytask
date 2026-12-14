@@ -3352,9 +3352,28 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(404, 'not-found', 'Không tìm thấy.')
 
 
+def start_memory_trim(seconds=5):
+    """Định kỳ trả phần bộ nhớ đã giải phóng về hệ điều hành (glibc trên Linux; hệ khác không làm gì).
+    Mỗi lần đọc sharedData/global tạm chiếm vài chục MB; không trả thì RSS đứng ở mức cao (báo cáo 01, mục 8.4j)."""
+    try:
+        import ctypes
+        trim = ctypes.CDLL(None).malloc_trim
+    except (ImportError, OSError, AttributeError, TypeError):
+        return False
+
+    def run():
+        while True:
+            time.sleep(seconds)
+            trim(0)
+
+    threading.Thread(target=run, daemon=True).start()
+    return True
+
+
 def cli(argv):
     if argv[1:2] == ['serve'] or len(argv) == 1:
         db()
+        start_memory_trim()
         srv = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
         print(f'StudyTask API tại 127.0.0.1:{PORT}, dữ liệu: {DATA_DIR}', flush=True)
         srv.serve_forever()

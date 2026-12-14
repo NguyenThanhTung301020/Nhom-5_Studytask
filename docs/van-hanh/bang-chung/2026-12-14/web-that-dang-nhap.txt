@@ -1,0 +1,8 @@
+Chep lai tu anh chup cua so PowerShell cua Truong Thanh Vui, 14/12/2026 (khong phai tep do script ghi; ten dang nhap luoc bo).
+Lenh: python scripts/van-hanh/tai_chi_doc_web.py --dang-nhap
+[03:23:52 UTC] doc-chung-1: 1 luong  | yeu_cau 18  loi 0 yc_giay 0.4 p50 1019 p95 3710 max 3710 MB 67.4
+[03:24:32 UTC] doc-chung-5: 5 luong  | yeu_cau 85  loi 0 yc_giay 2.0 p50 1433 p95 2283 max 3032 MB 318.2
+[03:25:14 UTC] doc-chung-10: 10 luong | yeu_cau 135 loi 0 yc_giay 3.2 p50 2071 p95 3519 max 4040 MB 505.3
+[03:25:57 UTC] doc-chung-20: 20 luong | yeu_cau 137 loi 0 yc_giay 3.2 p50 5281 p95 7049 max 7164 MB 512.8
+DUNG: loi > 5% hoac p95 > 5 giay.
+Da dang xuat.
