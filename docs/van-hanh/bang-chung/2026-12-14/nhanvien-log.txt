@@ -1,0 +1,4 @@
+{"pha": "S1-nhanvien-tuan-tu", "rss_sau_nghi_kb": 166264, "dinh_kb": 558216, "n": 50, "dong_thoi": 1, "kb": 3744, "loi": 0, "p50_ms": 111, "p95_ms": 118}
+{"pha": "S2-nhanvien-x5", "rss_sau_nghi_kb": 197924, "dinh_kb": 558216, "n": 100, "dong_thoi": 5, "kb": 3744, "loi": 0, "p50_ms": 554, "p95_ms": 558}
+{"pha": "S3-nhanvien-x10", "rss_sau_nghi_kb": 250736, "dinh_kb": 558216, "n": 100, "dong_thoi": 10, "kb": 3744, "loi": 0, "p50_ms": 1110, "p95_ms": 1125}
+{"pha": "S4-nhanvien-x10-lap", "rss_sau_nghi_kb": 250740, "dinh_kb": 558216, "n": 100, "dong_thoi": 10, "kb": 3744, "loi": 0, "p50_ms": 1106, "p95_ms": 1116}

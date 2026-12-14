@@ -1,0 +1,38 @@
+Bắt đầu: 50 người dùng ảo, tăng dần trong 20s, chạy tổng 180s, think trung bình 3000 ms → http://127.0.0.1:8788
+  [   2s] 5 người dùng đã vào, 29 lần gọi, 0 lỗi
+  [   4s] 10 người dùng đã vào, 61 lần gọi, 0 lỗi
+  [   6s] 15 người dùng đã vào, 95 lần gọi, 0 lỗi
+  [   8s] 20 người dùng đã vào, 144 lần gọi, 0 lỗi
+  [  10s] 25 người dùng đã vào, 189 lần gọi, 0 lỗi
+  [  12s] 30 người dùng đã vào, 240 lần gọi, 0 lỗi
+  [  14s] 35 người dùng đã vào, 298 lần gọi, 0 lỗi
+  [  16s] 40 người dùng đã vào, 348 lần gọi, 0 lỗi
+  [  18s] 45 người dùng đã vào, 402 lần gọi, 0 lỗi
+
+Điểm cuối       Số gọi    Lỗi   p50 ms   p95 ms   p99 ms   Max ms   KB/lần
+activities          15      0      218      596      596      596    160.2
+all-users          416      0      163      592      760      907     24.2
+auth-me            768      0      153      603      808      990      0.1
+login              416      0      189      611      768      945      0.1
+logout             416      0      112      517      673      804      0.0
+quiz-mine          709      0      183      593      752     1075      1.9
+quiz-results        44      0      204      774      861      861      8.7
+quiz-submit        141      0      193      566      665      687      0.1
+shared-global     1094      0      170      614      778     1033    312.8
+user-data          961      0      140      551      743      964      1.5
+user-doc            15      0      185      622      622      622      1.8
+
+Tổng 4995 lần gọi trong 198s = 25.3 yêu cầu/s, 1.86 MB/s tải xuống | lỗi 0 (0.00%) | p95 chung 584 ms
+Theo thời gian (mỗi 19s):  giây | yêu cầu/s | lỗi | p95 ms
+      0s |      21.8 |   0 |    298
+     19s |      26.2 |   0 |    822
+     38s |      29.1 |   0 |    440
+     57s |      27.3 |   0 |    457
+     76s |      29.2 |   0 |    573
+     95s |      28.1 |   0 |    538
+    114s |      29.1 |   0 |    440
+    133s |      26.3 |   0 |    337
+    152s |      27.4 |   0 |    395
+    171s |      18.1 |   0 |    455
+    190s |       0.4 |   0 |     25
+KẾT LUẬN: ĐẠT

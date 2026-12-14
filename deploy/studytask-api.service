@@ -6,6 +6,12 @@ After=network.target
 User=studytask
 Group=studytask
 Environment=STUDYTASK_DATA=/var/lib/studytask
+# Giữ bộ nhớ thấp: Python cấp phát thẳng qua glibc (PYTHONMALLOC), chỉ một vùng cấp phát cho mọi luồng, và API định kỳ
+# trả phần đã giải phóng (start_memory_trim). Đo và lý do: docs/van-hanh/01-bao-cao-suc-khoe-may-chu.md mục 8.4j.
+Environment=PYTHONMALLOC=malloc
+Environment=MALLOC_ARENA_MAX=1
+Environment=MALLOC_TRIM_THRESHOLD_=131072
+Environment=MALLOC_MMAP_THRESHOLD_=131072
 ExecStart=/usr/bin/python3 /opt/studytask/studytask_api.py serve
 Restart=always
 RestartSec=2

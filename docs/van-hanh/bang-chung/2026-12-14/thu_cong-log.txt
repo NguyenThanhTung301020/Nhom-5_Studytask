@@ -1,0 +1,6 @@
+tai khoan thu: 200 sinh vien, 10 giao vien
+{"cach": "G1-mot-luot", "khoi_dong_kb": 36800, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1161, "sv20_kb": 56916, "nv10_p95": 1186, "nv10_kb": 59564, "loi": 0, "tai50_loi": 0, "tai50_p95": 931, "trong_tai_giua_kb": 81324, "trong_tai_p95_kb": 88912, "tai50_sau_kb": 79376, "dinh_kb": 92372}
+{"cach": "G2-mot-luot-trim", "khoi_dong_kb": 36796, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1167, "sv20_kb": 54856, "nv10_p95": 1193, "nv10_kb": 57800, "loi": 0, "tai50_loi": 0, "tai50_p95": 577, "trong_tai_giua_kb": 75688, "trong_tai_p95_kb": 83408, "tai50_sau_kb": 67412, "dinh_kb": 91292}
+{"cach": "G3-mot-luot-pymalloc-tat", "khoi_dong_kb": 36868, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1862, "sv20_kb": 40448, "nv10_p95": 1429, "nv10_kb": 41500, "loi": 0, "tai50_loi": 0, "tai50_p95": 798, "trong_tai_giua_kb": 77672, "trong_tai_p95_kb": 93392, "tai50_sau_kb": 63824, "dinh_kb": 113208}
+{"cach": "G4-hai-luot-trim", "khoi_dong_kb": 36796, "bam_sv": "1a549109d818", "bam_nv": "58194d785be3", "sv20_p95": 1702, "sv20_kb": 54968, "nv10_p95": 1191, "nv10_kb": 57888, "loi": 0, "tai50_loi": 0, "tai50_p95": 439, "trong_tai_giua_kb": 75520, "trong_tai_p95_kb": 83044, "tai50_sau_kb": 72116, "dinh_kb": 95568}
+XONG
