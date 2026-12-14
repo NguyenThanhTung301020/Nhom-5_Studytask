@@ -75,7 +75,7 @@ Lần đầu trên máy mới cần `npx playwright install chromium`. Báo cáo
 |---|---|
 | Job `e2e` trên GitHub (Ubuntu, Node 24, Python 3.12) | **Đã chạy, xanh** trên [PR135] (kết quả check của GitHub) |
 | Chạy trên trình duyệt khác (Firefox, Safari) | Chưa làm, hiện chỉ Chromium |
-| Job `e2e` trên GitHub với ca 4 (tuần 11) | Chờ CI của PR việc 3 tuần 11 |
+| Job `e2e` trên GitHub với ca 4 (tuần 11) | **Đã chạy, xanh** trên [PR154] (kết quả check của GitHub) |
 
 Minh chứng: [báo cáo Playwright 3 ca đạt (tuần 10)](anh/e2e-playwright/3-ca-dat.png); [báo cáo Playwright 4 ca đạt (tuần 11)](anh/e2e-playwright/4-ca-dat.jpg).
 
