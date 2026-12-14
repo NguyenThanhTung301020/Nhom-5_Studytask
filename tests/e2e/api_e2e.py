@@ -27,11 +27,12 @@ try:
         except OSError: pass
         time.sleep(0.2)
     ad = login('ad01', 'adminpass1')
-    for u, role in (('gv01', 'teacher'), ('sv01', 'student')):
+    # môn 2 + sv02 riêng cho luồng giáo viên (giao bài, nhập điểm), không đụng dữ liệu của các ca sinh viên ở môn 1
+    for u, role, subs in (('gv01', 'teacher', [1, 2]), ('sv01', 'student', [1]), ('sv02', 'student', [2])):
         req('POST', '/api/admin/users', {'username': u, 'password': 'matkhau123',
-            'profile': {'name': u.upper() + ' E2E', 'role': role, 'subjectIds': [1]}}, ad)
+            'profile': {'name': u.upper() + ' E2E', 'role': role, 'subjectIds': subs}}, ad)
     req('PUT', '/api/doc/sharedData/global', {'data': {
-        'subjects': [{'id': 1, 'code': 'E2E01', 'name': 'Toán E2E'}],
+        'subjects': [{'id': 1, 'code': 'E2E01', 'name': 'Toán E2E'}, {'id': 2, 'code': 'E2E02', 'name': 'Lý E2E', 'credits': 3}],
         'homeworks': [{'id': 7, 'subjectId': 1, 'title': 'Bài tập E2E', 'dueDate': '2099-12-31',
                        'allowSubmit': True, 'allowedExts': ['pdf']}]}}, ad)
     gv = login('gv01', 'matkhau123')
