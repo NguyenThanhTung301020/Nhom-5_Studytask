@@ -2,6 +2,7 @@
 import { HW_TYPES } from '../utils/constants.js'
 import { isOverdue } from '../utils/helpers.js'
 import { termChoices, defaultTermSel, currentTerm, termKey, inTerm } from '../utils/scope.js'
+import { loadChart } from '../utils/loadChart.js'
 
 const { useEffect, useMemo, useRef, useState, createElement: h } = window.React
 
@@ -42,6 +43,15 @@ export default function Statistics({ subjects: allSubjects, deadlines: allDeadli
   const hwBarRef     = useRef(null)
   const doughnutInst = useRef(null), barInst     = useRef(null)
   const hwBarInst    = useRef(null)
+  // Chart.js nạp khi mở trang này ([D3] mục 9, việc 4 tuần 11); vẽ biểu đồ khi đã có window.Chart
+  const [chartReady, setChartReady] = useState(() => !!window.Chart)
+  const [chartErr, setChartErr] = useState(false)
+  useEffect(() => {
+    if (chartReady) return undefined
+    let alive = true
+    loadChart().then(() => { if (alive) setChartReady(true) }, () => { if (alive) setChartErr(true) })
+    return () => { alive = false }
+  }, [chartReady])
 
   const total     = deadlines.length
   const completed = deadlines.filter((d) => d.status === 'completed').length
@@ -65,6 +75,7 @@ export default function Statistics({ subjects: allSubjects, deadlines: allDeadli
 
   useEffect(() => {
     [doughnutInst, barInst, hwBarInst].forEach((ref) => { if (ref.current) { ref.current.destroy(); ref.current = null } })
+    if (!chartReady) return undefined
 
     if (doughnutRef.current) {
       doughnutInst.current = new window.Chart(doughnutRef.current, {
@@ -104,7 +115,7 @@ export default function Statistics({ subjects: allSubjects, deadlines: allDeadli
     }
 
     return () => { [doughnutInst, barInst, hwBarInst].forEach((ref) => { if (ref.current) { ref.current.destroy(); ref.current = null } }) }
-  }, [subjects, deadlines, homeworks, dlRows, hwRows, labels, showAll, completed, overdue])
+  }, [chartReady, subjects, deadlines, homeworks, dlRows, hwRows, labels, showAll, completed, overdue])
 
   // Điểm trung bình quiz per subject
   const quizAvgs = subjects.map((s) => {
@@ -118,6 +129,7 @@ export default function Statistics({ subjects: allSubjects, deadlines: allDeadli
   return (
     h('div', { className: 'container-fluid py-4' },
       h('h4', { className: 'fw-bold mb-4' }, h('i', { className: 'bi bi-bar-chart me-2', style: { color: 'var(--primary)' } }), 'Thống kê học tập'),
+      chartErr && h('div', { className: 'alert alert-warning py-2 small', role: 'alert' }, 'Không tải được thư viện biểu đồ. Kiểm tra kết nối mạng rồi tải lại trang.'),
 
       // ── Bộ lọc học kỳ ──
       h('div', { className: 'd-flex flex-wrap align-items-center gap-3 mb-4' },
