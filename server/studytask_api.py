@@ -42,6 +42,7 @@ NOTICE_FILES_MAX = 5                               # số tệp đính kèm tố
 THESIS_EXTS = {'pdf', 'jpg', 'jpeg', 'png'}     # tệp minh chứng khóa luận (biên bản bảo vệ, bản nộp) do Phòng Đào tạo/Admin tải lên
 MAX_THESIS_FILE = 10 * 1024 * 1024
 THESIS_FILES_MAX = 5                               # số tệp minh chứng tối đa mỗi khóa luận
+THESIS_MEMBERS_MAX = 3                     # số sinh viên tối đa của một đề tài
 NOTICE_SCOPES = ('school', 'training', 'finance')  # khớp SCOPES trong utils/notices.js
 UNIT_NAMES = {'training': 'Phòng Đào tạo', 'finance': 'Phòng Tài chính'}
 UNIT_BOXES = ('admin', 'training', 'finance')   # hộp thư dùng chung của đơn vị; hộp thư giáo viên mang uid của chính giáo viên đó
@@ -968,12 +969,32 @@ def _thesis_file_ok(f):
     return bool(m) and db().execute("SELECT 1 FROM submission_files WHERE stored=? AND hw='thesis'", (m.group(1),)).fetchone() is not None
 
 
+def thesis_uids(t):
+    """Tài khoản sinh viên của khóa luận: `studentUid` và mọi thành viên trong `members`."""
+    members = t.get('members')
+    return {t.get('studentUid')} | {m.get('uid') for m in members if isinstance(m, dict)} if isinstance(members, list) else {t.get('studentUid')}
+
+
+def _thesis_members_ok(members, student_uid):
+    """1–3 sinh viên khác nhau, người đầu tiên trùng `studentUid`."""
+    if not (isinstance(members, list) and 0 < len(members) <= THESIS_MEMBERS_MAX):
+        return False
+    if not all(isinstance(m, dict) and set(m) == {'uid', 'studentId', 'name'} and all(isinstance(v, str) and len(v) <= 200 for v in m.values()) for m in members):
+        return False
+    uids = [m['uid'] for m in members]
+    return len(set(uids)) == len(uids) and uids[0] == student_uid and all(role_of({'uid': u}) == 'student' for u in uids)
+
+
 def thesis_ok(old, new):
     """Khóa luận gắn với tài khoản: `studentUid` phải là sinh viên, `advisorUid` phải là giáo viên, tệp minh chứng phải là tệp
     đã tải lên bằng purpose=thesis. Chỉ kiểm tra trường được thay đổi, để khóa luận cũ chưa gắn tài khoản vẫn sửa được."""
     for key, role in (('studentUid', 'student'), ('advisorUid', 'teacher')):
         v = new.get(key)
         if v != old.get(key) and v not in (None, '') and not (isinstance(v, str) and role_of({'uid': v}) == role):
+            return False
+    members = new.get('members')
+    if members is not None and (members != old.get('members') or new.get('studentUid') != old.get('studentUid')):
+        if not _thesis_members_ok(members, new.get('studentUid')):
             return False
     ev = new.get('evidence')
     if ev != old.get('evidence') and ev is not None:
@@ -988,7 +1009,7 @@ def thesis_file_readable(user, role, url):
         return True
     for (data,) in db().execute("SELECT data FROM docs WHERE col='theses'").fetchall():
         t = json.loads(data)
-        if user['uid'] in (t.get('studentUid'), t.get('advisorUid')) and any(
+        if (user['uid'] == t.get('advisorUid') or user['uid'] in thesis_uids(t)) and any(
                 isinstance(f, dict) and f.get('url') == url for f in (t.get('evidence') or [])):
             return True
     return False
