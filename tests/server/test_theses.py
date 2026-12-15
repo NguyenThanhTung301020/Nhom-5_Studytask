@@ -159,12 +159,46 @@ try:
     other = next(c for c in (sv2, sv3) if all(m['uid'] != c.uid for m in mine['members'])) if len(mine['members']) < 3 else None
     check('Thành viên mở được tệp mẫu của nhóm mình', sv1.get_file(mine['evidence'][0]['url']) == 200
           and (other is None or other.get_file(mine['evidence'][0]['url']) == 403))
+    # ── bảng điểm mẫu các kỳ trước cho sinh viên mẫu làm lại ──
+    def shared():
+        row = con.execute("SELECT data FROM docs WHERE col='sharedData' AND id='global'").fetchone()
+        return json.loads(row[0]) if row else {}
+    other_grades = {sv1.uid: {'9001': {'att': 9, 'gk': 8, 'ck': 7}}}
+    base_shared = {'subjects': [{'id': 9000 + i, 'code': f'M{i}', 'name': f'Môn {i}', 'credits': 3, 'khoa': '2022-2026', 'namHoc': '2022-2023',
+                                 'ky': 1, 'trangThai': 'da-ket-thuc'} for i in (1, 2, 3)], 'grades': other_grades}
+    con.execute("INSERT OR REPLACE INTO docs VALUES ('sharedData','global',?)", (json.dumps(base_shared),))
+    con.execute("INSERT OR REPLACE INTO docs VALUES ('gradingPolicies','9001',?)", (json.dumps({'weights': {'cc': 10, 'bt': 0, 'gk': 30, 'ck': 60}}),))
+    con.commit()
+
+    def diem(*args):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'scripts', 'seed_bang_diem_lam_lai.py'), '--data-dir', DATA, *args],
+                           env=ENV, capture_output=True, text=True, encoding='utf-8')
+        return r.returncode, r.stdout + r.stderr
+
+    rc, out = diem('--dry-run')
+    check('Điểm làm lại, xem trước: không ghi gì', rc == 0 and shared() == base_shared and 'nạp điểm cho 4 người' in out, out)
+    rc, out = diem()
+    s = shared()
+    copies = [x for x in s['subjects'] if x.get('khoa') == '2021-2025']
+    samples = [i for i, d in con.execute("SELECT id, data FROM docs WHERE col='user'") if json.loads(d).get('seed') == 'theses-lam-lai']
+    check('Chép 3 học phần, lùi một năm học', rc == 0 and len(copies) == 3 and {x['namHoc'] for x in copies} == {'2021-2022'}, out)
+    check('Mỗi sinh viên mẫu có đủ điểm, người khác giữ nguyên', len(samples) == 4 and all(len(s['grades'][u]) == 3 for u in samples)
+          and s['grades'][sv1.uid] == other_grades[sv1.uid])
+    check('Quy chế điểm được chép theo', con.execute("SELECT COUNT(*) FROM docs WHERE col='gradingPolicies'").fetchone()[0] == 2)
+    rc, out = diem()
+    check('Điểm làm lại, chạy lại không trùng', rc == 0 and shared() == s, out)
+    rc, out = diem('--remove')
+    check('Gỡ điểm mẫu: trả về như cũ', rc == 0 and shared() == base_shared
+          and con.execute("SELECT COUNT(*) FROM docs WHERE col='gradingPolicies'").fetchone()[0] == 1, out)
+    diem()
+
     total = count()
     rc, out = seed('--lam-lai', '4')
     check('Chạy lại không nạp trùng', rc == 0 and count() == total and accounts() == before + 4, out)
     rc, out = seed('--remove')
     left = con.execute("SELECT COUNT(*) FROM submission_files WHERE uid='seed-theses'").fetchone()[0]
     check('Gỡ dữ liệu mẫu: giữ khóa luận người dùng tạo, xóa tài khoản mẫu', rc == 0 and count() == 1 and left == 0 and accounts() == before, out)
+    check('Gỡ tài khoản mẫu thì điểm của họ cũng mất, điểm người khác còn', set(shared()['grades']) == {sv1.uid}, list(shared()['grades']))
     con.close()
 finally:
     srv.terminate(); srv.wait(); LOG.close()

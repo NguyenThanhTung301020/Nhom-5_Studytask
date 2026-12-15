@@ -202,6 +202,10 @@ def remove(api):
     # tài khoản sinh viên mẫu: giữ lại nếu khóa luận do người dùng tạo vẫn đang dẫn tới
     used = {u for _, t in docs_of(api, 'theses') for u in member_uids(t)}
     accounts = [i for i, u in docs_of(api, 'user') if u.get('seed') == ACCOUNT_TAG and i not in used]
+    shared = api.doc_get('sharedData', 'global') or {}      # gỡ cả điểm mẫu của các tài khoản sắp xóa (seed_bang_diem_lam_lai.py)
+    if any(uid in (shared.get('grades') or {}) for uid in accounts):
+        shared['grades'] = {k: v for k, v in shared['grades'].items() if k not in accounts}
+        api.doc_put('sharedData', 'global', shared)
     for uid in accounts:
         for table in ('accounts', 'sessions'):
             con.execute(f'DELETE FROM {table} WHERE uid=?', (uid,))
