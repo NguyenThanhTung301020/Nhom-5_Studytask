@@ -1,5 +1,6 @@
 // pages/Transcript.js – Bảng điểm toàn khóa của sinh viên: mỗi học phần một dòng (học phần | điểm), nhóm theo học kỳ.
-// Mỗi học phần có điểm mở được phần điểm thành phần và tỉ lệ, tính từ cùng dữ liệu với điểm tổng kết.
+// Điểm thành phần và tỉ lệ tính từ cùng dữ liệu với điểm tổng kết: màn hình rộng hiện thành cột ngay trên dòng,
+// màn hình nhỏ (< 992px) bấm "Điểm thành phần" để mở bảng phụ.
 // useTranscript dùng chung cho trang Hồ sơ và Xét tốt nghiệp để số tín chỉ tích lũy, GPA ở mọi nơi trùng nhau.
 import ContactButton from '../components/ContactButton.js'
 import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
@@ -7,6 +8,7 @@ import { listDocuments } from '../utils/store.js'
 import { load } from '../utils/helpers.js'
 import { buildTranscript } from '../utils/transcript.js'
 import { pickProgram } from '../utils/graduationAudit.js'
+import { COMPONENTS, COMPONENT_LABEL } from '../utils/grading.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -50,12 +52,25 @@ function Breakdown({ detail }) {
   if (detail.guided) return h('div', { className: 'small text-muted' }, 'Học phần hướng dẫn: điểm tổng kết là điểm giảng viên hướng dẫn đánh giá, không chia thành phần.')
   const { parts, practice } = detail
   const rows = parts.map(p => h('tr', { key: p.key }, h('td', null, p.label), h('td', { className: 'text-end' }, `${p.weight}%`), h('td', { className: 'text-end fw-semibold' }, part(p.score))))
-  return h('div', { style: { maxWidth: 420 } },
-    h('table', { className: 'table table-sm small mb-1' },
+  return h('div', { style: { maxWidth: 520 } },
+    h('table', { className: 'table table-sm mb-1' },
       h('thead', null, h('tr', null, h('th', null, 'Thành phần'), h('th', { className: 'text-end' }, 'Tỉ lệ'), h('th', { className: 'text-end' }, 'Điểm'))),
       h('tbody', null, rows)),
     practice && h('div', { className: 'small text-muted' },
       `Các thành phần trên là phần lý thuyết (${practice.theoryCredits} TC); điểm thực hành (${practice.practiceCredits} TC): ${part(practice.score)}. Điểm môn tính theo số tín chỉ hai phần.`))
+}
+
+// Màn hình rộng: bốn cột thành phần nằm ngay trên dòng học phần
+const WIDE = 'd-none d-lg-table-cell text-center'
+function partCells(detail) {
+  if (detail?.guided) return h('td', { className: WIDE + ' text-muted', colSpan: COMPONENTS.length }, 'Học phần hướng dẫn: không chia thành phần')
+  return COMPONENTS.map(k => {
+    const p = detail?.parts.find(x => x.key === k)
+    return h('td', { key: k, className: WIDE },
+      p ? [h('div', { key: 's', className: p.score == null ? 'text-muted' : 'fs-5 fw-semibold' }, part(p.score)),
+        h('div', { key: 'w', className: 'small text-muted' }, `${p.weight}%`)]
+        : h('span', { className: 'text-muted' }, '—'))
+  })
 }
 
 function Stat({ icon, color, label, value, note }) {
@@ -83,7 +98,7 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
   const terms = t.terms.slice().reverse()        // học kỳ mới nhất lên đầu
   return h('div', { className: 'container-fluid p-3 p-md-4' },
     h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-card-checklist me-2 text-primary' }), 'Bảng điểm'),
-    h('p', { className: 'text-muted small mb-3' }, 'Điểm tổng kết từng học phần theo học kỳ. Bấm "Điểm thành phần" để xem chuyên cần, bài tập, giữa kỳ, cuối kỳ và tỉ lệ của từng phần.'),
+    h('p', { className: 'text-muted small mb-3' }, 'Điểm thành phần, tỉ lệ và điểm tổng kết từng học phần theo học kỳ.'),
     h('div', { className: 'mb-3' }, h(ContactButton, { role: user.role, to: 'training', label: 'Hỏi Phòng Đào tạo về bảng điểm', text: 'Về bảng điểm của tôi: ' })),
     h('div', { className: 'row g-3 mb-3' },
       h(Stat, { icon: 'award', color: 'success', label: 'Tín chỉ tích lũy', value: t.earnedCredits, note: requiredCredits ? `trên ${requiredCredits} TC của chương trình` : 'học phần đã đạt' }),
@@ -100,29 +115,33 @@ export default function Transcript({ user, profile, subjects = [], mySubjects = 
           h('span', { className: 'fw-bold' }, term.label),
           h('span', { className: 'ms-auto small text-muted' }, `${term.rows.length} học phần · đạt ${term.credits} TC`, term.gpa ? ` · GPA học kỳ ${term.gpa}` : '')),
         shown && h('div', { className: 'table-responsive' },
-          h('table', { className: 'table table-sm align-middle mb-0' },
+          h('table', { className: 'table table-hover align-middle mb-0' },
             h('thead', null, h('tr', null,
               h('th', { className: 'ps-3' }, 'Học phần'),
-              h('th', { className: 'text-end pe-3', style: { width: 150 } }, 'Điểm'))),
+              COMPONENTS.map(k => h('th', { key: k, className: WIDE, style: { width: '12%' } }, COMPONENT_LABEL[k])),
+              h('th', { className: 'text-end pe-3', style: { width: 150 } }, h('span', { className: 'd-lg-none' }, 'Điểm'), h('span', { className: 'd-none d-lg-inline' }, 'Tổng kết')))),
             h('tbody', null, term.rows.map(r => {
               const st = STATUS[r.status]
               const expanded = !!shownParts[r.id]
               const row = h('tr', { key: r.id },
                 h('td', { className: 'ps-3' },
-                  h('div', { className: 'fw-semibold' }, r.name),
+                  h('div', { className: 'fw-semibold fs-6' }, r.name),
                   h('div', { className: 'small text-muted' }, `${r.code} · ${r.credits} TC`),
-                  r.detail && h('button', { type: 'button', className: 'btn btn-link btn-sm p-0 me-3', 'aria-expanded': expanded,
+                  r.detail?.practice && h('div', { className: 'small text-muted d-none d-lg-block' },
+                    `Thực hành (${r.detail.practice.practiceCredits} TC): ${part(r.detail.practice.score)} · các cột bên là phần lý thuyết (${r.detail.practice.theoryCredits} TC)`),
+                  r.detail && h('button', { type: 'button', className: 'btn btn-link btn-sm p-0 me-3 d-lg-none', 'aria-expanded': expanded,
                     onClick: () => setShownParts(o => ({ ...o, [r.id]: !expanded })) },
                     h('i', { className: `bi bi-chevron-${expanded ? 'down' : 'right'} me-1` }), 'Điểm thành phần'),
                   h(ContactButton, { role: user.role, to: 'teacher', subjectId: r.id, label: 'Hỏi giảng viên', className: 'btn btn-link btn-sm p-0',
                     text: `Về điểm môn ${r.name} (${r.code})${r.final != null ? `, điểm tổng kết ${fmt(r.final)}` : ''}: ` })),
+                partCells(r.detail),
                 h('td', { className: 'text-end pe-3' },
                   r.final != null
-                    ? h('div', null, h('span', { className: `fw-bold ${st.cls}` }, fmt(r.final)), h('span', { className: 'badge bg-light text-dark border ms-2' }, r.letter))
+                    ? h('div', null, h('span', { className: `fs-5 fw-bold ${st.cls}` }, fmt(r.final)), h('span', { className: 'badge bg-light text-dark border ms-2' }, r.letter))
                     : h('span', { className: `small ${st.cls}` }, st.text),
                   r.status === 'chua-dat' && h('div', { className: 'small text-danger' }, 'Chưa đạt – cần học lại')))
               return expanded && r.detail
-                ? [row, h('tr', { key: r.id + '-parts' }, h('td', { colSpan: 2, className: 'ps-3 bg-light' }, h(Breakdown, { detail: r.detail })))]
+                ? [row, h('tr', { key: r.id + '-parts', className: 'd-lg-none' }, h('td', { colSpan: 2, className: 'ps-3 bg-light' }, h(Breakdown, { detail: r.detail })))]
                 : row
             })))))
     }))
