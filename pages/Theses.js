@@ -5,6 +5,7 @@
 import { setDocument, listDocuments, deleteDocument, errorText } from '../utils/store.js'
 import { uploadFile } from '../utils/firebase.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
+import { MAX_MEMBERS, thesisMembers, isThesisMember, memberFields } from '../utils/theses.js'
 
 const { useState, useEffect, createElement: h } = window.React
 const EMPTY = { title: '', studentName: '', studentId: '', advisor: '', major: '', year: new Date().getFullYear(), defenseDate: '',
@@ -17,15 +18,25 @@ const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || '')
 
 function ThesisModal({ item, students, teachers, onSave, onClose }) {
   const [f, setF] = useState(item ? { ...EMPTY, ...item, keywords: (item.keywords || []).join(', ') } : EMPTY)
-  const picked = students.find(u => idOf(u) === f.studentUid)
-  const [studentText, setStudentText] = useState(picked ? studentLabel(picked) : item?.studentName ? `${item.studentId || ''} – ${item.studentName}` : '')
+  // Mỗi ô là một sinh viên của đề tài: chữ đang gõ và uid tài khoản đã khớp (rỗng = chưa chọn)
+  const [rows, setRows] = useState(() => {
+    const list = thesisMembers(item || {}).map(m => {
+      const u = students.find(s => idOf(s) === m.uid)
+      return { uid: u ? m.uid : '', text: u ? studentLabel(u) : `${m.studentId || ''} – ${m.name}` }
+    })
+    return list.length ? list : [{ uid: '', text: '' }]
+  })
   const [busy, setBusy] = useState(false)
   const [fileErr, setFileErr] = useState('')
-  const chooseStudent = (text) => {
-    setStudentText(text)
+  const chooseStudent = (i, text) => {
     const u = students.find(s => studentLabel(s) === text)
-    setF(x => u ? { ...x, studentUid: idOf(u), studentName: u.name || '', studentId: u.studentId || '', major: u.major || x.major } : { ...x, studentUid: '' })
+    setRows(list => list.map((r, n) => n === i ? { text, uid: u ? idOf(u) : '' } : r))
+    if (u && i === 0 && u.major) setF(x => ({ ...x, major: u.major }))
   }
+  const members = rows.map(r => students.find(s => idOf(s) === r.uid)).filter(Boolean)
+    .map(u => ({ uid: idOf(u), studentId: u.studentId || '', name: u.name || '' }))
+  const duplicated = new Set(members.map(m => m.uid)).size !== members.length
+  const membersOk = members.length === rows.length && !duplicated
   const chooseAdvisor = (uid) => {
     const u = teachers.find(s => idOf(s) === uid)
     setF(x => ({ ...x, advisorUid: uid, advisor: u ? u.name || '' : x.advisor }))
@@ -46,7 +57,7 @@ function ThesisModal({ item, students, teachers, onSave, onClose }) {
   }
   const urlOk = !f.fileUrl || /^https?:\/\//i.test(f.fileUrl)
   const scoreOk = f.score === '' || (Number(f.score) >= 0 && Number(f.score) <= 10)
-  const valid = f.title.trim() && f.studentUid && f.advisorUid && Number(f.year) > 2000 && urlOk && scoreOk && !busy
+  const valid = f.title.trim() && membersOk && f.advisorUid && Number(f.year) > 2000 && urlOk && scoreOk && !busy
   const inp = (k, label, col = 'col-12 col-md-6', props = {}) => h('div', { className: col },
     h('label', { className: 'form-label small fw-semibold' }, label),
     h('input', { className: 'form-control form-control-sm', value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }), ...props }))
@@ -56,11 +67,15 @@ function ThesisModal({ item, students, teachers, onSave, onClose }) {
         h('div', { className: 'modal-header' }, h('h5', { className: 'modal-title fw-bold' }, item ? 'Sửa khóa luận' : 'Công bố khóa luận'), h('button', { className: 'btn-close', onClick: onClose })),
         h('div', { className: 'modal-body' }, h('div', { className: 'row g-3' },
           inp('title', 'Tên khóa luận *', 'col-12'),
-          h('div', { className: 'col-12 col-md-6' }, h('label', { className: 'form-label small fw-semibold', htmlFor: 'th-sv' }, 'Sinh viên thực hiện *'),
-            h('input', { id: 'th-sv', className: 'form-control form-control-sm', list: 'th-sv-list', value: studentText, autoComplete: 'off',
-              placeholder: 'Gõ MSSV hoặc họ tên rồi chọn', onChange: e => chooseStudent(e.target.value) }),
+          h('div', { className: 'col-12 col-md-6' }, h('label', { className: 'form-label small fw-semibold', htmlFor: 'th-sv' }, `Sinh viên thực hiện * (tối đa ${MAX_MEMBERS})`),
+            rows.map((r, i) => h('div', { key: i, className: 'd-flex gap-1 mb-1' },
+              h('input', { id: i ? `th-sv-${i + 1}` : 'th-sv', className: 'form-control form-control-sm', list: 'th-sv-list', value: r.text, autoComplete: 'off',
+                'aria-label': `Sinh viên ${i + 1}`, placeholder: 'Gõ MSSV hoặc họ tên rồi chọn', onChange: e => chooseStudent(i, e.target.value) }),
+              rows.length > 1 && h('button', { type: 'button', className: 'btn btn-outline-danger btn-sm', 'aria-label': `Bỏ sinh viên ${i + 1}`,
+                onClick: () => setRows(list => list.filter((_, n) => n !== i)) }, h('i', { className: 'bi bi-x-lg' })))),
             h('datalist', { id: 'th-sv-list' }, students.map(u => h('option', { key: idOf(u), value: studentLabel(u) }))),
-            !f.studentUid && h('div', { className: 'form-text text-danger' }, 'Chọn một tài khoản sinh viên trong danh sách.')),
+            rows.length < MAX_MEMBERS && h('button', { type: 'button', className: 'btn btn-link btn-sm p-0', onClick: () => setRows(list => [...list, { uid: '', text: '' }]) }, '+ Thêm sinh viên'),
+            !membersOk && h('div', { className: 'form-text text-danger' }, duplicated ? 'Một sinh viên được chọn hai lần.' : 'Mỗi ô phải chọn một tài khoản sinh viên trong danh sách.')),
           h('div', { className: 'col-12 col-md-6' }, h('label', { className: 'form-label small fw-semibold', htmlFor: 'th-gv' }, 'Giảng viên hướng dẫn *'),
             h('select', { id: 'th-gv', className: 'form-select form-select-sm', value: f.advisorUid, onChange: e => chooseAdvisor(e.target.value) },
               h('option', { value: '' }, item?.advisor && !item.advisorUid ? `— Chọn tài khoản cho: ${item.advisor} —` : '— Chọn giảng viên —'),
@@ -84,7 +99,7 @@ function ThesisModal({ item, students, teachers, onSave, onClose }) {
         h('div', { className: 'modal-footer' },
           h('button', { className: 'btn btn-secondary', onClick: onClose }, 'Hủy'),
           h('button', { className: 'btn btn-primary', disabled: !valid, onClick: () => onSave({
-            ...f, title: f.title.trim(), year: Number(f.year), score: f.score === '' ? null : Number(f.score),
+            ...f, ...memberFields(members), title: f.title.trim(), year: Number(f.year), score: f.score === '' ? null : Number(f.score),
             keywords: f.keywords.split(',').map(s => s.trim()).filter(Boolean) }) }, 'Lưu'))
       )
     )
@@ -122,7 +137,7 @@ export default function Theses({ user, allUsers = [] }) {
   const ql = q.trim().toLowerCase()
   const shown = items
     .filter(t => (!year || String(t.year) === year) && (!major || t.major === major) &&
-      (!ql || [t.title, t.studentName, t.studentId, t.advisor, ...(t.keywords || [])].join(' ').toLowerCase().includes(ql)))
+      (!ql || [t.title, ...thesisMembers(t).flatMap(m => [m.name, m.studentId]), t.advisor, ...(t.keywords || [])].join(' ').toLowerCase().includes(ql)))
     .sort((a, b) => (b.year - a.year) || (b.defenseDate || '').localeCompare(a.defenseDate || ''))
 
   return h('div', { className: 'container-fluid py-4' },
@@ -149,7 +164,7 @@ export default function Theses({ user, allUsers = [] }) {
             h('div', { className: 'card-body d-flex flex-column' },
               h('div', { className: 'd-flex justify-content-between small text-muted mb-1' }, h('span', null, t.major || 'Khóa luận'), h('span', { className: 'badge bg-light text-dark border' }, t.year)),
               h('div', { className: 'fw-bold mb-2 thesis-title' }, t.title),
-              h('div', { className: 'small' }, h('i', { className: 'bi bi-person me-1 text-muted' }), t.studentName, t.studentId && ` (${t.studentId})`),
+              thesisMembers(t).map(m => h('div', { key: m.uid || m.name, className: 'small' }, h('i', { className: 'bi bi-person me-1 text-muted' }), m.name, m.studentId && ` (${m.studentId})`)),
               h('div', { className: 'small' }, h('i', { className: 'bi bi-person-workspace me-1 text-muted' }), 'GVHD: ', t.advisor),
               t.abstract && h('div', { className: 'small text-muted mt-2 thesis-abstract' }, t.abstract),
               h('div', { className: 'mt-auto pt-2 d-flex flex-wrap gap-1' }, (t.keywords || []).slice(0, 4).map(k => h('span', { key: k, className: 'badge bg-primary-subtle text-primary' }, k))))
@@ -161,14 +176,14 @@ export default function Theses({ user, allUsers = [] }) {
           h('div', { className: 'modal-header' }, h('h5', { className: 'modal-title fw-bold' }, view.title), h('button', { className: 'btn-close', onClick: () => setView(null) })),
           h('div', { className: 'modal-body' },
             h('div', { className: 'row g-2 small mb-3' }, [
-              ['Sinh viên', `${view.studentName}${view.studentId ? ' – ' + view.studentId : ''}`], ['GVHD', view.advisor], ['Ngành', view.major],
+              ['Sinh viên', thesisMembers(view).map(m => m.name + (m.studentId ? ' – ' + m.studentId : '')).join('; ')], ['GVHD', view.advisor], ['Ngành', view.major],
               ['Năm', view.year], ['Ngày bảo vệ', view.defenseDate ? view.defenseDate.split('-').reverse().join('/') : ''], ['Hội đồng', view.council],
               ['Điểm', view.score != null ? view.score : ''],
             ].filter(([, v]) => v !== '' && v != null).map(([k, v]) => h('div', { key: k, className: 'col-12 col-md-6' }, h('span', { className: 'text-muted' }, k + ': '), h('strong', null, v)))),
             view.abstract && h('div', null, h('div', { className: 'fw-semibold mb-1' }, 'Tóm tắt'), h('p', { className: 'small', style: { whiteSpace: 'pre-line' } }, view.abstract)),
             (view.evidence || []).length > 0 && h('div', { className: 'mb-3' },
               h('div', { className: 'fw-semibold mb-1' }, 'Tệp minh chứng'),
-              canEdit || [view.studentUid, view.advisorUid].includes(user.uid || user.id)
+              canEdit || view.advisorUid === (user.uid || user.id) || isThesisMember(view, user.uid || user.id)
                 ? view.evidence.map(x => h('a', { key: x.url, className: 'd-block small', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, h('i', { className: 'bi bi-paperclip me-1' }), x.name))
                 : h('div', { className: 'small text-muted' }, `${view.evidence.length} tệp. Chỉ Phòng Đào tạo, sinh viên thực hiện và giảng viên hướng dẫn mở được.`)),
             (view.keywords || []).length > 0 && h('div', { className: 'd-flex flex-wrap gap-1' }, view.keywords.map(k => h('span', { key: k, className: 'badge bg-primary-subtle text-primary' }, k)))),

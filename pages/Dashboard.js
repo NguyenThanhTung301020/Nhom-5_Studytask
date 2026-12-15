@@ -7,6 +7,7 @@ import { isOverdue, getDaysUntil, formatDate, compareTodo } from '../utils/helpe
 import { getDocument, listDocuments, errorText } from '../utils/store.js'
 import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder, formatVND, STATUS_INFO } from '../utils/tuition.js'
 import { todayIso, tkbDay } from '../utils/periods.js'
+import { thesisNames } from '../utils/theses.js'
 import {
   blocksFor, collectionsFor, classesOn, classesAhead, examsAhead, openQuizzes, quizzesToDo, topNews,
   graduationQueue, latestTheses, curriculumGaps, financeOverview, moneyShort,
@@ -271,7 +272,7 @@ export default function Dashboard({ user, subjects, allSubjects, deadlines, home
     withData(['theses'], () => {
       const list = latestTheses(Array.isArray(remote.data.theses) ? remote.data.theses : [], 3)
       return list.length === 0 ? h(Empty, { icon: 'inbox', text: 'Chưa có khóa luận nào được công bố.' })
-        : h('div', { className: 'list-group list-group-flush' }, list.map(t => h(Item, { key: t.id, icon: 'journal-richtext', color: '#6f42c1', title: t.title, sub: [t.studentName, t.year].filter(Boolean).join(' · '), onClick: go('theses') })))
+        : h('div', { className: 'list-group list-group-flush' }, list.map(t => h(Item, { key: t.id, icon: 'journal-richtext', color: '#6f42c1', title: t.title, sub: [thesisNames(t), t.year].filter(Boolean).join(' · '), onClick: go('theses') })))
     }))
 
   B.news = () => h(Panel, { title: 'Tin tức và Thông báo', icon: 'newspaper', color: '#e74a3b', action: 'Xem tin', onAction: go('news') },
