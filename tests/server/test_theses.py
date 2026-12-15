@@ -93,6 +93,17 @@ try:
     check('Đổi sinh viên thực hiện', tr.thesis('t1', {**base, 'studentUid': sv2.uid}) == 200)
     check('Sinh viên cũ không còn mở được tệp', sv1.get_file(f['url']) == 403)
     check('Sinh viên mới mở được tệp', sv2.get_file(f['url']) == 200)
+    # ── một đề tài nhiều sinh viên ──
+    mem = lambda *cs: [{'uid': c.uid, 'studentId': '', 'name': 'SV'} for c in cs]
+    group = {**base, 'studentUid': sv2.uid, 'members': mem(sv2, sv1)}
+    check('Nhóm có giảng viên trong danh sách sinh viên: bị từ chối', tr.thesis('t1', {**group, 'members': mem(sv2, gv2)}) == 403)
+    check('Nhóm trùng một sinh viên hai lần: bị từ chối', tr.thesis('t1', {**group, 'members': mem(sv2, sv2)}) == 403)
+    check('Nhóm quá 3 sinh viên: bị từ chối', tr.thesis('t1', {**group, 'members': mem(sv2, sv1, sv3, sv1)}) == 403)
+    check('Người đầu nhóm khác studentUid: bị từ chối', tr.thesis('t1', {**group, 'members': mem(sv1, sv2)}) == 403)
+    check('Công bố đề tài 2 sinh viên: được', tr.thesis('t1', group) == 200)
+    check('Cả hai thành viên mở được tệp', sv1.get_file(f['url']) == 200 and sv2.get_file(f['url']) == 200)
+    check('Sinh viên ngoài nhóm không mở được', sv3.get_file(f['url']) == 403)
+    check('Bỏ một thành viên thì người đó hết quyền', tr.thesis('t1', {**group, 'members': mem(sv2)}) == 200 and sv1.get_file(f['url']) == 403)
     check('Gỡ khóa luận', tr.req('DELETE', '/api/doc/theses/t1')[0] == 200)
     check('Gỡ rồi thì sinh viên, giảng viên không mở được tệp', sv2.get_file(f['url']) == 403 and gv1.get_file(f['url']) == 403)
 
@@ -109,20 +120,29 @@ try:
         return r.returncode, r.stdout + r.stderr
 
     count = lambda: con.execute("SELECT COUNT(*) FROM docs WHERE col='theses'").fetchone()[0]
-    rc, out = seed('--dry-run')
-    check('Xem trước: không ghi gì', rc == 0 and count() == 1 and '3 khóa luận' in out, out)
-    rc, out = seed()
-    check('Nạp cả khóa đã học xong: 3 khóa luận', rc == 0 and count() == 4, out)
+    rc, out = seed('--dry-run', '--lam-lai', '4')
+    accounts = lambda: con.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
+    before = accounts()
+    check('Xem trước: không ghi gì, báo số sinh viên làm lại', rc == 0 and count() == 1 and accounts() == before and 'cần tạo 4 tài khoản' in out, out)
+    rc, out = seed('--lam-lai', '4')
     rows = [json.loads(r[0]) for r in con.execute("SELECT data FROM docs WHERE col='theses' AND id LIKE 'kl-%'")]
-    mine = next((t for t in rows if t['studentUid'] == sv1.uid), None)
-    check('Mỗi khóa luận gắn sinh viên, giảng viên và có tệp', len(rows) == 3 and all(t['advisorUid'] in (gv1.uid, gv2.uid) and t['evidence'] for t in rows))
-    check('Sinh viên mở được tệp mẫu của mình, không mở được của bạn', mine and sv1.get_file(mine['evidence'][0]['url']) == 200
-          and sv2.get_file(mine['evidence'][0]['url']) == 403)
-    rc, out = seed()
-    check('Chạy lại không nạp trùng', rc == 0 and count() == 4, out)
+    people = [m['uid'] for t in rows for m in t['members']]
+    check('Mỗi đề tài 1–3 sinh viên, mỗi sinh viên đúng một đề tài', rc == 0 and rows and all(1 <= len(t['members']) <= 3 for t in rows)
+          and len(people) == len(set(people)) == 7, out)
+    check('Có đủ sinh viên khóa trước làm lại', accounts() == before + 4
+          and sum(1 for t in rows for m in t['members'] if m['studentId'].startswith('2199')) == 4, out)
+    check('Mỗi khóa luận gắn giảng viên và có tệp', all(t['advisorUid'] in (gv1.uid, gv2.uid) and t['evidence']
+          and t['studentUid'] == t['members'][0]['uid'] for t in rows))
+    mine = next(t for t in rows if any(m['uid'] == sv1.uid for m in t['members']))
+    other = next(c for c in (sv2, sv3) if all(m['uid'] != c.uid for m in mine['members'])) if len(mine['members']) < 3 else None
+    check('Thành viên mở được tệp mẫu của nhóm mình', sv1.get_file(mine['evidence'][0]['url']) == 200
+          and (other is None or other.get_file(mine['evidence'][0]['url']) == 403))
+    total = count()
+    rc, out = seed('--lam-lai', '4')
+    check('Chạy lại không nạp trùng', rc == 0 and count() == total and accounts() == before + 4, out)
     rc, out = seed('--remove')
     left = con.execute("SELECT COUNT(*) FROM submission_files WHERE uid='seed-theses'").fetchone()[0]
-    check('Gỡ dữ liệu mẫu: giữ khóa luận người dùng tạo', rc == 0 and count() == 1 and left == 0, out)
+    check('Gỡ dữ liệu mẫu: giữ khóa luận người dùng tạo, xóa tài khoản mẫu', rc == 0 and count() == 1 and left == 0 and accounts() == before, out)
     con.close()
 finally:
     srv.terminate(); srv.wait(); LOG.close()

@@ -11,6 +11,7 @@ import {
   subjectColumns, countedColumns, evaluateStudentSubject, isGuidedSubject,
 } from '../utils/grading.js'
 import { tuitionSummary, tuitionReminder, tuitionLines } from '../utils/tuition.js'
+import { thesisMembers, thesisNames, isThesisMember, memberFields } from '../utils/theses.js'
 import { buildTranscript, summarize as transcriptSummary } from '../utils/transcript.js'
 import { checkCurriculum, missingCourses, subjectUsage, subjectUsageDetail, addCourseToModule } from '../utils/curriculum.js'
 import { isHttpUrl, csvCell, toCSV } from '../utils/sanitize.js'
@@ -1996,5 +1997,21 @@ describe('Điểm thành phần ở Bảng điểm sinh viên (việc 6 tuần 1
   test('học phần chưa được nhập điểm thì không có phần thành phần', () => {
     const t = buildTranscript({ subjects, enrolledIds: [1] })
     assert.equal(t.rows[0].detail, null)
+  })
+})
+
+describe('khóa luận nhiều sinh viên', () => {
+  const members = [{ uid: 'a', studentId: '2201001', name: 'An' }, { uid: 'b', studentId: '2199001', name: 'Bình' }]
+  test('lưu người đầu nhóm vào các trường cũ, giữ đủ danh sách', () => {
+    const f = memberFields(members)
+    assert.deepEqual([f.studentUid, f.studentName, f.studentId, f.members.length], ['a', 'An', '2201001', 2])
+    assert.equal(thesisNames(f), 'An, Bình')
+    assert.ok(isThesisMember(f, 'b'))
+    assert.ok(!isThesisMember(f, 'c'))
+  })
+  test('khóa luận cũ không có members vẫn đọc được', () => {
+    assert.deepEqual(thesisMembers({ studentName: 'Cũ', studentId: '1' }), [{ uid: '', studentId: '1', name: 'Cũ' }])
+    assert.deepEqual(thesisMembers({}), [])
+    assert.ok(!isThesisMember({ studentName: 'Cũ' }, ''))
   })
 })
