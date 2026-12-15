@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { NAV_ITEMS, NAV_GROUPS } from '../utils/constants.js'
 import { navLabel } from '../utils/roleText.js'
 
-export default function Sidebar({ user, currentPage, onNavigate, open, onClose, badges = {} }) {
+export default function Sidebar({ user, currentPage, onNavigate, open, onClose, badges = {}, hidden = [] }) {
   const role = user.role || 'student'
   // Mặc định mở tất cả nhóm; có thể mở nhiều nhóm cùng lúc
   const [openGroups, setOpenGroups] = useState(() => NAV_GROUPS.map(g => g.id))
@@ -24,7 +24,7 @@ export default function Sidebar({ user, currentPage, onNavigate, open, onClose, 
         {NAV_GROUPS.map(group => {
           const items = group.keys
             .map(k => itemByKey[k])
-            .filter(it => it && it.roles.includes(role))
+            .filter(it => it && it.roles.includes(role) && !hidden.includes(it.key))
           if (items.length === 0) return null
           const isOpen = openGroups.includes(group.id)
 

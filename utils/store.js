@@ -1,6 +1,7 @@
 // utils/store.js – Đọc/ghi document theo collection.
 // Có Firebase → Firestore (phân quyền bằng firestore.rules); chế độ offline/demo → localStorage.
-import { isFirebaseReady, fsGet, fsSet, fsList, fsDelete } from './firebase.js'
+import { isFirebaseReady, fsGet, fsSet, fsList, fsDelete, apiCall } from './firebase.js'
+import { isThesisMember } from './theses.js'
 import { load, save } from './helpers.js'
 
 const key = (col) => `st_db_${col}`
@@ -17,6 +18,12 @@ export async function setDocument(col, id, data, merge = true) {
   const all = local(col)
   all[String(id)] = merge ? { ...(all[String(id)] || {}), ...data } : data
   save(key(col), all)
+}
+
+// Sinh viên có thuộc đề tài khóa luận nào không: quyết định có hiện mục Công bố khóa luận (không tải cả danh sách)
+export async function hasOwnThesis(uid) {
+  if (isFirebaseReady()) return (await apiCall('GET', '/theses/mine')).count > 0
+  return (await listDocuments('theses')).some(t => isThesisMember(t, uid))
 }
 
 export async function listDocuments(col) {

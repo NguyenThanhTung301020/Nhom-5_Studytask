@@ -6,7 +6,7 @@ import { SAMPLE_SUBJECTS, SAMPLE_DEADLINES, SAMPLE_HOMEWORKS, SAMPLE_QUIZZES, SA
 import { load, save, applySettings, getDaysUntil } from './utils/helpers.js'
 import { scopeSubjects, scopeBySubject, scopeByClass, DISPLAY_YEARS_DEFAULT, clampDisplayYears } from './utils/scope.js'
 import { scheduleText } from './utils/roleText.js'
-import { getDocument } from './utils/store.js'
+import { getDocument, hasOwnThesis } from './utils/store.js'
 import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder } from './utils/tuition.js'
 import { initFirebase, isFirebaseReady, onAuth, fbLogout,
          loadSharedData, saveSharedKey,
@@ -617,6 +617,15 @@ function App() {
   }
 
   // ── Hỗ trợ trực tuyến: nhận tin nhắn thời gian thực, đếm chưa đọc, thông báo cho người đang online ──
+  // Mục Công bố khóa luận chỉ hiện với sinh viên có đề tài; vai trò khác không bị ẩn
+  const [thesisOwner, setThesisOwner] = useState('')       // uid sinh viên đã xác nhận có đề tài
+  useEffect(() => {
+    if (user?.role !== 'student') return
+    const uid = user.uid || user.id
+    hasOwnThesis(uid).then(yes => setThesisOwner(yes ? uid : '')).catch(() => {})
+  }, [user?.uid, user?.id, user?.role])
+  const hiddenPages = user?.role === 'student' && thesisOwner !== (user.uid || user.id) ? ['theses'] : []
+
   const [chatUnread, setChatUnread] = useState(0)
   const [chatToasts, setChatToasts] = useState([])
   const pageRef = useRef(page)
@@ -717,7 +726,7 @@ function App() {
   return h(window.React.Fragment, null,
     h(Navbar, { user, profile, currentPage: page, onNavigate: navigate, onLogout: handleLogout, onOpenSettings: () => setShowSettings(true), onToggleSidebar: () => setSidebarOpen(v => !v), notifications, unreadNotif, onOpenNotifications: markNotifSeen }),
     h('div', { className: 'app-layout' },
-      h(Sidebar, { user, currentPage: page, onNavigate: navigate, open: sidebarOpen, onClose: () => setSidebarOpen(false), badges: { contact: chatUnread } }),
+      h(Sidebar, { user, currentPage: page, onNavigate: navigate, open: sidebarOpen, onClose: () => setSidebarOpen(false), badges: { contact: chatUnread }, hidden: hiddenPages }),
       h('main', { className: 'app-main' },
         user.role !== 'student' && USER_LIST_PAGES.includes(page) && (page !== 'dashboard' || ['finance', 'admin'].includes(user.role)) && (usersStatus === 'loading' || usersStatus === 'error') &&
           h('div', { className: `alert alert-${usersStatus === 'error' ? 'danger' : 'info'} small d-flex align-items-center gap-2 mx-3 mt-3 mb-0`, role: 'status' },
@@ -726,7 +735,7 @@ function App() {
               : h(window.React.Fragment, null, h('i', { className: 'bi bi-exclamation-triangle-fill' }),
                   h('span', { className: 'flex-grow-1' }, 'Chưa tải được danh sách tài khoản nên số liệu trên trang có thể thiếu.'),
                   h('button', { className: 'btn btn-sm btn-outline-danger', onClick: () => userList.current.load() }, 'Tải lại'))),
-        page === 'dashboard'  && h(Dashboard,  { user, subjects: mySubjects, allSubjects: subjects, deadlines: myDeadlines, homeworks: myHomeworks, schedule: mySchedule, exams: myExams, quizzes: myQuizzes, submissions, news, allUsers, chatUnread, onNavigate: navigate }),
+        page === 'dashboard'  && h(Dashboard,  { user, subjects: mySubjects, allSubjects: subjects, deadlines: myDeadlines, homeworks: myHomeworks, schedule: mySchedule, exams: myExams, quizzes: myQuizzes, submissions, news, allUsers, chatUnread, onNavigate: navigate, hidden: hiddenPages }),
         page === 'subjects'   && h(Subjects,   { subjects: mySubjects, setSubjects, deadlines: myDeadlines, homeworks: myHomeworks, setHomeworks, materials: myMaterials, setMaterials, role: user.role, subjectTeacherMap, user, quizzes: myQuizzes, submissions, setSubmissions, exams: myExams, onNavigate: navigate, onActivity: trackActivity, onSubmitHomework: handleHomeworkSubmit, onUndoHomework: handleHomeworkUndo, usageData: { schedule, exams, deadlines, homeworks, materials, quizzes, users: allUsers }, displayYears }),
         page === 'deadlines'  && h(Deadlines,  { subjects: mySubjects, deadlines: myDeadlines, setDeadlines, filterPreset: dlFilter, role: user.role, displayYears }),
         page === 'statistics' && h(Statistics, { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks }),
@@ -743,7 +752,7 @@ function App() {
         page === 'grading'    && h(GradingPolicy, { user, subjects: mySubjects, quizzes: myQuizzes, homeworks }),
         page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
         page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects, onNavigate: navigate }),
-        page === 'theses'     && h(Theses, { user, allUsers }),
+        page === 'theses'     && !hiddenPages.includes('theses') && h(Theses, { user, allUsers }),
         page === 'transcript' && user.role === 'student' && h(Transcript, { user, profile, subjects, mySubjects }),
         page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
         page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),
