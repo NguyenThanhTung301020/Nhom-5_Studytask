@@ -11,7 +11,7 @@ import {
   subjectColumns, countedColumns, evaluateStudentSubject, isGuidedSubject,
 } from '../utils/grading.js'
 import { tuitionSummary, tuitionReminder, tuitionLines } from '../utils/tuition.js'
-import { thesisMembers, thesisNames, isThesisMember, memberFields } from '../utils/theses.js'
+import { thesisMembers, thesisNames, isThesisMember, memberFields, isThesisCompleted } from '../utils/theses.js'
 import { buildTranscript, summarize as transcriptSummary } from '../utils/transcript.js'
 import { checkCurriculum, missingCourses, subjectUsage, subjectUsageDetail, addCourseToModule } from '../utils/curriculum.js'
 import { isHttpUrl, csvCell, toCSV } from '../utils/sanitize.js'
@@ -2013,5 +2013,17 @@ describe('khóa luận nhiều sinh viên', () => {
     assert.deepEqual(thesisMembers({ studentName: 'Cũ', studentId: '1' }), [{ uid: '', studentId: '1', name: 'Cũ' }])
     assert.deepEqual(thesisMembers({}), [])
     assert.ok(!isThesisMember({ studentName: 'Cũ' }, ''))
+  })
+})
+
+describe('khóa luận đã hoàn thành', () => {
+  test('theo ngày bảo vệ, không có ngày thì theo năm đã qua', () => {
+    const today = '2026-12-15'
+    assert.ok(isThesisCompleted({ defenseDate: '2026-06-10', year: 2026 }, today))
+    assert.ok(isThesisCompleted({ defenseDate: today }, today))
+    assert.ok(!isThesisCompleted({ defenseDate: '2027-01-05', year: 2026 }, today))
+    assert.ok(isThesisCompleted({ year: 2025 }, today))
+    assert.ok(!isThesisCompleted({ year: 2026 }, today))
+    assert.ok(!isThesisCompleted({}, today))
   })
 })

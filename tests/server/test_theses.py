@@ -107,6 +107,28 @@ try:
     check('Gỡ khóa luận', tr.req('DELETE', '/api/doc/theses/t1')[0] == 200)
     check('Gỡ rồi thì sinh viên, giảng viên không mở được tệp', sv2.get_file(f['url']) == 403 and gv1.get_file(f['url']) == 403)
 
+    # ── tham khảo trong thư viện và ẩn với sinh viên không liên quan ──
+    mine_count = lambda c: json.loads(c.req('GET', '/api/theses/mine')[1])['count']
+    listed = lambda c: {d['id']: d for d in json.loads(c.req('GET', '/api/doc/theses')[1])['docs']}
+    st, f2 = tr.upload('b.pdf')
+    done = {**base, 'title': 'Đã xong', 'studentUid': sv2.uid, 'members': mem(sv2), 'studentId': '2201002', 'score': 8.5,
+            'council': 'HĐ 1', 'evidence': [f2], 'defenseDate': '2020-06-01'}
+    check('Công bố đề tài đã bảo vệ và đề tài đang làm', tr.thesis('xong', done) == 200
+          and tr.thesis('dang', {**done, 'title': 'Đang làm', 'defenseDate': '2099-06-01', 'year': 2099}) == 200)
+    check('Đếm đề tài của mình', (mine_count(sv2), mine_count(sv3)) == (2, 0))
+    check('Chưa đăng nhập không đếm được', C().req('GET', '/api/theses/mine')[0] == 401)
+    other = listed(sv3)
+    check('Sinh viên không liên quan thấy đề tài đã xong, không thấy đề tài đang làm', 'xong' in other and 'dang' not in other)
+    check('Bản tham khảo không có MSSV, uid, điểm, hội đồng, tệp minh chứng',
+          not {'studentUid', 'studentId', 'advisorUid', 'score', 'council', 'evidence'} & set(other['xong'])
+          and other['xong']['members'] == [{'uid': '', 'studentId': '', 'name': 'SV'}], other['xong'])
+    check('Mở thẳng đề tài đang làm của người khác: bị từ chối', sv3.req('GET', '/api/doc/theses/dang')[0] == 403)
+    check('Mở thẳng đề tài đã xong: chỉ bản tham khảo', 'evidence' not in json.loads(sv3.req('GET', '/api/doc/theses/xong')[1])['data'])
+    own = listed(sv2)
+    check('Thành viên thấy đầy đủ đề tài của mình', own['xong']['evidence'] and own['dang']['score'] == 8.5)
+    check('Phòng Đào tạo, giảng viên vẫn thấy đầy đủ', 'evidence' in listed(tr)['dang'] and 'evidence' in listed(gv2)['xong'])
+    check('Dọn hai đề tài thử', tr.req('DELETE', '/api/doc/theses/xong')[0] == 200 and tr.req('DELETE', '/api/doc/theses/dang')[0] == 200)
+
     # ── bộ nạp khóa luận mẫu ──
     con = sqlite3.connect(os.path.join(DATA, 'studytask.db'))
     for i, c in enumerate((sv1, sv2, sv3), 1):

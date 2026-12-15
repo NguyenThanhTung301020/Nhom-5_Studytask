@@ -74,7 +74,7 @@ function useRemote(role, uid) {
 }
 
 export default function Dashboard({ user, subjects, allSubjects, deadlines, homeworks, schedule = [], exams = [], quizzes = [], submissions = [],
-  news = [], allUsers = [], chatUnread = 0, onNavigate }) {
+  news = [], allUsers = [], chatUnread = 0, onNavigate, hidden = [] }) {
   const role = user?.role || 'student'
   const uid = user?.uid || user?.id
   const today = todayIso()
@@ -291,7 +291,7 @@ export default function Dashboard({ user, subjects, allSubjects, deadlines, home
     admin:    [['admin', 'gear-wide-connected', 'Quản trị'], ['reports', 'clipboard-data', 'Quản lý lớp'], ['curriculum', 'diagram-3', 'Chương trình ĐT'], ['tuition', 'cash-coin', 'Học phí'], ['statistics', 'bar-chart', 'Thống kê'], ['forms', 'file-earmark-ruled', 'Biểu mẫu'], ['contact', 'envelope', 'Liên hệ']],   // Admin không còn trang Hồ sơ SV-GV
   }
   B.shortcuts = () => h(Panel, { col: 'col-12', title: 'Lối tắt', icon: 'grid-3x3-gap-fill' },
-    h('div', { className: 'd-flex flex-wrap gap-2 p-3 pt-0' }, (SHORTCUTS[role] || []).map(([pg, ic, label]) =>
+    h('div', { className: 'd-flex flex-wrap gap-2 p-3 pt-0' }, (SHORTCUTS[role] || []).filter(([pg]) => !hidden.includes(pg)).map(([pg, ic, label]) =>
       h('button', { key: pg, className: 'btn btn-sm btn-outline-secondary', onClick: go(pg) },
         h('i', { className: `bi bi-${ic} me-1` }), label, pg === 'contact' && chatUnread > 0 && h('span', { className: 'badge bg-danger ms-1' }, chatUnread)))))
 

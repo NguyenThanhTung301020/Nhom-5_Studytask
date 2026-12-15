@@ -1003,6 +1003,32 @@ def thesis_ok(old, new):
     return True
 
 
+def thesis_completed(t):
+    """Đã bảo vệ: ngày bảo vệ không sau hôm nay; không ghi ngày thì tính theo năm đã qua."""
+    day = t.get('defenseDate')
+    if day:
+        return str(day) <= time.strftime('%Y-%m-%d')
+    year = t.get('year')
+    return isinstance(year, int) and 0 < year < int(time.strftime('%Y'))
+
+
+THESIS_PUBLIC_KEYS = ('title', 'advisor', 'major', 'year', 'defenseDate', 'abstract', 'keywords', 'fileUrl', 'seed')
+
+
+def thesis_view(user, role, t):
+    """Sinh viên chỉ thấy đầy đủ khóa luận của mình; khóa luận đã hoàn thành của người khác chỉ có phần dùng để tham khảo
+    (không MSSV, uid, điểm, hội đồng, tệp minh chứng); đề tài đang làm của người khác thì không thấy. Vai trò khác giữ nguyên."""
+    if role != 'student' or user['uid'] in thesis_uids(t):
+        return t
+    if not thesis_completed(t):
+        return None
+    members = t.get('members') if isinstance(t.get('members'), list) else [{'name': t.get('studentName', '')}]
+    out = {k: t[k] for k in THESIS_PUBLIC_KEYS if k in t}
+    out['members'] = [{'uid': '', 'studentId': '', 'name': m.get('name', '')} for m in members if isinstance(m, dict)]
+    out['studentName'] = out['members'][0]['name'] if out['members'] else ''
+    return out
+
+
 def thesis_file_readable(user, role, url):
     """Tệp minh chứng: Phòng Đào tạo, Admin, và đúng sinh viên / giáo viên hướng dẫn của khóa luận đang dẫn tới tệp đó."""
     if role in ('admin', 'training'):
@@ -2943,6 +2969,10 @@ class Handler(BaseHTTPRequestHandler):
                             d = project_shared(u, d)
                         elif col == 'activities':
                             d = project_activities(u, id_, d)
+                        elif col == 'theses':
+                            d = thesis_view(u, role_of(u), d)
+                            if d is None:
+                                continue
                         out.append({'id': id_, **d})
                 return self.send(200, {'docs': out})
             id_ = p[2]
@@ -2955,6 +2985,10 @@ class Handler(BaseHTTPRequestHandler):
                     data = project_shared(u, old)
                 elif col == 'activities':
                     data = project_activities(u, id_, old)
+                elif col == 'theses' and old is not None:
+                    data = thesis_view(u, role_of(u), old)
+                    if data is None:
+                        raise ApiError(403, 'permission-denied', 'Bạn không có quyền thực hiện thao tác này.')
                 return self.send(200, {'exists': old is not None, 'data': data})
             quiz_ops = []
             if len(p) == 3 and method == 'PUT':
@@ -3338,6 +3372,12 @@ class Handler(BaseHTTPRequestHandler):
                 raise
             remove_submission_files(gone)
             return self.send(200, {'ok': True, 'removed': len(gone)})
+
+        # ── sinh viên có thuộc đề tài nào không (để hiện mục Công bố khóa luận) ──
+        if p == ['theses', 'mine'] and method == 'GET':
+            uid = self.need_user()['uid']
+            rows = db().execute("SELECT data FROM docs WHERE col='theses'").fetchall()
+            return self.send(200, {'count': sum(uid in thesis_uids(json.loads(d)) for (d,) in rows)})
 
         # ── tệp minh chứng khóa luận (nginx chuyển /uploads/theses/* về đây) ──
         if len(p) == 3 and p[:2] == ['files', 'theses'] and method == 'GET':

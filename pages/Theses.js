@@ -119,8 +119,9 @@ export default function Theses({ user, allUsers = [] }) {
   const [confirm, setConfirm] = useState(null)
   const [msg, setMsg]       = useState(null)
 
-  const load = async () => { try { setItems(await listDocuments('theses')) } catch (e) { setMsg(errorText(e)); setItems([]) } }
-  useEffect(() => { load() }, [])
+  const mine = user.role === 'student'                  // sinh viên: chỉ đề tài của mình; khóa luận đã xong xem ở Thư viện
+  const load = async () => { try { const all = await listDocuments('theses'); setItems(mine ? all.filter(t => isThesisMember(t, user.uid || user.id)) : all) } catch (e) { setMsg(errorText(e)); setItems([]) } }
+  useEffect(() => { load() }, [])     // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async (data) => {
     const { id, ...rest } = data
@@ -144,7 +145,7 @@ export default function Theses({ user, allUsers = [] }) {
     h('div', { className: 'd-flex flex-wrap justify-content-between align-items-center gap-2 mb-3' },
       h('div', null,
         h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-journal-richtext me-2', style: { color: '#6f42c1' } }), 'Công bố khóa luận tốt nghiệp'),
-        h('small', { className: 'text-muted' }, `${items.length} khóa luận đã công bố`)),
+        h('small', { className: 'text-muted' }, mine ? 'Đề tài của bạn. Khóa luận đã hoàn thành của người khác xem ở Thư viện.' : `${items.length} khóa luận đã công bố`)),
       canEdit && h('button', { className: 'btn btn-primary btn-sm', onClick: () => setModal({ item: null }) }, h('i', { className: 'bi bi-plus-lg me-1' }), 'Công bố khóa luận')),
     msg && h('div', { className: 'alert alert-danger small py-2' }, msg),
 
