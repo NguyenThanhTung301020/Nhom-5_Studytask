@@ -37,5 +37,5 @@ test('giáo viên giao bài tập, nhập điểm; sinh viên xem được đi�
   await dangNhap(sv, 'sv02', 'matkhau123')
   await sv.getByRole('button', { name: /Bảng điểm$/ }).first().click()
   await expect(sv.getByText('Lý E2E', { exact: true })).toBeVisible()
-  await expect(sv.getByText(/^8[,.]0$/)).toBeVisible()                        // điểm tổng kết 8,0 (mọi cột đều 8)
+  await expect(sv.getByRole('row', { name: /Lý E2E/ }).getByRole('cell').last()).toContainText(/8[,.]0/)   // ô Tổng kết 8,0 (các cột thành phần cũng là 8,0)
 })
