@@ -1467,7 +1467,7 @@ test('moneyShort: số tiền gọn cho ô hẹp', () => {
 // ═════════ Việc ngoài kế hoạch tuần 9: nhập điểm cả lớp, đối chiếu xét tốt nghiệp, lọc trang quản trị ═════════
 import { gridColumns, parseCell, parsePaste, pastePlan, nextCell } from '../utils/gradeGrid.js'
 import { finalScoreFromGrades, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, HISTORY_MAX } from '../utils/graduationAudit.js'
-import { matchesText, filterUsers, usersToCSV, filterSubjects, subjectsToCSV, isExpiredUser } from '../utils/adminFilter.js'
+import { matchesText, filterUsers, usersToCSV, filterSubjects, subjectsToCSV, isExpiredUser, classOptions, sortByStudentId, NO_CLASS } from '../utils/adminFilter.js'
 
 describe('bảng nhập điểm cả lớp (gradeGrid)', () => {
   const eff = (am, extra = {}) => ({ weights: { cc: 10, bt: 20, gk: 0, ck: 70 }, attendance: am, ...extra })
@@ -1607,6 +1607,21 @@ describe('tìm kiếm, lọc và xuất CSV trang quản trị (adminFilter)', (
     assert.deepEqual(filterUsers(users, { status: 'active' }, '2026-12-02').map(u => u.uid), ['a', 'c', 'd'])
     assert.deepEqual(filterUsers(users, { status: 'unassigned' }).map(u => u.uid), ['b', 'c', 'd'])
     assert.deepEqual(filterUsers(users, { role: 'student', q: 'tran' }), [])
+  })
+  test('lọc theo lớp: danh sách lớp, đúng lớp, chưa có lớp, sắp theo MSSV, CSV có cột lớp', () => {
+    const sv = [
+      { uid: 'x', username: 'sv2', name: 'B', role: 'student', className: 'CNTT22-10', studentId: '2206010', cohort: '2022-2026' },
+      { uid: 'y', username: 'sv1', name: 'A', role: 'student', className: 'CNTT22-02', studentId: '2206002' },
+      { uid: 'z', username: 'sv3', name: 'C', role: 'student', classId: 'cntt22-10', studentId: '2206001' },
+      { uid: 'w', username: 'gv1', name: 'D', role: 'teacher' },
+    ]
+    assert.deepEqual(classOptions(sv), [['CNTT22-02', 1], ['CNTT22-10', 2]])
+    assert.deepEqual(filterUsers(sv, { cls: 'CNTT22-10' }).map(u => u.uid), ['x', 'z'])
+    assert.deepEqual(filterUsers(sv, { cls: NO_CLASS }).map(u => u.uid), ['w'])
+    assert.deepEqual(sortByStudentId(filterUsers(sv, { cls: 'CNTT22-10' })).map(u => u.uid), ['z', 'x'])
+    const lines = usersToCSV(filterUsers(sv, { cls: 'CNTT22-02' }), [], '2026-12-02').split('\r\n')
+    assert.match(lines[0], /"MSSV","Lớp","Khóa"/)
+    assert.match(lines[1], /"2206002","CNTT22-02"/)
   })
   test('isExpiredUser', () => { assert.equal(isExpiredUser({ expiresAt: '2020-01-01' }, '2026-01-01'), true); assert.equal(isExpiredUser({}, '2026-01-01'), false) })
   test('CSV người dùng đã lọc: tiêu đề, học phần, không có mật khẩu, chống công thức', () => {

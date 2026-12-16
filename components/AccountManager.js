@@ -4,7 +4,7 @@ import UserAvatar from './UserAvatar.js'
 import { isFirebaseReady, getAllUsers, fetchStudentContacts, createAccountSecondary,
          adminUpdateUser, adminGetProfile, adminSetProfile, deleteUserData, sendResetEmail, adminSetPassword } from '../utils/firebase.js'
 import ConfirmModal from './ConfirmModal.jsx'
-import { filterUsers, usersToCSV, ROLE_FILTERS, STATUS_FILTERS, downloadText } from '../utils/adminFilter.js'
+import { filterUsers, usersToCSV, ROLE_FILTERS, STATUS_FILTERS, downloadText, classOptions, classOf, sortByStudentId, NO_CLASS } from '../utils/adminFilter.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -194,7 +194,8 @@ export default function AccountManager({ subjects = [] }) {
   const [q,        setQ]        = useState('')
   const [roleF,    setRoleF]    = useState('all')
   const [statusF,  setStatusF]  = useState('all')
-  const [limit,    setLimit]    = useState(50)
+  const [classF,   setClassF]   = useState('all')  // 'all' | NO_CLASS | tên lớp
+  const [limit,   setLimit]    = useState(50)
   const [contacts, setContacts] = useState({})     // MSSV, khoa, ngành, email, SĐT của sinh viên (như trang Hồ sơ sinh viên)
   const [openUid,  setOpenUid]  = useState(null)   // hàng đang mở rộng: xem chi tiết ngay tại chỗ
   const fb = isFirebaseReady()
@@ -216,10 +217,15 @@ export default function AccountManager({ subjects = [] }) {
 
   const expiredUsers = users.filter(isExpired)
   const rich = useMemo(() => users.map(u => { const c = contacts[u.uid] || {}; return { ...u, email: u.email || c.email, phone: c.phone || u.phone, studentId: c.studentId, faculty: c.faculty, major: c.major } }), [users, contacts])
-  const shown = filterUsers(rich, { q, role: roleF, status: statusF })
+  const classes = useMemo(() => classOptions(users), [users])
+  const noClassCount = useMemo(() => users.filter(u => !classOf(u)).length, [users])
+  const filtered = filterUsers(rich, { q, role: roleF, status: statusF, cls: classF })
+  // Lọc một lớp cụ thể: sắp theo MSSV để danh sách xuất ra giống danh sách lớp
+  const shown = classF !== 'all' && classF !== NO_CLASS ? sortByStudentId(filtered) : filtered
   const subName = (id) => (subjects.find(x => x.id === id) || {}).name
-  const exportShown = () => downloadText(`tai-khoan-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects))
-  const resetFilters = () => { setQ(''); setRoleF('all'); setStatusF('all'); setLimit(50) }
+  const fileTag = classF === 'all' ? '' : '-' + (classF === NO_CLASS ? 'chua-co-lop' : classF.replace(/[^\w.-]+/g, '_'))
+  const exportShown = () => downloadText(`tai-khoan${fileTag}-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects))
+  const resetFilters = () => { setQ(''); setRoleF('all'); setStatusF('all'); setClassF('all'); setLimit(50) }
 
   const handleSave = async (form) => {
     setSaving(true)
@@ -317,7 +323,12 @@ export default function AccountManager({ subjects = [] }) {
         ROLE_FILTERS.map(([k, l]) => h('option', { key: k, value: k }, l))),
       h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, 'aria-label': 'Lọc trạng thái', value: statusF, onChange: e => { setStatusF(e.target.value); setLimit(50) } },
         STATUS_FILTERS.map(([k, l]) => h('option', { key: k, value: k }, l))),
-      (q || roleF !== 'all' || statusF !== 'all') && h('button', { className: 'btn btn-sm btn-link', onClick: resetFilters }, 'Xóa lọc'),
+      h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: 220 }, 'aria-label': 'Lọc theo lớp', title: 'Lọc theo lớp để xuất danh sách lớp',
+        value: classF, onChange: e => { setClassF(e.target.value); setLimit(50) } },
+        h('option', { value: 'all' }, 'Mọi lớp'),
+        classes.map(([c, n]) => h('option', { key: c, value: c }, `Lớp ${c} (${n})`)),
+        noClassCount > 0 && h('option', { value: NO_CLASS }, `Chưa có lớp (${noClassCount})`)),
+      (q || roleF !== 'all' || statusF !== 'all' || classF !== 'all') &&h('button', { className: 'btn btn-sm btn-link', onClick: resetFilters }, 'Xóa lọc'),
       h('span', { className: 'small text-muted ms-auto' }, `${shown.length.toLocaleString('vi-VN')}/${users.length.toLocaleString('vi-VN')} tài khoản`),
       h('button', { className: 'btn btn-sm btn-outline-success', disabled: !shown.length, onClick: exportShown },
         h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV (đã lọc)')
