@@ -1,5 +1,6 @@
 // components/Navbar.js – Top bar (điều hướng chính nằm ở Sidebar dọc)
 import { ROLES, QUOTES } from '../utils/constants.js'
+import { openContact } from './ContactButton.js'
 
 const { useState, useEffect, useRef, createElement: h } = window.React
 
@@ -83,11 +84,13 @@ export default function Navbar({ user, profile, currentPage, onNavigate, onLogou
                     h('i', { className: 'bi bi-check2-circle d-block fs-3 mb-2 text-success opacity-50' }), 'Không có thông báo mới')
                 : h('div', { className: 'notif-list' },
                     notifications.map(n =>
-                      h('button', { key: n.id, className: 'notif-item', onClick: () => { setNotifOpen(false); onNavigate(n.page) } },
+                      h('button', { key: n.id, className: 'notif-item', onClick: () => { setNotifOpen(false); if (n.intent) openContact(n.intent); else onNavigate(n.page) } },
                         h('span', { className: 'notif-icon', style: { backgroundColor: n.color + '22', color: n.color } }, h('i', { className: `bi bi-${n.icon}` })),
                         h('span', { className: 'flex-grow-1 min-w-0 text-start' },
-                          h('span', { className: 'd-block fw-semibold small text-truncate' }, n.title),
-                          h('span', { className: 'd-block text-muted', style: { fontSize: '0.76rem' } }, n.desc)
+                          h('span', { className: 'd-flex align-items-baseline gap-2' },
+                            h('span', { className: 'fw-semibold small text-truncate flex-grow-1 min-w-0' }, n.title),
+                            n.time && h('span', { className: 'text-muted flex-shrink-0', style: { fontSize: '0.7rem' } }, n.time)),
+                          h('span', { className: 'd-block text-muted notif-desc', style: { fontSize: '0.76rem' } }, n.desc)
                         )
                       )
                     )

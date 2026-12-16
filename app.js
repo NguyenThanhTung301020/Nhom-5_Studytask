@@ -22,7 +22,9 @@ import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
 import Login          from './components/Login.js'
 import Navbar         from './components/Navbar.js'
 import ChatNotifier   from './components/ChatNotifier.jsx'
-import { startRealtime, stopRealtime, subscribe as subscribeChat, chatStatus, desktopNotify, beep } from './utils/chat.js'
+import { startRealtime, stopRealtime, subscribe as subscribeChat, chatStatus, chatBoxes, chatThreads, desktopNotify, beep } from './utils/chat.js'
+import { chatNotifications, mergeNotifications, countUnread, markSeen, tabTitle } from './utils/notifications.js'
+import { ownBox } from './utils/contact.js'
 import { dueReminders, reminderMessage, pruneSent, showSystemNotification, CHECK_EVERY_MS } from './utils/pwa.js'
 import Sidebar        from './components/Sidebar.jsx'
 import SettingsDrawer from './components/SettingsDrawer.js'
@@ -381,12 +383,12 @@ function App() {
     return list.sort((a, b) => a.sort - b.sort)
   }, [user, myDeadlines, myExams, mySubjects, subjects, tuitionInfo, gradApp])
 
-  const unreadNotif = notifications.filter(n => !notifSeen.includes(n.id)).length
+  // Tin nhắn (Liên hệ) chưa đọc cũng là thông báo trong chuông: cùng một danh sách cho số đếm, tiêu đề tab và dòng trong chuông
+  const [chatList, setChatList] = useState({ boxes: [], threads: [], total: 0 })
+  const bellList = useMemo(() => mergeNotifications(notifications, chatNotifications(chatList)), [notifications, chatList])
+  const unreadNotif = countUnread(bellList, notifSeen)
   const markNotifSeen = useCallback(() => {
-    setNotifSeen(prev => {
-      const ids = Array.from(new Set([...prev.filter(id => notifications.some(n => n.id === id)), ...notifications.map(n => n.id)]))
-      save('st_notif_seen', ids); return ids
-    })
+    setNotifSeen(prev => { const ids = markSeen(prev, notifications); save('st_notif_seen', ids); return ids })
   }, [notifications])
 
   // Map: subjectId → [{ uid, name }] – giáo viên được phân công dạy môn đó
@@ -632,7 +634,12 @@ function App() {
   useEffect(() => { pageRef.current = page }, [page])
   useEffect(() => {
     if (!user?.uid || !isFirebaseReady()) return
-    const refresh = () => chatStatus().then(r => setChatUnread(r.unread)).catch(() => {})
+    const own = ownBox({ uid: user.uid, role: user.role })
+    const refresh = () => Promise.all([
+      chatStatus(),
+      user.role === 'admin' ? { boxes: [] } : chatBoxes().catch(() => ({ boxes: [] })),
+      own ? chatThreads().catch(() => ({ threads: [] })) : { threads: [] },
+    ]).then(([st, b, t]) => { setChatUnread(st.unread); setChatList({ boxes: b.boxes || [], threads: t.threads || [], total: st.unread || 0 }) }).catch(() => {})
     refresh()
     startRealtime()
     const off = subscribeChat((ev) => {
@@ -646,18 +653,23 @@ function App() {
           const intent = mine ? { box: ev.box } : { thread: ev.thread }
           setChatToasts(ts => [...ts.slice(-2), { id: ev.msg.id, name, text, intent }])
           beep()
-          if (document.hidden) desktopNotify(name + ' vừa nhắn tin', text, 'chat-' + ev.thread, () => openContact(intent))
+          if (document.hidden) {   // điện thoại (PWA/Chrome Android) chỉ cho hiện thông báo hệ điều hành qua service worker
+            showSystemNotification(name + ' vừa nhắn tin', text, { tag: 'chat-' + ev.thread, page: 'contact', intent })
+              .then(ok => { if (!ok) desktopNotify(name + ' vừa nhắn tin', text, 'chat-' + ev.thread, () => openContact(intent)) })
+          }
         }
         refresh()
       } else if (ev.type === 'read' || ev.type === 'hello' || (ev.type === 'conn' && ev.connected)) refresh()
     })
     const poll = setInterval(refresh, 60000)
-    return () => { off(); clearInterval(poll); stopRealtime(); setChatUnread(0) }
+    return () => { off(); clearInterval(poll); stopRealtime(); setChatUnread(0); setChatList({ boxes: [], threads: [], total: 0 }) }
   }, [user?.uid, user?.role])
   useEffect(() => {
     const base = 'StudyTask – Quản lý Học tập Sinh viên'
-    document.title = chatUnread > 0 ? `(${chatUnread}) ${base}` : base
-  }, [chatUnread])
+    document.title = tabTitle(base, unreadNotif)
+    // Số trên biểu tượng ứng dụng đã cài (Android/iOS/máy tính hỗ trợ), cùng số với chuông
+    try { if (unreadNotif > 0) navigator.setAppBadge?.(unreadNotif); else navigator.clearAppBadge?.() } catch { /* không hỗ trợ */ }
+  }, [unreadNotif])
   const closeToast = useCallback((id) => setChatToasts(ts => ts.filter(t => t.id !== id)), [])
 
   // ── Nhắc deadline khi trang đang mở ([D3] mục 17) ──
@@ -704,7 +716,7 @@ function App() {
   // Bấm vào thông báo: service worker (hoặc thông báo trên máy tính) yêu cầu mở trang Deadline
   useEffect(() => {
     const open = (page) => { if (page) { setPage(page); if (page === 'deadlines') setDlFilter({ _ts: Date.now() }) } }
-    const fromSw = (e) => { if (e.data?.type === 'studytask-open') open(e.data.page) }
+    const fromSw = (e) => { if (e.data?.type === 'studytask-open') { if (e.data.page === 'contact') window.dispatchEvent(new CustomEvent('studytask-open', { detail: { page: 'contact', intent: e.data.intent } })); else open(e.data.page) } }
     const fromPage = (e) => { open(e.detail?.page); if (e.detail?.page === 'contact') { setContactIntent({ ...e.detail.intent, _ts: Date.now() }); window.scrollTo(0, 0) } }
     navigator.serviceWorker?.addEventListener('message', fromSw)
     window.addEventListener('studytask-open', fromPage)
@@ -724,7 +736,7 @@ function App() {
   if (!user) return h(Login, { onLogin: handleLogin })
 
   return h(window.React.Fragment, null,
-    h(Navbar, { user, profile, currentPage: page, onNavigate: navigate, onLogout: handleLogout, onOpenSettings: () => setShowSettings(true), onToggleSidebar: () => setSidebarOpen(v => !v), notifications, unreadNotif, onOpenNotifications: markNotifSeen }),
+    h(Navbar, { user, profile, currentPage: page, onNavigate: navigate, onLogout: handleLogout, onOpenSettings: () => setShowSettings(true), onToggleSidebar: () => setSidebarOpen(v => !v), notifications: bellList, unreadNotif, onOpenNotifications: markNotifSeen }),
     h('div', { className: 'app-layout' },
       h(Sidebar, { user, currentPage: page, onNavigate: navigate, open: sidebarOpen, onClose: () => setSidebarOpen(false), badges: { contact: chatUnread }, hidden: hiddenPages }),
       h('main', { className: 'app-main' },
