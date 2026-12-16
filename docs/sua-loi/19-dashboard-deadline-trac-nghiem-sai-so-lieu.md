@@ -25,4 +25,16 @@ Thay vào đó, nạp các tệp đã sửa vào Edge chạy ẩn với dữ li�
 - Môn học: nhãn và nút của năm đề thử (hai đề thường, ba đề thi trực tuyến) khớp với trang Trắc nghiệm; giáo viên vẫn thấy trạng thái thật, có thêm nhãn "Bài thi trực tuyến".
 - `tests/logic.test.mjs` chạy bằng `node:test` thay thế: 243 ca đạt; 3 ca cũ không chạy được ngoài Node (cần `Buffer` và `localStorage` giả).
 
-Cần kiểm lại trên web thật sau khi triển khai.
+## Thử lại trên web thật (tuần 11)
+
+Ngày 16/12/2026, Trần Đức Tùng thử trên https://sutdytask.io.vn bằng tài khoản sinh viên thử.
+
+| # | Trang | Kết quả thấy được | Đánh giá |
+|---|---|---|---|
+| 1 | Dashboard, câu tóm tắt | "5 deadline sắp tới, 5 bài tập cần làm (4 quá hạn)", khớp trang Deadline (15 tổng, 10 xong) và khối tiến độ (18/23 bài) ([ảnh](../kiem-thu/anh/viec9-web-that-tuan-11/02-dashboard.png)) | Đạt |
+| 2 | Dashboard, khung "Bài tập cần làm" và nút "Xem deadline" | Bài còn hạn (3 ngày) đứng đầu, sau đó là các bài quá hạn 60, 61, 87 ngày; nút "Xem deadline" mở đúng trang Deadline ([ảnh](../kiem-thu/anh/viec9-web-that-tuan-11/06-dashboard-bai-tap.png)) | Đạt |
+| 3 | Deadline | Mặc định "Cần làm": 5 việc còn hạn đứng đầu, gần nhất trước, rồi tới việc đã xong ([ảnh](../kiem-thu/anh/viec9-web-that-tuan-11/03-deadline.png)) | Đạt |
+| 4 | Trắc nghiệm | "1 đề đang mở, Chưa làm: 1"; 5 đề quá hạn ghi "Hết hạn" ([ảnh](../kiem-thu/anh/viec9-web-that-tuan-11/04-trac-nghiem.png)) | Đạt |
+| 5 | Môn học | Nhãn hai đề của môn Triết học Mác - Lênin giống trang Trắc nghiệm ([ảnh](../kiem-thu/anh/viec9-web-that-tuan-11/05-mon-hoc.png)) | Đạt |
+
+Chưa thử được trên web thật: deadline quá hạn và đề thi trực tuyến, vì tài khoản thử không có dữ liệu này; hai trường hợp đã thử với dữ liệu giả lập ở mục Kiểm thử.
