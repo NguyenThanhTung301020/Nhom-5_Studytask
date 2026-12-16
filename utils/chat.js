@@ -1,5 +1,6 @@
 // utils/chat.js – Liên hệ: kết nối thời gian thực (SSE /api/events) + API tin nhắn
 import { apiCall } from './firebase.js'
+import { syncPush } from './webpush.js'
 
 const listeners = new Set()
 let es = null
@@ -13,6 +14,7 @@ const emit = (ev) => listeners.forEach(fn => { try { fn(ev) } catch (e) { consol
 export function startRealtime() {
   if (es || typeof EventSource === 'undefined') return
   es = new EventSource('/api/events')
+  syncPush()   // thiết bị đã bật thông báo đẩy: gắn lại đăng ký với phiên đăng nhập này
   es.onopen = () => { state = { ...state, connected: true }; emit({ type: 'conn', connected: true }) }
   es.onerror = () => { state = { ...state, connected: false }; emit({ type: 'conn', connected: false }) }
   es.onmessage = (m) => {

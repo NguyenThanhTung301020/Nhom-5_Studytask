@@ -95,6 +95,10 @@ def db():
           CREATE INDEX IF NOT EXISTS chat_thread ON chat(thread, id);
           CREATE TABLE IF NOT EXISTS submission_files (
             stored TEXT PRIMARY KEY, uid TEXT NOT NULL, hw TEXT NOT NULL, created REAL NOT NULL);
+          CREATE TABLE IF NOT EXISTS push_subs (
+            endpoint TEXT PRIMARY KEY, uid TEXT NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+            session TEXT NOT NULL, ua TEXT NOT NULL DEFAULT '', created REAL NOT NULL);
+          CREATE INDEX IF NOT EXISTS push_subs_uid ON push_subs(uid);
           CREATE TABLE IF NOT EXISTS chat_files (
             stored TEXT PRIMARY KEY, uid TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL, created REAL NOT NULL, msg INTEGER);
         ''')
@@ -2240,6 +2244,64 @@ def chat_boxes(uid, role):
     return out
 
 
+# ── Web Push: thông báo tin nhắn Liên hệ kể cả khi ứng dụng đã đóng (server/webpush.py, chỉ thư viện chuẩn) ──
+PUSH_MAX_PER_USER = 10                      # số thiết bị tối đa mỗi tài khoản (đăng ký cũ nhất bị thay)
+PUSH_SUB = os.environ.get('STUDYTASK_VAPID_SUB', 'mailto:studytask@example.com')   # liên hệ của máy chủ trong VAPID (dịch vụ đẩy có thể yêu cầu)
+PUSH_TEST_HOSTS = tuple(h for h in os.environ.get('STUDYTASK_PUSH_TEST_HOSTS', '').split(',') if h)   # chỉ để kiểm thử
+_vapid = None
+
+
+def webpush_mod():
+    """Nạp webpush.py nằm cạnh tệp này (kể cả khi Python chạy với -P/-I nên không tự thêm thư mục tệp vào sys.path). None nếu thiếu."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.append(here)
+    try:
+        import webpush
+        return webpush
+    except ImportError:
+        return None
+
+
+def vapid_keys():
+    """(private, public) của máy chủ, tạo lần đầu ở DATA_DIR/vapid.json. None nếu thiếu server/webpush.py."""
+    global _vapid
+    if _vapid is None:
+        webpush = webpush_mod()
+        if not webpush:
+            return None
+        os.makedirs(DATA_DIR, exist_ok=True)
+        _vapid = webpush.load_or_create_vapid(os.path.join(DATA_DIR, 'vapid.json'))
+    return _vapid
+
+
+def push_notify_chat(sender, thread, box, from_staff, text, n_files):
+    """Gửi push cho người nhận tin vừa lưu. Chạy ở luồng nền, mọi lỗi chỉ ghi nhật ký, không ảnh hưởng việc gửi tin."""
+    try:
+        webpush = webpush_mod()
+        keys = vapid_keys()
+        if not keys:
+            return
+        roles = {i: json.loads(d).get('role') for i, d in db().execute("SELECT id, data FROM docs WHERE col='user'").fetchall()}
+        who = webpush.push_recipients(sender, thread, box, from_staff, UNIT_BOXES, roles)
+        from_name = (doc_get('user', sender) or {}).get('name', '')
+        bname = box_name(box)
+        for uid in who:
+            rows = db().execute('SELECT p.endpoint, p.p256dh, p.auth FROM push_subs p JOIN sessions s ON s.token=p.session '
+                                'WHERE p.uid=? AND s.expires>?', (uid, time.time())).fetchall()
+            if not rows:
+                continue
+            payload = webpush.push_payload(uid, thread, box, from_name, bname, text, n_files)
+            for ep, k, a in rows:
+                code = webpush.send(ep, k, a, payload, keys[0], keys[1], PUSH_SUB)
+                if code in (404, 410):          # đăng ký đã chết (gỡ ứng dụng, thu hồi quyền): dọn
+                    db().execute('DELETE FROM push_subs WHERE endpoint=?', (ep,))
+                elif code not in (200, 201, 202):
+                    print(f'[push] {ep[:60]}... mã {code}', file=sys.stderr, flush=True)
+    except Exception as e:          # noqa: BLE001
+        print('[push] lỗi:', repr(e), file=sys.stderr, flush=True)
+
+
 def remove_chat_files(stored_names):
     for s in stored_names:
         if CHAT_NAME.fullmatch(s):
@@ -2593,6 +2655,7 @@ class Handler(BaseHTTPRequestHandler):
             c = cookies.SimpleCookie(self.headers.get('Cookie') or '')
             if 'st_session' in c:
                 db().execute('DELETE FROM sessions WHERE token=?', (c['st_session'].value,))
+                db().execute('DELETE FROM push_subs WHERE session=?', (c['st_session'].value,))      # đăng xuất thì thiết bị này thôi nhận push
             return self.send(200, {'ok': True}, self.cookie('', 0))
         if p == ['auth', 'me'] and method == 'GET':
             return self.send(200, {'user': self.current_user()})
@@ -2725,6 +2788,33 @@ class Handler(BaseHTTPRequestHandler):
                 contacts[uid] = {k: str(v) for k, v in row.items() if v}
             return self.send(200, {'contacts': contacts})
 
+        # ── Web Push: khóa công khai, lưu / xóa đăng ký của thiết bị này ──
+        if p[:1] == ['push']:
+            u = self.need_user()
+            keys = vapid_keys()
+            webpush = webpush_mod()
+            if p == ['push', 'key'] and method == 'GET':
+                return self.send(200, {'enabled': bool(keys), 'publicKey': webpush.b64e(keys[1]) if keys else ''})
+            if p == ['push', 'subscribe'] and method == 'POST':
+                if not keys:
+                    raise ApiError(503, 'push-unavailable', 'Máy chủ chưa bật thông báo đẩy.')
+                b = self.json_body()
+                k = b.get('keys') if isinstance(b.get('keys'), dict) else {}
+                ep = b.get('endpoint')
+                if not webpush.endpoint_ok(ep, PUSH_TEST_HOSTS) or not webpush.keys_ok(k.get('p256dh'), k.get('auth')):
+                    raise ApiError(400, 'bad-subscription', 'Đăng ký thông báo không hợp lệ.')
+                token = cookies.SimpleCookie(self.headers.get('Cookie') or '')['st_session'].value
+                with _lock:
+                    db().execute('DELETE FROM push_subs WHERE session NOT IN (SELECT token FROM sessions)')     # dọn đăng ký của phiên đã hết
+                    db().execute('INSERT OR REPLACE INTO push_subs VALUES (?,?,?,?,?,?,?)',
+                                 (ep, u['uid'], k['p256dh'], k['auth'], token, (self.headers.get('User-Agent') or '')[:200], time.time()))
+                    db().execute('DELETE FROM push_subs WHERE uid=? AND endpoint NOT IN '
+                                 '(SELECT endpoint FROM push_subs WHERE uid=? ORDER BY created DESC LIMIT ?)', (u['uid'], u['uid'], PUSH_MAX_PER_USER))
+                return self.send(200, {'ok': True})
+            if p == ['push', 'unsubscribe'] and method == 'POST':
+                db().execute('DELETE FROM push_subs WHERE endpoint=? AND uid=?', (str(self.json_body().get('endpoint') or ''), u['uid']))
+                return self.send(200, {'ok': True})
+
         # ── liên hệ (chat): hộp thư đơn vị dùng chung, hộp thư riêng của từng giáo viên ──
         if p[:1] == ['chat']:
             u = self.need_user()
@@ -2833,6 +2923,7 @@ class Handler(BaseHTTPRequestHandler):
                 sender = doc_get('user', uid) or {}
                 publish(box_members(box) | {thread}, {'type': 'chat', 'thread': thread, 'box': box, 'boxName': box_name(box), 'msg': msg,
                                                       'fromName': sender.get('name', ''), 'fromRole': sender.get('role', '')})
+                threading.Thread(target=push_notify_chat, args=(uid, thread, box, bool(staff), text, len(files)), daemon=True).start()
                 return self.send(200, {'message': msg})
             if p == ['chat', 'read'] and method == 'POST':
                 b = self.json_body()

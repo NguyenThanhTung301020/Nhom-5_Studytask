@@ -2087,3 +2087,46 @@ test('thông báo điện thoại: tin nhắn khi tab ẩn đi qua service worke
   assert.match(sw, /postMessage\(\{ type: 'studytask-open', page, intent \}\)/)
   assert.match(app, /setAppBadge\?\.\(unreadNotif\)/)
 })
+
+// ── Web Push (utils/webpush.js) ──
+test('Web Push: khóa VAPID base64url → byte, so khóa, thân đăng ký', async () => {
+  const { urlBase64ToUint8Array, sameKey, subscriptionBody } = await import('../utils/webpush.js')
+  // khóa công khai trong ví dụ RFC 8291: 65 byte, bắt đầu 0x04, có ký tự - và _ của base64url
+  const k = urlBase64ToUint8Array('BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8')
+  assert.equal(k.length, 65); assert.equal(k[0], 4); assert.equal(k[1], 0xfe)
+  assert.deepEqual([...urlBase64ToUint8Array('AQID')], [1, 2, 3])
+  assert.deepEqual([...urlBase64ToUint8Array('AQI')], [1, 2])          // thiếu dấu = vẫn đọc được
+  assert.equal(sameKey(k, k.buffer.slice(0)), true)
+  assert.equal(sameKey(k, urlBase64ToUint8Array('AQID')), false)
+  assert.equal(sameKey(null, k), false)
+  const sub = { toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/x', expirationTime: null, keys: { p256dh: 'a', auth: 'b', extra: 'c' } }) }
+  assert.deepEqual(subscriptionBody(sub), { endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'a', auth: 'b' } })
+  assert.equal(subscriptionBody({ endpoint: 'https://x', keys: { p256dh: 'a' } }), null)
+  assert.equal(subscriptionBody(null), null)
+})
+
+test('Web Push: trạng thái nút bật thông báo đẩy (iPhone cần thêm ra màn hình chính, bị chặn, đã bật)', async () => {
+  const { pushState } = await import('../utils/webpush.js')
+  const on = { supported: true, permission: 'granted', subscribed: true }
+  assert.equal(pushState({ supported: false, ios: true, standalone: false }).kind, 'ios-install')
+  assert.match(pushState({ supported: false, ios: true, standalone: false }).text, /16\.4/)
+  assert.equal(pushState({ supported: false, ios: true, standalone: true }).kind, 'unsupported')
+  assert.equal(pushState({ supported: false }).canToggle, false)
+  assert.equal(pushState({ ...on, serverEnabled: false }).kind, 'server-off')
+  assert.equal(pushState({ supported: true, permission: 'denied' }).kind, 'blocked')
+  assert.equal(pushState({ supported: true, permission: 'denied' }).canToggle, false)
+  assert.deepEqual(pushState(on), { ...pushState(on), kind: 'on', on: true, canToggle: true })
+  assert.equal(pushState({ supported: true, permission: 'granted', subscribed: false }).on, false)   // quyền có nhưng chưa đăng ký push
+  assert.equal(pushState({ supported: true, permission: 'default', subscribed: false }).kind, 'off')
+})
+
+test('Web Push: service worker có push + notificationclick, vẫn không có fetch và không lưu đệm', async () => {
+  const { readFileSync } = await import('node:fs')
+  const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
+  assert.match(sw, /addEventListener\('push'/)
+  assert.match(sw, /data: \{ page: d\.page \|\| 'contact', intent: d\.intent \|\| null \}/)
+  assert.doesNotMatch(sw, /addEventListener\('fetch'/)
+  assert.doesNotMatch(sw, /caches\./)
+  const chat = readFileSync(new URL('../utils/chat.js', import.meta.url), 'utf8')
+  assert.match(chat, /syncPush\(\)/)       // gắn lại đăng ký sau mỗi lần đăng nhập
+})
