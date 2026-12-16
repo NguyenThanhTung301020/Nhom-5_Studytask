@@ -13,11 +13,12 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const page = (event.notification.data && event.notification.data.page) || 'deadlines'
+  const intent = (event.notification.data && event.notification.data.intent) || null   // tin nhắn: mở đúng cuộc trò chuyện
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const win = wins.find((c) => new URL(c.url).origin === self.location.origin)
     if (win) {
-      win.postMessage({ type: 'studytask-open', page })
+      win.postMessage({ type: 'studytask-open', page, intent })
       return win.focus()
     }
     return self.clients.openWindow(self.registration.scope)

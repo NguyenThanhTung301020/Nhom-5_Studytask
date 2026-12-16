@@ -138,6 +138,8 @@ body {
   padding: 10px 14px; cursor: pointer; text-align: left; transition: background var(--transition);
 }
 .notif-item:hover { background: var(--bg); }
+.notif-desc { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.notif-item > .min-w-0 { min-width: 0; }
 .notif-item:last-child { border-bottom: none; }
 .notif-icon {
   width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;

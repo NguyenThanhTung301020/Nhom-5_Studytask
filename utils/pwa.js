@@ -98,16 +98,16 @@ export function registerServiceWorker() {
  * Hiện thông báo của hệ điều hành. Ưu tiên qua service worker (bắt buộc trên Chrome Android, iPhone đã cài),
  * không được thì dùng `new Notification()` (máy tính). Trả về true nếu đã hiện.
  */
-export async function showSystemNotification(title, body, { tag, page = 'deadlines' } = {}) {
+export async function showSystemNotification(title, body, { tag, page = 'deadlines', intent = null } = {}) {
   if (notifyPermission() !== 'granted') return false
-  const opts = { body, tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { page } }
+  const opts = { body, tag, icon: 'icon-192.png', badge: 'icon-192.png', data: { page, intent } }
   try {
     const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration()
     if (reg) { await reg.showNotification(title, opts); return true }
   } catch { /* thử cách dưới */ }
   try {
     const n = new window.Notification(title, opts)
-    n.onclick = () => { window.focus(); window.dispatchEvent(new CustomEvent('studytask-open', { detail: { page } })); n.close() }
+    n.onclick = () => { window.focus(); window.dispatchEvent(new CustomEvent('studytask-open', { detail: { page, intent } })); n.close() }
     return true
   } catch { return false }
 }

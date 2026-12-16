@@ -2027,3 +2027,63 @@ describe('khóa luận đã hoàn thành', () => {
     assert.ok(!isThesisCompleted({}, today))
   })
 })
+
+// ── Chuông thông báo: tin nhắn Liên hệ vào danh sách, số đếm khớp danh sách ──
+import { chatNotifications, mergeNotifications, countUnread, markSeen, tabTitle, notifTime } from '../utils/notifications.js'
+
+test('chuông: tin nhắn chưa đọc thành dòng thông báo, bấm mở đúng cuộc trò chuyện', () => {
+  const NOW = 1_800_000_000_000
+  const ts = NOW / 1000 - 300
+  const list = chatNotifications({ nowMs: NOW, total: 3,
+    boxes: [{ box: 'training', name: 'Phòng Đào tạo', unread: 1, last: { text: 'Đã nhận hồ sơ', ts } }, { box: 'finance', name: 'Phòng Tài chính', unread: 0, last: { text: 'x', ts } }],
+    threads: [{ thread: 'u9', name: 'Nguyễn An', unread: 2, last: { text: '', ts } }] })
+  assert.equal(list.length, 2)
+  const b = list.find(n => n.id === 'chat-box-training'), t = list.find(n => n.id === 'chat-thread-u9')
+  assert.deepEqual(b.intent, { box: 'training' }); assert.equal(b.page, 'contact')
+  assert.match(b.title, /Phòng Đào tạo/); assert.equal(b.desc, 'Đã nhận hồ sơ'); assert.equal(b.time, '5 phút trước')
+  assert.deepEqual(t.intent, { thread: 'u9' }); assert.match(t.desc, /tệp đính kèm.*2 tin chưa đọc/)
+})
+
+test('chuông: phần chênh giữa số đếm máy chủ và danh sách gom vào một dòng chung', () => {
+  const list = chatNotifications({ total: 4, threads: [{ thread: 'a', name: 'A', unread: 1, last: null }] })
+  assert.equal(list.length, 2)
+  const other = list.find(n => n.id === 'chat-other')
+  assert.equal(other.unread, 3); assert.equal(other.intent, null)
+  assert.deepEqual(chatNotifications({ total: 0 }), [])
+  assert.equal(chatNotifications({ total: 2 })[0].id, 'chat-other')   // danh sách lỗi/rỗng mà vẫn có tin chưa đọc
+})
+
+test('chuông: số đếm = số dòng chưa đọc; mở chuông chỉ xóa thông báo thường, không xóa tin nhắn', () => {
+  const base = [{ id: 'dl-1', sort: 0 }, { id: 'dl-2', sort: 1 }]
+  const chat = chatNotifications({ total: 1, threads: [{ thread: 'a', name: 'A', unread: 1, last: { text: 'hi', ts: 1 } }] })
+  const all = mergeNotifications(base, chat)
+  assert.equal(all[0].id, 'chat-thread-a')                 // tin nhắn đứng đầu
+  assert.equal(countUnread(all, []), 3)
+  const seen = markSeen([], all)
+  assert.deepEqual(seen, ['dl-1', 'dl-2'])
+  assert.equal(countUnread(all, seen), 1)                  // còn tin nhắn
+  assert.equal(countUnread(mergeNotifications(base, []), seen), 0)   // đọc xong tin nhắn thì hết
+  assert.deepEqual(markSeen(['dl-1', 'cu'], all), ['dl-1', 'dl-2'])  // id cũ không còn bị bỏ
+})
+
+test('chuông: tiêu đề tab dùng cùng số đếm; thời gian ngắn gọn', () => {
+  assert.equal(tabTitle('StudyTask', 0), 'StudyTask')
+  assert.equal(tabTitle('StudyTask', 3), '(3) StudyTask')
+  assert.equal(tabTitle('StudyTask', 150), '(99+) StudyTask')
+  const NOW = 1_800_000_000_000
+  assert.equal(notifTime(NOW / 1000 - 10, NOW), 'vừa xong')
+  assert.equal(notifTime(NOW / 1000 - 7200, NOW), '2 giờ trước')
+  assert.equal(notifTime(NOW / 1000 - 100000, NOW), 'hôm qua')
+  assert.equal(notifTime(0, NOW), '')
+})
+
+test('thông báo điện thoại: tin nhắn khi tab ẩn đi qua service worker và mang theo cuộc trò chuyện', async () => {
+  const { readFileSync } = await import('node:fs')
+  const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8')
+  const sw = readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8')
+  const pwa = readFileSync(new URL('../utils/pwa.js', import.meta.url), 'utf8')
+  assert.match(app, /showSystemNotification\(name \+ ' vừa nhắn tin'[^)]*intent/)   // không chỉ new Notification (Android không cho)
+  assert.match(pwa, /data: \{ page, intent \}/)
+  assert.match(sw, /postMessage\(\{ type: 'studytask-open', page, intent \}\)/)
+  assert.match(app, /setAppBadge\?\.\(unreadNotif\)/)
+})
