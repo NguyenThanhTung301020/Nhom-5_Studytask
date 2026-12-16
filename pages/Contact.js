@@ -3,8 +3,8 @@
 import UserAvatar from '../components/UserAvatar.js'
 import { ROLES } from '../utils/constants.js'
 import { isFirebaseReady } from '../utils/firebase.js'
-import { subscribe, chatMessages, chatSend, chatRead, chatThreads, chatBoxes, chatUpload, chatStatus, chatStudents,
-         desktopPermission, askDesktopPermission, canDesktopNotify } from '../utils/chat.js'
+import PushToggle from '../components/PushToggle.js'
+import { subscribe, chatMessages, chatSend, chatRead, chatThreads, chatBoxes, chatUpload, chatStatus, chatStudents } from '../utils/chat.js'
 import { BOX_INFO, ATTACH_EXTS, addFiles, isImage, ownBox, resolveIntent } from '../utils/contact.js'
 
 const { useState, useEffect, useRef, useCallback, createElement: h } = window.React
@@ -244,7 +244,6 @@ function InboxView({ user, intent }) {
   const [threads, setThreads] = useState([])
   const [sel, setSel] = useState(intent?.thread || null)
   const [error, setError] = useState('')
-  const [perm, setPerm] = useState(desktopPermission())
   const [students, setStudents] = useState([])
   const [picking, setPicking] = useState(false)
   const timer = useRef(null)
@@ -277,9 +276,7 @@ function InboxView({ user, intent }) {
       title: h(window.React.Fragment, null, h('i', { className: 'bi bi-inbox me-2' }), 'Hộp thư đến'),
       picker: picking && h(StudentPicker, { students, onPick: (id) => { setSel(id); setPicking(false) } }),
       extra: h('div', { className: 'd-flex gap-1' }, teacher && h('button', { className: 'btn btn-primary btn-sm', onClick: () => setPicking(p => !p) },
-        picking ? 'Đóng' : h(window.React.Fragment, null, h('i', { className: 'bi bi-pencil-square me-1' }), 'Nhắn sinh viên')), canDesktopNotify() && perm !== 'granted' && h('button', { className: 'btn btn-outline-primary btn-sm', title: 'Nhận thông báo khi có tin mới, kể cả khi đang ở tab khác',
-        onClick: async () => setPerm(await askDesktopPermission()), disabled: perm === 'denied' },
-        h('i', { className: 'bi bi-bell me-1' }), perm === 'denied' ? 'Bị chặn' : 'Bật thông báo')),
+        picking ? 'Đóng' : h(window.React.Fragment, null, h('i', { className: 'bi bi-pencil-square me-1' }), 'Nhắn sinh viên'))),
       items: threads.map(view), selected: sel, onSelect: setSel, onBack: () => setSel(null), head,
       empty: h('div', { className: 'p-4 text-center text-muted small' }, h('i', { className: 'bi bi-chat-square-text fs-2 d-block mb-2' }), 'Chưa có tin nhắn nào gửi đến.'),
       chat: cur && h(Chat, { key: cur.thread, user, target: { thread: cur.thread }, peer: head, placeholder: 'Chưa có tin nhắn.' }),
@@ -309,7 +306,8 @@ export default function Contact({ user, subjects = [], intent }) {
   return h('div', { className: 'container-fluid py-4' },
     h('div', { className: 'mb-3' },
       h('h4', { className: 'fw-bold mb-1' }, h('i', { className: 'bi bi-headset me-2', style: { color: 'var(--primary)' } }), 'Liên hệ'),
-      h('small', { className: 'text-muted' }, subtitle)),
+      h('small', { className: 'text-muted' }, subtitle),
+      server && h(PushToggle, { className: 'mt-2' })),
     !server
       ? h('div', { className: 'alert alert-warning' }, h('i', { className: 'bi bi-wifi-off me-2' }), 'Chức năng nhắn tin cần kết nối máy chủ. Bạn đang ở chế độ cục bộ.')
       : h(window.React.Fragment, null,

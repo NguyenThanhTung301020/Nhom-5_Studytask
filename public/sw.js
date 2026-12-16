@@ -10,6 +10,25 @@
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
 
+// Web Push: máy chủ gửi { title, body, tag, page, intent } khi có tin nhắn Liên hệ (xem server/webpush.py push_payload).
+// Nếu ứng dụng đang mở, đang hiện và đang được dùng thì bỏ qua: trang đã tự báo qua SSE (chuông, toast, âm).
+// Riêng iPhone/iPad: Safari bắt buộc mọi push đều phải hiện thông báo (bỏ qua vài lần là bị hủy đăng ký), nên không bỏ qua;
+// thông báo cùng `tag` với thông báo trong trang nên chỉ thay thế nhau, không chồng.
+self.addEventListener('push', (event) => {
+  let d = {}
+  try { d = event.data ? event.data.json() : {} } catch { d = { body: event.data ? event.data.text() : '' } }
+  if (!d || typeof d !== 'object') d = {}
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const ios = /iPhone|iPad|iPod/.test(self.navigator.userAgent)
+    if (!ios && wins.some((c) => c.visibilityState === 'visible' && c.focused)) return
+    await self.registration.showNotification(String(d.title || 'StudyTask'), {
+      body: String(d.body || ''), tag: d.tag ? String(d.tag) : undefined, icon: 'icon-192.png', badge: 'icon-192.png',
+      data: { page: d.page || 'contact', intent: d.intent || null },
+    })
+  })())
+})
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const page = (event.notification.data && event.notification.data.page) || 'deadlines'

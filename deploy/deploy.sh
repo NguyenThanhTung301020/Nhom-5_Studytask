@@ -41,8 +41,9 @@ install -d -o "$OWNER" -g "$OWNER" -m 755 /var/lib/studytask/library /var/lib/st
 
 echo "== 3. API =="
 install -d -m 755 /opt/studytask
-python3 -c "import ast,sys;ast.parse(open(sys.argv[1],encoding='utf-8').read())" "$REPO/server/studytask_api.py"
+python3 -c "import ast,sys;[ast.parse(open(f,encoding='utf-8').read()) for f in sys.argv[1:]]" "$REPO/server/studytask_api.py" "$REPO/server/webpush.py"
 install -m 644 "$REPO/server/studytask_api.py" /opt/studytask/studytask_api.py
+install -m 644 "$REPO/server/webpush.py" /opt/studytask/webpush.py   # Web Push (chỉ thư viện chuẩn), cùng thư mục với studytask_api.py
 install -m 644 "$REPO/deploy/studytask-api.service" /etc/systemd/system/studytask-api.service
 systemctl daemon-reload
 systemctl enable studytask-api
