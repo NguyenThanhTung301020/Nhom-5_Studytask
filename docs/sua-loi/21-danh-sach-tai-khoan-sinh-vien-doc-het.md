@@ -41,8 +41,18 @@ Giữ nguyên đường dẫn và dạng dữ liệu, nên giao diện không ph
 
 Máy làm việc không có Python và Node nên **chưa chạy kiểm thử nào trên máy**; chờ CI.
 
+## Thử lại trên web thật (tuần 11)
+
+Ngày 16/12/2026, Trần Đức Tùng đăng nhập https://sutdytask.io.vn bằng tài khoản sinh viên thử:
+
+- `GET /api/doc/user` trả 6 tài khoản (trước khi sửa: 1.231), gồm hồ sơ của mình và 5 giáo viên.
+- Hồ sơ giáo viên chỉ có `id`, `name`, `role`, `subjectIds`.
+- `GET /api/doc/user/{uid}` của người khác trả 403.
+- Trang Môn học vẫn hiện tên giảng viên: Đạt.
+- Minh chứng: [ảnh Console](../kiem-thu/anh/viec9-web-that-tuan-11/01-console-danh-sach-tai-khoan.png), [ảnh trang Môn học](../kiem-thu/anh/viec9-web-that-tuan-11/05-mon-hoc.png).
+
 ## Giới hạn
 
 - Giáo viên vẫn nhận cả danh sách tài khoản, vì nhiều trang của giáo viên lọc từ danh sách này ở trình duyệt.
 - Sinh viên có hồ sơ cũ thiếu `subjectIds` được coi là học mọi môn, nên thấy họ tên của mọi giáo viên.
-- Sửa ở API máy chủ: chỉ có hiệu lực trên web thật sau khi triển khai.
+- Sửa ở API máy chủ: đã có hiệu lực trên web thật (thử ngày 16/12/2026).
