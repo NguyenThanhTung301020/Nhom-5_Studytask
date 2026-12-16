@@ -777,6 +777,22 @@ Cài bằng `deploy.sh` sau khi gộp PR; sau đó đọc `rss.csv` 2–3 tuần
 - `cron` ghi RSS mỗi 10 phút đang chạy; gỡ khi đo xong.
 - API chỉ cho 5 kết nối chờ (`listen` mặc định), chưa gây lỗi ở 100 người dùng ảo.
 
+### 8.4k. Khởi động lại máy chủ trong tuần 11 (15/12/2026)
+
+Trong tuần 11 (14–19/12) máy chủ khởi động lại **hai lần**, cả hai đều do thao tác của người, không do lỗi, không do mất điện. Nguồn: `journalctl --list-boots`, nhật ký `apt` (`/var/log/apt/history.log`), `~/health-logs/rss.csv`.
+
+| # | Thời điểm (UTC / giờ Việt Nam) | Việc đã làm | Người thực hiện | Phân loại |
+|---|---|---|---|---|
+| 1 | Tắt 01:15:17 → khởi động 01:15:32 UTC (08:15 giờ VN), ngày 15/12 | `apt upgrade -y` (01:14:34–01:15:10 UTC) rồi khởi động lại để áp dụng nhân `7.0.0-48` và các gói chờ ở 8.4j | Trương Thanh Vui | **Có kế hoạch**: việc vận hành còn treo ghi ở 8.4j |
+| 2 | Tắt 09:08:57 → khởi động 09:09:27 UTC (16:08 giờ VN), ngày 15/12 | Tắt máy (`systemd-poweroff`) rồi bật lại sau khoảng 30 giây | Trương Thanh Vui, **vì lý do cá nhân** | **Ngoài kế hoạch của nhóm**, do thao tác, không do sự cố |
+
+**Bằng chứng đây không phải sự cố:** nhật ký của cả hai lần chạy trước dừng bình thường (lần 1 qua `reboot.target`, lần 2 qua `poweroff.target`, đều ghi "Journal stopped"); không có OOM, `kernel panic` hay `Machine Check` trong hai nhật ký đó. Ghi chú: nhật ký không phân biệt tắt có thao tác với tắt do lệnh tự động; việc lần 2 do thành viên thực hiện vì lý do cá nhân là theo lời Trương Thanh Vui. Sau mỗi lần API chạy lại (01:15:53 và 09:09:49 UTC); đọc ngày 16/12: `systemctl --failed` không có đơn vị lỗi, ba dịch vụ `active`.
+
+**Ảnh hưởng tới số đo:**
+- Chuỗi RSS của API bắt đầu lại hai lần (38 MB lúc 01:20 và 09:10 UTC ngày 15/12). Chỉ so sánh RSS trong cùng một lần chạy.
+- Việc treo ở 8.4j ("lên lịch khởi động lại, 15 gói chờ") **đã xong ở lần 1**: sau đó 0 gói chờ, không còn `reboot-required`.
+- Khi đếm "khởi động lại ngoài kế hoạch" cho điều kiện 1 của 8.6, **lần 2 ghi riêng là do thao tác của thành viên**, không gộp với các sự cố (cúp điện 22/11).
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |
