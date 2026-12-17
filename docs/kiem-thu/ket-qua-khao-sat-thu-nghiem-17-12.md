@@ -2,7 +2,7 @@
 
 Việc 10 tuần 11. Người tổng hợp: Nguyễn Thanh Tùng (24TX810027). Ngày tổng hợp: 17/12/2026.
 
-Đây là **phản hồi thật của người tham gia** buổi thử theo 9 nhiệm vụ. Nguồn là biểu mẫu Google "Phiếu khảo sát sau khi thử StudyTask", tệp tải về "Phiếu khảo sát sau khi thử StudyTask (Câu trả lời).xlsx".
+Đây là **phản hồi thật của người tham gia** buổi thử theo 9 nhiệm vụ. Nguồn là biểu mẫu Google "Phiếu khảo sát sau khi thử StudyTask", tệp tải về "Phiếu khảo sát sau khi thử StudyTask (Câu trả lời).xlsx". Ngày 17/12/2026 đã đối chiếu với bảng tính Google gốc (trang "Câu trả lời biểu mẫu 1", trang duy nhất): cùng 15 dòng, 54 cột, cùng trạng thái N1–N9 và 10 câu SUS từng dòng.
 
 - Biểu mẫu không hỏi họ tên, MSSV, email, số điện thoại. Tệp tải về cũng không có các cột này.
 - Tệp gốc giữ **ngoài repo**. Tài liệu này chép lại toàn bộ câu trả lời, ẩn danh, mã KS01–KS15 theo thứ tự gửi phiếu.
@@ -15,7 +15,7 @@ Việc 10 tuần 11. Người tổng hợp: Nguyễn Thanh Tùng (24TX810027). N
 | Ngày | 17/12/2026 |
 | Số phiếu | **15**, không có phiếu trùng hay bỏ dở |
 | Đồng ý tham gia | 15/15 chọn "Tôi đồng ý tham gia và cho phép nhóm dùng câu trả lời ẩn danh của tôi trong báo cáo môn học" |
-| Giờ gửi phiếu | Từ **14:05:44** đến **14:37:58** (dấu thời gian trong tệp, giờ của bảng tính): 8 phiếu từ 14:05 đến 14:15, 7 phiếu từ 14:26 đến 14:37 |
+| Giờ gửi phiếu | Từ **14:05:45** đến **14:37:58** (cột "Dấu thời gian" trên bảng tính Google, đối chiếu ngày 17/12/2026): 8 phiếu từ 14:05 đến 14:15, 7 phiếu từ 14:26 đến 14:37 |
 | Người tổ chức | Nguyễn Thanh Tùng |
 | Mã trạng thái nhiệm vụ | 1 = Tự làm được ngay; 2 = Làm được nhưng phải mò; 3 = Làm được khi có người hỗ trợ; 4 = Không làm được; 5 = Không được giao / bỏ qua (Nguyễn Thanh Tùng xác nhận ngày 17/12/2026) |
 | Thang 1–5 | SUS: 1 = Hoàn toàn không đồng ý … 5 = Hoàn toàn đồng ý. Đánh giá, hữu ích, phù hợp: 1 thấp nhất … 5 cao nhất |
@@ -27,20 +27,20 @@ Việc 10 tuần 11. Người tổng hợp: Nguyễn Thanh Tùng (24TX810027). N
 
 | Mã | Gửi phiếu lúc | Đồng ý | Hình thức | Thiết bị | Trình duyệt | Năm học | Đã dùng StudyTask | Công cụ đang dùng |
 |---|---|---|---|---|---|---|---|---|
-| KS01 | 14:05:44 | Có | Trực tiếp | Máy tính | Firefox | Khác | Rồi | Ghi tay |
+| KS01 | 14:05:45 | Có | Trực tiếp | Máy tính | Firefox | Khác | Rồi | Ghi tay |
 | KS02 | 14:09:20 | Có | Trực tiếp | Máy tính | Chrome | Năm 3 | Chưa | LMS của trường, Zalo nhóm lớp |
-| KS03 | 14:10:14 | Có | Tự làm | Điện thoại | Chrome | Năm 3 | Chưa | LMS của trường |
+| KS03 | 14:10:15 | Có | Tự làm | Điện thoại | Chrome | Năm 3 | Chưa | LMS của trường |
 | KS04 | 14:11:24 | Có | Trực tiếp | Máy tính | Chrome | Khác | Chưa | LMS của trường |
 | KS05 | 14:12:36 | Có | Gọi video | Máy tính | Edge | Khác | Rồi | Ghi chú trên điện thoại |
-| KS06 | 14:13:38 | Có | Trực tiếp | Điện thoại | Chrome | Năm 2 | Chưa | LMS của trường |
-| KS07 | 14:14:39 | Có | Tự làm | Máy tính | Chrome | Năm 3 | Rồi | Trang LMS do giáo viên tự cung cấp |
+| KS06 | 14:13:39 | Có | Trực tiếp | Điện thoại | Chrome | Năm 2 | Chưa | LMS của trường |
+| KS07 | 14:14:40 | Có | Tự làm | Máy tính | Chrome | Năm 3 | Rồi | Trang LMS do giáo viên tự cung cấp |
 | KS08 | 14:15:56 | Có | Trực tiếp | Máy tính | Cốc Cốc | Năm 3 | Rồi | Zalo nhóm lớp |
-| KS09 | 14:26:24 | Có | Gọi video | Máy tính | Chrome | Năm 1 | Rồi | Zalo nhóm lớp |
-| KS10 | 14:28:08 | Có | Trực tiếp | Điện thoại | Safari | Năm 3 | Chưa | Zalo nhóm lớp, LMS của trường |
-| KS11 | 14:29:41 | Có | Tự làm | Máy tính | Chrome | Năm 1 | Rồi | Zalo nhóm lớp |
+| KS09 | 14:26:25 | Có | Gọi video | Máy tính | Chrome | Năm 1 | Rồi | Zalo nhóm lớp |
+| KS10 | 14:28:09 | Có | Trực tiếp | Điện thoại | Safari | Năm 3 | Chưa | Zalo nhóm lớp, LMS của trường |
+| KS11 | 14:29:42 | Có | Tự làm | Máy tính | Chrome | Năm 1 | Rồi | Zalo nhóm lớp |
 | KS12 | 14:31:51 | Có | Tự làm | Điện thoại | Chrome | Năm 2 | Chưa | LMS của trường |
-| KS13 | 14:33:24 | Có | Tự làm | Điện thoại | Chrome | Năm 2 | Rồi | Zalo nhóm lớp |
-| KS14 | 14:35:34 | Có | Gọi video | Máy tính | Edge | Khác | Rồi | Trang LMS do giáo viên tự cung cấp |
+| KS13 | 14:33:25 | Có | Tự làm | Điện thoại | Chrome | Năm 2 | Rồi | Zalo nhóm lớp |
+| KS14 | 14:35:35 | Có | Gọi video | Máy tính | Edge | Khác | Rồi | Trang LMS do giáo viên tự cung cấp |
 | KS15 | 14:37:58 | Có | Trực tiếp | Điện thoại | Chrome | Năm 4 | Rồi | Zalo nhóm lớp |
 
 ### 2.2. Trạng thái từng nhiệm vụ (tự khai, mã 1–5)

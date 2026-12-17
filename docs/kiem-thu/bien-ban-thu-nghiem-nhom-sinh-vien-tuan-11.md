@@ -40,7 +40,7 @@ Lần thử này không dùng lại số liệu khảo sát ngày 26/11/2026.
 |---|---|
 | Ngày | 17/12/2026 |
 | Giờ gửi phiếu phản hồi | 14:05 đến 14:37 (dấu thời gian của Google Form, 15 phiếu) |
-| Giờ bắt đầu từng người | Người điều phối có ghi, **chưa đưa vào biên bản**: bảng tính Google chứa phiếu chưa mở được bằng tài khoản đang dùng (báo "Bạn cần có quyền truy cập", ngày 17/12). Phiếu Google Form cũng không có ô mã người tham gia nên chưa ghép được giờ bắt đầu với từng phiếu (mục 9, vấn đề 1) |
+| Giờ bắt đầu từng người | Người điều phối có ghi, **chưa đưa vào biên bản**. Bảng tính Google của biểu mẫu (mở ngày 17/12) chỉ có một trang câu trả lời, 54 cột như tệp `.xlsx`, **không có cột giờ bắt đầu**. Phiếu cũng không có ô mã người tham gia nên chưa ghép được giờ bắt đầu với từng phiếu (mục 9, vấn đề 1) |
 | Thời lượng mỗi phiên (K2) | **Chưa tính được**: chưa có giờ kết thúc phiên; giờ gửi phiếu gồm cả thời gian điền phiếu |
 | Phiên bản web | Giao diện **`bc4f71e`** (merge PR #171, 11:35 ngày 17/12). Cách xác định, tra lúc 19:04 ngày 17/12: `index.html` trên https://sutdytask.io.vn gọi `assets/index-CsC7j2sw.js` và `assets/index-D061tSg4.css`; dựng lại bằng `vite build` thì chỉ `bc4f71e` ra đúng tệp JS này (`a4ada9c`, `09b10fc`, `c733581` ra tệp khác). Máy chủ báo `index.html` sửa lần cuối lúc 11:47 ngày 17/12 (`Last-Modified: 04:47 GMT`), trước giờ thử, nên buổi thử chạy bản này. Phiên bản API máy chủ không có tuyến để tra; chưa xác nhận |
 | Tài khoản | Tài khoản sinh viên dùng chung theo [hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) mục A1 (dữ liệu giả lập); không dùng tài khoản thật, không ghi mật khẩu |
@@ -289,7 +289,7 @@ Trích nguyên văn ngắn, mã KSxx theo thứ tự gửi phiếu. Toàn bộ c
 
 ### Việc tiếp theo
 
-1. Đưa giờ bắt đầu từng người vào mục 2 (cần quyền xem bảng tính Google); ghi môn đã nêu cho N3, N6 nếu người điều phối còn nhớ; xử lý vấn đề 10, 11 ở mục 9.2.
+1. Đưa giờ bắt đầu từng người vào mục 2 (từ nơi người điều phối đã ghi; bảng tính Google không có); ghi môn đã nêu cho N3, N6 nếu người điều phối còn nhớ; xử lý vấn đề 10, 11 ở mục 9.2.
 2. Đợt thử sau dùng phiếu ghi nhận có bấm giờ để đo K5, K6, B2; người điều phối ghi trạng thái; Google Form thêm ô mã NTxx.
 3. Kiểm tra hai lỗi L1, L2.
 4. Cân nhắc các điểm khó dùng: chuông (phân loại thông báo), nút cài lên màn hình, nút nộp và xem điểm trắc nghiệm. Đây là việc sửa riêng, ngoài phạm vi biên bản.
