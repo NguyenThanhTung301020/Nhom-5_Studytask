@@ -1,5 +1,6 @@
 // utils/notices.js – Quyền đăng, loại thông báo và kho tệp đính kèm của Tin tức/Biểu mẫu (thuần logic).
 // Máy chủ (studytask_api.py: post_scopes, notice_write_ok) áp cùng quy tắc; ở đây chỉ để ẩn/hiện giao diện.
+import { matchesText } from './adminFilter.js'
 
 export const SCOPES = { school: 'Thông báo chung', training: 'Đào tạo', finance: 'Tài chính' }
 export const UNIT_NAMES = { training: 'Phòng Đào tạo', finance: 'Phòng Tài chính' }
@@ -43,6 +44,15 @@ export function attachmentError(file, count = 0) {
   if (!ATTACH_EXTS.includes(ext)) return 'Chỉ nhận tệp PDF, Word, Excel, JPG, PNG.'
   if (file.size > ATTACH_MAX_BYTES) return 'Mỗi tệp tối đa 10 MB.'
   return ''
+}
+
+// Ô tìm ở trang Tin tức: tìm theo tiêu đề, nội dung, đơn vị đăng, loại thông báo, tên tệp đính kèm, ngày (dd/mm/yyyy).
+// Không phân biệt dấu, hoa thường; nhiều từ thì tin phải chứa đủ các từ.
+export function searchNews(news = [], q = '') {
+  if (!String(q).trim()) return news
+  return news.filter(n => matchesText([n.title, n.content, n.author, NOTICE_TOPICS[n.topic],
+    ...(Array.isArray(n.attachments) ? n.attachments.map(a => a?.name) : []),
+    n.date ? String(n.date).slice(0, 10).split('-').reverse().join('/') : ''], q))
 }
 
 // Kho lưu trữ: mọi tệp đính kèm của các tin, mới nhất trước

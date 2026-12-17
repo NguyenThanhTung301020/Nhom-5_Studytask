@@ -5,7 +5,7 @@ import ConfirmModal from '../components/ConfirmModal.jsx'
 import ActionMenu from '../components/ActionMenu.js'
 import Portal from '../components/Portal.js'
 import { uploadFile } from '../utils/firebase.js'
-import { SCOPES, NOTICE_TOPICS, ATTACH_EXTS, scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList, UNIT_NAMES } from '../utils/notices.js'
+import { SCOPES, NOTICE_TOPICS, ATTACH_EXTS, scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList, searchNews, UNIT_NAMES } from '../utils/notices.js'
 
 const { useState, createElement: h } = window.React
 const fmtDate = (d) => new Date(d).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
@@ -132,6 +132,7 @@ export default function News({ news = [], setNews, user }) {
   const [editItem,setEditItem]= useState(null)
   const [confirm, setConfirm] = useState(null)
   const [expanded,setExpanded]= useState({})
+  const [q,       setQ]       = useState('')        // ô tìm: lọc trong chuyên mục đang chọn
   const canPost = postScopes(user).length > 0
 
   const handleSave = (form) => {
@@ -141,8 +142,10 @@ export default function News({ news = [], setNews, user }) {
   }
 
   const sorted = news.slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || new Date(b.date) - new Date(a.date))
-  const filtered = filter === 'all' ? sorted
+  const inTab = filter === 'all' ? sorted
     : sorted.filter(n => n.category === filter && (filter !== 'thongBao' || !topic || n.topic === topic))
+  const filtered = searchNews(inTab, q)
+  const searching = q.trim() !== ''
 
   const cats = [{ key: 'all', label: 'Tất cả', icon: 'grid-3x3-gap' },
     ...Object.entries(NEWS_CATEGORIES).map(([k, v]) => ({ key: k, label: v.label, icon: v.icon })),
@@ -163,13 +166,20 @@ export default function News({ news = [], setNews, user }) {
         h('i', { className: `bi bi-${c.icon} me-1` }), c.label))
     ),
 
+    filter !== 'archive' && h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-3' },
+      h('div', { className: 'input-group input-group-sm', style: { maxWidth: 420 } },
+        h('span', { className: 'input-group-text' }, h('i', { className: 'bi bi-search' })),
+        h('input', { type: 'search', className: 'form-control', 'aria-label': 'Tìm tin tức, thông báo', value: q, onChange: e => setQ(e.target.value),
+          placeholder: 'Tìm theo tiêu đề, nội dung, đơn vị đăng, tệp đính kèm…' })),
+      searching && h('small', { className: 'text-muted' }, `${filtered.length}/${inTab.length} tin khớp`)),
+
     filter === 'thongBao' && h('div', { className: 'd-flex flex-wrap gap-2 mb-3' },
       [['', 'Tất cả thông báo'], ...Object.entries(NOTICE_TOPICS)].map(([k, label]) =>
         h('button', { key: k, className: `btn btn-sm ${topic === k ? 'btn-primary' : 'btn-outline-secondary'}`, onClick: () => setTopic(k) }, label))),
 
     filter === 'archive' ? h(Archive, { news })
     : filtered.length === 0
-      ? h('div', { className: 'text-center text-muted py-5' }, h('i', { className: 'bi bi-newspaper fs-1 d-block mb-2 opacity-25' }), h('p', null, 'Chưa có tin nào.'))
+      ? h('div', { className: 'text-center text-muted py-5' }, h('i', { className: 'bi bi-newspaper fs-1 d-block mb-2 opacity-25' }), h('p', null, searching ? `Không có tin nào khớp "${q.trim()}".` : 'Chưa có tin nào.'))
       : h('div', { className: 'd-flex flex-column gap-3' },
           filtered.map(n => {
             const cat = NEWS_CATEGORIES[n.category] || NEWS_CATEGORIES.khac
