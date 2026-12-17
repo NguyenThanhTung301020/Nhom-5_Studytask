@@ -7,11 +7,17 @@ import { fetchStudentContacts } from '../utils/firebase.js'
 import UserAvatar from '../components/UserAvatar.js'
 import ClassImportModal from '../components/ClassImportModal.js'
 import { openContact } from '../components/ContactButton.js'
+import SortControl, { useSort } from '../components/SortControl.js'
+import { personSorts, applySort } from '../utils/sortList.js'
+import { downloadText } from '../utils/adminFilter.js'
+import { toCSV } from '../utils/sanitize.js'
 
 const { useState, useMemo, useEffect, createElement: h } = window.React
 
 const today = () => new Date().toISOString().split('T')[0]
 const fold = (s) => String(s || '').toLowerCase()
+// MSSV nằm trong hồ sơ liên hệ (contacts), không nằm trong tài khoản
+const sortsFor = (contacts) => personSorts({ studentId: u => (contacts[u.uid] || {}).studentId || '' }, ['name', 'given', 'studentId', 'class', 'cohort'])
 
 export default function Directory({ allUsers = [], subjects = [], role = 'teacher', user }) {
   const [search, setSearch] = useState('')
@@ -27,6 +33,8 @@ export default function Directory({ allUsers = [], subjects = [], role = 'teache
     return () => { off = true }
   }, [])
 
+  const sorts = useMemo(() => sortsFor(contacts), [contacts])
+  const sort = useSort('ho-so-sv', sorts, 'name')
   const subName = (id) => (subjects.find(s => s.id === id) || {}).name
   const subColor = (id) => (subjects.find(s => s.id === id) || {}).color || '#858796'
   const isAdmin = role === 'admin' || role === 'training' || role === 'finance'   // phòng ban xem toàn bộ
@@ -36,14 +44,21 @@ export default function Directory({ allUsers = [], subjects = [], role = 'teache
 
   const students = useMemo(() => allUsers.filter(u => u.role === 'student' && (isAdmin || studentInScope(user, u))), [allUsers, isAdmin, user])
 
-  const list = students
+  const list = applySort(students
     .filter(u => {
       if (!search) return true
       const c = contacts[u.uid] || {}
       const q = fold(search)
       return [u.name, u.username, u.className, u.cohort, c.email, c.phone, c.studentId].some(v => fold(v).includes(q))
     })
-    .sort((a, b) => (a.name || a.username || '').localeCompare(b.name || b.username || ''))
+  , sorts, sort.key, sort.dir)
+  // Phòng ban/Admin xuất danh sách đang xem theo đúng thứ tự đang sắp; giáo viên chỉ xem
+  const exportCSV = () => {
+    const head = ['STT', 'MSSV', 'Họ tên', 'Tên đăng nhập', 'Lớp', 'Khóa', 'Khoa', 'Ngành', 'Email', 'Số điện thoại']
+    const rows = list.map((u, i) => { const c = contacts[u.uid] || {}
+      return [i + 1, c.studentId || '', u.name || '', u.username || '', u.className || '', u.cohort || '', c.faculty || '', c.major || '', c.email || '', c.phone || u.phone || ''] })
+    downloadText(`ho-so-sinh-vien-${new Date().toISOString().slice(0, 10)}.csv`, toCSV([head, ...rows]))
+  }
 
   const card = (u) => {
     const r = ROLES[u.role] || ROLES.student
@@ -98,6 +113,9 @@ export default function Directory({ allUsers = [], subjects = [], role = 'teache
           h('span', { className: 'input-group-text bg-light border-end-0 text-muted' }, h('i', { className: 'bi bi-search' })),
           h('input', { className: 'form-control border-start-0', placeholder: 'Tìm tên, lớp, email, SĐT, MSSV...', value: search, onChange: e => { setSearch(e.target.value); setLimit(60) } })
         ),
+        h(SortControl, { options: sorts, value: sort.key, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle() }),
+        isAdmin && h('button', { className: 'btn btn-sm btn-outline-success', disabled: !list.length, onClick: exportCSV },
+          h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV'),
         // [D3] mục 14: nút nhập danh sách lớp – chỉ Admin và Phòng Đào tạo thấy
         canImport && h('button', { className: 'btn btn-sm btn-outline-secondary', onClick: () => setImporting(true) },
           h('i', { className: 'bi bi-file-earmark-arrow-up me-1' }), 'Nhập danh sách lớp')

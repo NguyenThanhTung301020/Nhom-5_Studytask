@@ -4,7 +4,9 @@ import UserAvatar from './UserAvatar.js'
 import { isFirebaseReady, getAllUsers, fetchStudentContacts, createAccountSecondary,
          adminUpdateUser, adminGetProfile, adminSetProfile, deleteUserData, sendResetEmail, adminSetPassword } from '../utils/firebase.js'
 import ConfirmModal from './ConfirmModal.jsx'
-import { filterUsers, usersToCSV, ROLE_FILTERS, STATUS_FILTERS, downloadText, classOptions, classOf, sortByStudentId, NO_CLASS } from '../utils/adminFilter.js'
+import { filterUsers, usersToCSV, ROLE_FILTERS, STATUS_FILTERS, downloadText, classOptions, classOf, NO_CLASS } from '../utils/adminFilter.js'
+import { personSorts, applySort } from '../utils/sortList.js'
+import SortControl, { useSort } from './SortControl.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -12,6 +14,9 @@ const today = () => new Date().toISOString().split('T')[0]
 const isExpired = (u) => u.expiresAt && u.expiresAt < today()
 // Mật khẩu tạm mặc định = tên đăng nhập + '123' (người dùng nên đổi sau khi nhận)
 const defaultPassword = (u) => (u.username || 'user') + '123'
+// Các cách sắp danh sách tài khoản (danh sách xuất CSV đi theo đúng thứ tự này)
+const ACCOUNT_SORTS = personSorts({ role: u => ROLES[u.role]?.label || u.role, className: classOf },
+  ['given', 'name', 'studentId', 'class', 'cohort', 'username', 'role', 'subjects', 'expires'])
 
 // ── Modal đổi mật khẩu cho một user ──
 function PasswordModal({ user, onApply, onResetEmail, onClose, working }) {
@@ -198,6 +203,7 @@ export default function AccountManager({ subjects = [] }) {
   const [limit,   setLimit]    = useState(50)
   const [contacts, setContacts] = useState({})     // MSSV, khoa, ngành, email, SĐT của sinh viên (như trang Hồ sơ sinh viên)
   const [openUid,  setOpenUid]  = useState(null)   // hàng đang mở rộng: xem chi tiết ngay tại chỗ
+  const sort = useSort('tai-khoan', ACCOUNT_SORTS)   // chưa chọn: lọc một lớp thì theo MSSV, còn lại theo họ tên
   const fb = isFirebaseReady()
 
   useEffect(() => {
@@ -220,8 +226,9 @@ export default function AccountManager({ subjects = [] }) {
   const classes = useMemo(() => classOptions(users), [users])
   const noClassCount = useMemo(() => users.filter(u => !classOf(u)).length, [users])
   const filtered = filterUsers(rich, { q, role: roleF, status: statusF, cls: classF })
-  // Lọc một lớp cụ thể: sắp theo MSSV để danh sách xuất ra giống danh sách lớp
-  const shown = classF !== 'all' && classF !== NO_CLASS ? sortByStudentId(filtered) : filtered
+  // Chưa chọn cách sắp: lọc một lớp cụ thể thì theo MSSV để danh sách xuất ra giống danh sách lớp
+  const sortKey = sort.key || (classF !== 'all' && classF !== NO_CLASS ? 'studentId' : 'name')
+  const shown = applySort(filtered, ACCOUNT_SORTS, sortKey, sort.dir)
   const subName = (id) => (subjects.find(x => x.id === id) || {}).name
   const fileTag = classF === 'all' ? '' : '-' + (classF === NO_CLASS ? 'chua-co-lop' : classF.replace(/[^\w.-]+/g, '_'))
   const exportShown = () => downloadText(`tai-khoan${fileTag}-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects))
@@ -329,6 +336,7 @@ export default function AccountManager({ subjects = [] }) {
         classes.map(([c, n]) => h('option', { key: c, value: c }, `Lớp ${c} (${n})`)),
         noClassCount > 0 && h('option', { value: NO_CLASS }, `Chưa có lớp (${noClassCount})`)),
       (q || roleF !== 'all' || statusF !== 'all' || classF !== 'all') &&h('button', { className: 'btn btn-sm btn-link', onClick: resetFilters }, 'Xóa lọc'),
+      h(SortControl, { options: ACCOUNT_SORTS, value: sortKey, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle(sortKey) }),
       h('span', { className: 'small text-muted ms-auto' }, `${shown.length.toLocaleString('vi-VN')}/${users.length.toLocaleString('vi-VN')} tài khoản`),
       h('button', { className: 'btn btn-sm btn-outline-success', disabled: !shown.length, onClick: exportShown },
         h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV (đã lọc)')

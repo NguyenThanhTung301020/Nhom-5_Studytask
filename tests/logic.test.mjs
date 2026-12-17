@@ -2197,3 +2197,51 @@ describe('Tin tức và Thông báo: ô tìm kiếm', () => {
     assert.deepEqual(searchNews(news, 'khong co tin nay'), [])
   })
 })
+
+describe('bộ sắp xếp danh sách lớn (sortList)', async () => {
+  const { sortRows, applySort, personSorts, givenName, SUBJECT_SORTS, GRAD_SORTS } = await import('../utils/sortList.js')
+  const sv = [
+    { uid: 'a', name: 'Trần Văn Bình', username: 'sv03', studentId: '2601010', className: 'K10A', cohort: '26', subjectIds: [1] },
+    { uid: 'b', name: 'Nguyễn Thị An', username: 'sv01', studentId: '2601002', className: 'K9B', cohort: '25', subjectIds: [] },
+    { uid: 'c', name: 'Lê Văn An', username: 'sv02', studentId: '', className: 'K10A', cohort: '26', subjectIds: [1, 2] },
+    { uid: 'd', name: 'Phạm Minh Châu', username: 'sv04', studentId: '2601001', className: '', cohort: '26' },
+  ]
+  const opts = personSorts()
+  const ids = (rows) => rows.map(r => r.uid)
+  test('tên theo kiểu danh sách lớp: theo tên rồi tới họ đệm', () => {
+    assert.equal(givenName('  Nguyễn Thị   An '), 'An')
+    assert.deepEqual(ids(applySort(sv, opts, 'given')), ['c', 'b', 'a', 'd'])
+    assert.deepEqual(ids(applySort(sv, opts, 'name')), ['c', 'b', 'd', 'a'])
+  })
+  test('MSSV so theo số; ô trống luôn nằm cuối dù đảo chiều', () => {
+    assert.deepEqual(ids(applySort(sv, opts, 'studentId')), ['d', 'b', 'a', 'c'])
+    assert.deepEqual(ids(applySort(sv, opts, 'studentId', 'desc')), ['a', 'b', 'd', 'c'])
+  })
+  test('lớp → MSSV: K9 trước K10, giảm dần chỉ đảo khóa chính, MSSV trong lớp vẫn tăng', () => {
+    assert.deepEqual(ids(applySort(sv, opts, 'class')), ['b', 'a', 'c', 'd'])
+    assert.deepEqual(ids(applySort(sv, opts, 'class', 'desc')), ['a', 'c', 'b', 'd'])
+  })
+  test('số học phần so theo số; khóa lạ giữ nguyên thứ tự; không đổi mảng gốc', () => {
+    assert.deepEqual(ids(applySort(sv, opts, 'subjects')), ['b', 'd', 'a', 'c'])
+    assert.deepEqual(ids(applySort(sv, opts, 'khong-co')), ['a', 'b', 'c', 'd'])
+    assert.equal(sv[0].uid, 'a')
+  })
+  test('only chọn và giữ thứ tự khóa; get thay cách lấy MSSV', () => {
+    const contacts = { a: { studentId: '3' }, b: { studentId: '1' } }
+    const o = personSorts({ studentId: u => (contacts[u.uid] || {}).studentId }, ['studentId', 'name'])
+    assert.deepEqual(o.map(x => x.key), ['studentId', 'name'])
+    assert.deepEqual(ids(applySort(sv, o, 'studentId')), ['b', 'a', 'c', 'd'])
+  })
+  test('ổn định khi mọi khóa bằng nhau', () => {
+    const rows = [{ k: 1, i: 0 }, { k: 1, i: 1 }, { k: 0, i: 2 }]
+    assert.deepEqual(sortRows(rows, [r => r.k]).map(r => r.i), [2, 0, 1])
+  })
+  test('học phần và phiếu tốt nghiệp: chiều mặc định theo từng cách sắp', () => {
+    const subs = [{ code: 'B', namHoc: '2025-2026', ky: '2' }, { code: 'A', namHoc: '2026-2027', ky: '1' }, { code: 'C', credits: 3 }]
+    assert.deepEqual(applySort(subs, SUBJECT_SORTS, 'code').map(s => s.code), ['A', 'B', 'C'])
+    assert.deepEqual(applySort(subs, SUBJECT_SORTS, 'term').map(s => s.code), ['A', 'B', 'C'])
+    const apps = [{ id: 1, gpa: 3.1, submittedAt: '2026-11-01' }, { id: 2, gpa: '', submittedAt: '2026-12-01' }, { id: 3, gpa: '3.6', submittedAt: '2026-10-01' }]
+    assert.deepEqual(applySort(apps, GRAD_SORTS, 'gpa').map(a => a.id), [3, 1, 2])
+    assert.deepEqual(applySort(apps, GRAD_SORTS, 'submitted').map(a => a.id), [2, 1, 3])
+  })
+})

@@ -8,6 +8,13 @@ import UserAvatar from '../components/UserAvatar.js'
 import { quizScoresErrorText } from '../utils/quizScores.js'
 import { fetchStudentContacts } from '../utils/firebase.js'
 import { matchesText } from '../utils/adminFilter.js'
+import { personSorts, applySort } from '../utils/sortList.js'
+import SortControl, { useSort } from '../components/SortControl.js'
+
+// Bảng "Theo sinh viên" của một học phần: mặc định điểm TB cao → thấp (như trước); MSSV lấy từ hồ sơ liên hệ
+const avgSort = { key: 'avg', label: 'Điểm TB', dir: 'desc', by: [s => (s.avg == null ? NaN : s.avg), s => String(s.classId || ''), s => String(s.name || '')] }
+const studentSortsFor = (contacts) => personSorts({ className: s => String(s.classId || ''), studentId: s => (contacts[s.uid] || {}).studentId || '', extra: [avgSort] },
+  ['avg', 'studentId', 'class', 'given', 'name'])
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -45,6 +52,8 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
     fetchStudentContacts().then(c => { if (!off) setContacts(c || {}) }).catch(e => console.warn('[Quản lý lớp] liên hệ:', e.message))
     return () => { off = true }
   }, [])
+  const studentSorts = useMemo(() => studentSortsFor(contacts), [contacts])
+  const sort = useSort('theo-sinh-vien', studentSorts, 'avg')
 
   useEffect(() => {
     let alive = true
@@ -218,7 +227,7 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
 
               // ── TAB: Theo sinh viên ──
               : tab === 'students' ? (() => {
-                  const sorted = data.students.slice().sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1) || String(a.classId).localeCompare(String(b.classId)) || String(a.name).localeCompare(String(b.name), 'vi'))
+                  const sorted = applySort(data.students, studentSorts, sort.key, sort.dir)
                   const userOf = (uid) => allUsers.find(u => u.uid === uid) || {}
                   const found = sorted.filter(s => { const c = contacts[s.uid] || {}; const u = userOf(s.uid)
                     return matchesText([s.name, s.username, s.classId, u.className, u.cohort, c.studentId, c.email, c.phone, c.faculty, c.major], search) })
@@ -228,6 +237,7 @@ export default function Reports({ subjects = [], quizzes = [], materials = [], h
                     h('div', { className: 'input-group input-group-sm', style: { maxWidth: 320 } },
                       h('span', { className: 'input-group-text bg-light border-end-0 text-muted' }, h('i', { className: 'bi bi-search' })),
                       h('input', { className: 'form-control border-start-0', type: 'search', 'aria-label': 'Tìm sinh viên', placeholder: 'Tìm tên, MSSV, lớp, email, SĐT…', value: search, onChange: e => { setSearch(e.target.value); setLimit(60) } })),
+                    h(SortControl, { options: studentSorts, value: sort.key, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle() }),
                     h('span', { className: 'small text-muted ms-auto' }, `${found.length.toLocaleString('vi-VN')}/${sorted.length.toLocaleString('vi-VN')} sinh viên`)),
                   h('div', { className: 'table-responsive' },
                     h('table', { className: 'table table-hover align-middle mb-0 report-table' },

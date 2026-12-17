@@ -10,6 +10,8 @@ import { uploadGraduationFile } from '../utils/firebase.js'
 import { studentTodo, isEvidenceUrl, isGradFile } from '../utils/graduationAudit.js'
 import GraduationDetail from '../components/GraduationDetail.js'
 import { matchesText } from '../utils/adminFilter.js'
+import { applySort, GRAD_SORTS } from '../utils/sortList.js'
+import SortControl, { useSort } from '../components/SortControl.js'
 import { useTranscript } from './Transcript.js'
 
 const { useState, useEffect, createElement: h } = window.React
@@ -263,19 +265,21 @@ function TrainingGraduation({ user, subjects }) {
   const [open, setOpen]     = useState(null)
   const [q, setQ]           = useState('')
   const [msg, setMsg]       = useState(null)
+  const sort = useSort('xet-tot-nghiep', GRAD_SORTS, 'submitted')
   const load = async () => { try { setApps(await listDocuments('graduationApps')) } catch (e) { setMsg({ type: 'danger', text: errorText(e) }); setApps([]) } }
   useEffect(() => { load() }, [])
 
   const saved = (text) => { setOpen(null); setMsg({ type: 'success', text }); load() }
-  const exportCSV = () => {
+  // Xuất đúng các phiếu đang xem (theo bộ lọc trạng thái, ô tìm) và theo thứ tự đang sắp
+  const exportCSV = (shown) => {
     const rows = [['MSSV', 'Họ tên', 'Lớp', 'Ngành', 'Đợt', 'TC', 'GPA', 'Trạng thái', 'Ý kiến'],
-      ...apps.map(a => [a.studentId, a.name, a.className, a.major, a.round, a.credits, a.gpa, GRAD_STATUS[a.status]?.label, a.review || ''])]
+      ...shown.map(a => [a.studentId, a.name, a.className, a.major, a.round, a.credits, a.gpa, GRAD_STATUS[a.status]?.label, a.review || ''])]
     const csv = toCSV(rows)
     const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); el.download = 'xet-tot-nghiep.csv'; el.click()
   }
 
   if (!apps) return h('div', { className: 'text-center py-5' }, h('div', { className: 'spinner-border text-primary' }))
-  const shown = apps.filter(a => (filter === 'all' || a.status === filter) && matchesText([a.name, a.studentId, a.className, a.major, a.round], q)).sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''))
+  const shown = applySort(apps.filter(a => (filter === 'all' || a.status === filter) && matchesText([a.name, a.studentId, a.className, a.major, a.round], q)), GRAD_SORTS, sort.key, sort.dir)
   const count = (k) => apps.filter(a => a.status === k).length
 
   return h(Frag, null,
@@ -284,7 +288,8 @@ function TrainingGraduation({ user, subjects }) {
       h('button', { className: `btn btn-sm ${filter === 'all' ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setFilter('all') }, `Tất cả (${apps.length})`),
       Object.entries(GRAD_STATUS).map(([k, s]) => h('button', { key: k, className: `btn btn-sm ${filter === k ? 'btn-primary' : 'btn-outline-primary'}`, onClick: () => setFilter(k) }, `${s.label} (${count(k)})`)),
       h('input', { className: 'form-control form-control-sm ms-auto', style: { maxWidth: 220 }, type: 'search', 'aria-label': 'Tìm phiếu', placeholder: 'Tìm tên, MSSV, lớp…', value: q, onChange: e => setQ(e.target.value) }),
-      h('button', { className: 'btn btn-sm btn-outline-secondary', disabled: !apps.length, onClick: exportCSV }, h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV')),
+      h(SortControl, { options: GRAD_SORTS, value: sort.key, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle() }),
+      h('button', { className: 'btn btn-sm btn-outline-secondary', disabled: !shown.length, onClick: () => exportCSV(shown) }, h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV (đã lọc)')),
     h('div', { className: 'card border-0 shadow-sm' }, h('div', { className: 'table-responsive' },
       h('table', { className: 'table table-hover align-middle mb-0 report-table' },
         h('thead', null, h('tr', null, ['Sinh viên', 'Lớp', 'Đợt', 'TC', 'GPA', 'Tự kiểm tra', 'Trạng thái', ''].map(t => h('th', { key: t }, t)))),
