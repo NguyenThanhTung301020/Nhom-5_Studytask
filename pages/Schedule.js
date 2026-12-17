@@ -9,6 +9,7 @@ import { scheduleText } from '../utils/roleText.js'
 import { hasRoomQuiz, canUseRoomQuiz, examPhase, quizzesForExam } from '../utils/exams.js'
 import { ExamEntryModal, ExamRoomPanel } from './ExamRoom.js'
 import { TermSelect, ExportButton } from '../components/TermFilter.js'
+import { matchesSchedule } from '../utils/scheduleSearch.js'
 
 const { useState, useEffect, createElement: h } = window.React
 
@@ -256,6 +257,7 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
   const [week,     setWeek]     = useState(() => mondayOf(todayIso()))   // Thứ Hai của tuần đang xem
   const [fKhoa,    setFKhoa]    = useState('')      // bộ lọc khóa ('' = tất cả khóa trong phạm vi của tôi)
   const [fTerm,    setFTerm]    = useState(null)    // bộ lọc học kỳ: null = mặc định học kỳ hiện tại, '' = tất cả học kỳ
+  const [q,        setQ]        = useState('')      // từ khóa tìm (dùng chung cho hai tab)
   const [room,     setRoom]     = useState(null)    // { kind: 'enter' | 'panel', exam } phòng thi trực tuyến đang mở
   const [, tick] = useState(0)                      // làm mới mỗi 30 giây để nút "Vào phòng thi" hiện đúng giờ
   useEffect(() => { const t = setInterval(() => tick(n => n + 1), 30000); return () => clearInterval(t) }, [])
@@ -299,8 +301,9 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
   const termSel = fTerm === null ? (defaultTermSel(termItems) || TERM_RECENT) : fTerm
   const inScopeTK = (x) => inKhoa(x, fKhoa, subjectOf) && inTerm(x, termSel, subjectOf, displayYears)
   const classChoices = classesInItems(allItems.filter(inScopeTK))
+  const hit = (x, kind) => matchesSchedule(x, subjectOf(x.subjectId), q, kind)
   const visible = (x) => inScopeTK(x) && (!fClass || x.classId === fClass)
-  const shownSchedule = schedule.filter(visible), shownExams = exams.filter(visible)
+  const shownSchedule = schedule.filter(c => visible(c) && hit(c, 'class')), shownExams = exams.filter(e => visible(e) && hit(e, 'exam'))
   const showFilters = role !== 'student' && (khoaOpts.length > 1 || termOpts.length > 1 || classChoices.length > 1)
   // Ô chọn môn trong form chỉ liệt kê học phần của học kỳ đang lọc (kèm môn của mục đang sửa) để không dài theo số năm
   const modalSubjects = (extraId) => subjects.filter(sb => !isGuidedSubject(sb) && (sb.id === extraId || inTerm(sb, termSel, undefined, displayYears) && inKhoa(sb, fKhoa)))   // môn hướng dẫn không xếp lịch
@@ -318,8 +321,14 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
   const weekClassChoices = classesInItems(activeThisWeek.filter(c => inKhoa(c, fKhoa, subjectOf)))
   const weekOk = (x) => inKhoa(x, fKhoa, subjectOf) && (!fClass || x.classId === fClass)
   const byTime = (a, b) => (a.tietStart || 99) - (b.tietStart || 99) || String(a.start || '').localeCompare(String(b.start || ''))
-  const dayItems = (d) => schedule.filter(c => weekOk(c) && classOnDate(c, d.iso)).sort(byTime)
-  const dayExams = (d) => exams.filter(e => weekOk(e) && e.date === d.iso).sort(byTime)
+  const dayItems = (d) => schedule.filter(c => weekOk(c) && classOnDate(c, d.iso) && hit(c, 'class')).sort(byTime)
+  const dayExams = (d) => exams.filter(e => weekOk(e) && e.date === d.iso && hit(e, 'exam')).sort(byTime)
+  const searching = q.trim() !== ''
+  // Ô tìm theo từ khóa: tên/mã học phần, lớp, phòng, giáo viên, hình thức, học kỳ, thứ, ghi chú
+  const searchBox = h('div', { className: 'position-relative', style: { flex: '1 1 220px', maxWidth: 320 } },
+    h('i', { className: 'bi bi-search text-muted position-absolute', style: { left: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' } }),
+    h('input', { type: 'search', className: 'form-control form-control-sm', style: { paddingLeft: 30 }, value: q, onChange: e => setQ(e.target.value),
+      placeholder: 'Tìm môn, mã HP, lớp, phòng, giáo viên…', 'aria-label': 'Tìm theo từ khóa trong lịch học và lịch thi' }))
   const weekCount = weekDays.reduce((n, d) => n + dayItems(d).length, 0)
   const weekExamCount = weekDays.reduce((n, d) => n + dayExams(d).length, 0)
   const weekTerms = [...new Map(weekDays.flatMap(d => dayItems(d)).map(c => [termKey(termInfoOf(c, subjectOf) || {}), termInfoOf(c, subjectOf) || c])).entries()]
@@ -413,18 +422,26 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
           h('input', { type: 'date', className: 'form-control form-control-sm', style: { width: 'auto' }, value: today === week ? today : '', 'aria-label': 'Chọn ngày để chuyển tới tuần chứa ngày đó',
             onChange: e => e.target.value && setWeek(mondayOf(e.target.value)) }))
       ),
-      (weekKhoaOpts.length > 1 || weekClassChoices.length > 1) && h('div', { className: 'card-body border-top py-2 px-3 d-flex flex-wrap align-items-center gap-2' },
-        h('i', { className: 'bi bi-funnel text-muted' }),
+      h('div', { className: 'card-body border-top py-2 px-3 d-flex flex-wrap align-items-center gap-2' },
+        searchBox,
+        (weekKhoaOpts.length > 1 || weekClassChoices.length > 1) && h('i', { className: 'bi bi-funnel text-muted ms-1' }),
         weekKhoaOpts.length > 1 && h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, value: fKhoa, onChange: e => { setFKhoa(e.target.value); setFClass('') }, 'aria-label': 'Lọc theo khóa' },
           h('option', { value: '' }, 'Tất cả khóa'), weekKhoaOpts.map(k => h('option', { key: k, value: k }, `Khóa ${k}`))),
         weekClassChoices.length > 1 && h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, value: fClass, onChange: e => setFClass(e.target.value), 'aria-label': 'Lọc theo lớp' },
           h('option', { value: '' }, `Tất cả lớp (${weekClassChoices.length})`), weekClassChoices.map(c => h('option', { key: c.id, value: c.id }, c.name))),
-        (fKhoa || fClass) && h('button', { className: 'btn btn-sm btn-link', onClick: () => { setFKhoa(''); setFClass('') } }, 'Bỏ lọc'))
+        (fKhoa || fClass || searching) && h('button', { className: 'btn btn-sm btn-link', onClick: () => { setFKhoa(''); setFClass(''); setQ('') } }, 'Bỏ lọc'))
     ),
+
+    // Tab lịch thi của sinh viên (không có các ô lọc khóa/học kỳ/lớp): chỉ có ô tìm
+    tab === 'thi' && !showFilters && h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-4' },
+      searchBox,
+      searching && h('button', { className: 'btn btn-sm btn-link', onClick: () => setQ('') }, 'Xóa từ khóa'),
+      searching && h('small', { className: 'text-muted ms-1' }, `${shownExams.length} lịch thi khớp`)),
 
     // Tab lịch thi: lọc theo khóa, học kỳ, lớp (mặc định học kỳ hiện tại)
     tab === 'thi' && showFilters && h('div', { className: 'd-flex flex-wrap align-items-center gap-2 mb-4' },
-      h('i', { className: 'bi bi-funnel text-muted' }),
+      searchBox,
+      h('i', { className: 'bi bi-funnel text-muted ms-1' }),
       khoaOpts.length > 1 && h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, value: fKhoa, onChange: e => { setFKhoa(e.target.value); setFClass('') }, 'aria-label': 'Lọc theo khóa' },
         h('option', { value: '' }, 'Tất cả khóa'),
         khoaOpts.map(k => h('option', { key: k, value: k }, `Khóa ${k}`))
@@ -435,7 +452,8 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
         classChoices.map(c => h('option', { key: c.id, value: c.id }, c.name))
       ),
       !isDefault && h('button', { className: 'btn btn-sm btn-link', onClick: resetFilters }, 'Về học kỳ hiện tại'),
-      h('small', { className: 'text-muted ms-1' }, `${shownExams.length} lịch thi`, termSel && termOpts.find(t => t.key === termSel)?.current ? ' · học kỳ hiện tại' : ''),
+      searching && h('button', { className: 'btn btn-sm btn-link', onClick: () => setQ('') }, 'Xóa từ khóa'),
+      h('small', { className: 'text-muted ms-1' }, `${shownExams.length} lịch thi${searching ? ' khớp' : ''}`, termSel && termOpts.find(t => t.key === termSel)?.current ? ' · học kỳ hiện tại' : ''),
       h('div', { className: 'ms-auto d-flex flex-wrap gap-2' },
         h(ExportButton, { filename: 'lich-thi.csv', count: shownExams.length, label: 'Trích lục lịch thi',
           header: ['Mã HP', 'Học phần', 'Khóa', 'Năm học', 'Học kỳ', 'Lớp', 'Ngày thi', 'Bắt đầu', 'Kết thúc', 'Phòng', 'Hình thức', 'Giám thị'],
@@ -451,7 +469,8 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
 
     // ── TAB: Thời khóa biểu theo tuần ──
     tab === 'tkb' && h('div', { className: 'd-flex flex-column gap-3' },
-      weekDays.filter(d => d.day !== 8 || dayItems(d).length || dayExams(d).length).map(d => {
+      // Đang tìm: chỉ hiện những ngày có mục khớp (ngày khác không phải "Nghỉ", chỉ là không khớp)
+      weekDays.filter(d => (searching ? false : d.day !== 8) || dayItems(d).length || dayExams(d).length).map(d => {
         const items = dayItems(d), exs = dayExams(d), isToday = d.iso === today
         const [yy, mm, dd] = d.iso.split('-')
         return h('div', { key: d.iso, className: `card border-0 shadow-sm${isToday ? ' border border-primary' : ''}`, style: isToday ? { boxShadow: '0 0 0 2px var(--primary)' } : undefined },
@@ -476,7 +495,11 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
           )
         )
       }),
-      weekCount === 0 && weekExamCount === 0 && h('div', { className: 'text-center text-muted py-4' },
+      weekCount === 0 && weekExamCount === 0 && searching && h('div', { className: 'text-center text-muted py-4' },
+        h('i', { className: 'bi bi-search fs-1 d-block mb-2 opacity-25' }),
+        h('p', { className: 'mb-1' }, `Tuần này không có tiết học hay lịch thi nào khớp "${q.trim()}".`),
+        h('small', null, 'Ô tìm chỉ tìm trong tuần đang xem. Thử từ khóa khác, chuyển tuần, hoặc bấm "Bỏ lọc".')),
+      weekCount === 0 && weekExamCount === 0 && !searching && h('div', { className: 'text-center text-muted py-4' },
         h('i', { className: 'bi bi-calendar-x fs-1 d-block mb-2 opacity-25' }),
         h('p', { className: 'mb-1' }, T.noClassWeek),
         h('small', null, 'Có thể tuần này nằm ngoài thời gian học kỳ (nghỉ hoặc kỳ thi). Dùng "Tuần trước", "Tuần sau" hoặc chọn ngày để chuyển tuần.')),
@@ -492,7 +515,7 @@ export default function Schedule({ schedule = [], setSchedule, exams = [], setEx
       sortedExams.length === 0
         ? h('div', { className: 'text-center text-muted py-5' },
             h('i', { className: 'bi bi-clipboard-x fs-1 d-block mb-3 opacity-25' }),
-            h('p', null, isTeacher ? T.examNoItems : 'Chưa có lịch thi.')
+            h('p', null, searching ? `Không có lịch thi nào khớp "${q.trim()}".` : isTeacher ? T.examNoItems : 'Chưa có lịch thi.')
           )
         : h('div', { className: 'row g-3' },
             sortedExams.map(e => {
