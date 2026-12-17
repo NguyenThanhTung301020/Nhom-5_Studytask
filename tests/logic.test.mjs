@@ -1884,7 +1884,7 @@ describe('PWA – manifest và service worker', () => {
 })
 
 // ── Tin tức và Thông báo: quyền đăng, kho lưu trữ ──
-import { scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList } from '../utils/notices.js'
+import { scopeOf, postScopes, canEditItem, authorLabel, attachmentError, archiveList, searchNews } from '../utils/notices.js'
 
 describe('notices – quyền đăng và lưu trữ', () => {
   const gv = { uid: 'g1', role: 'teacher', name: 'Cô A' }
@@ -2174,5 +2174,26 @@ describe('tìm theo từ khóa trong thời khóa biểu và lịch thi (schedul
     assert.equal(matchesSchedule(cls, sub, '   '), true)
     assert.equal(matchesSchedule({ classId: 'CNTT26-02', room: 'A1.101' }, undefined, 'a1.101'), true)
     assert.doesNotMatch(scheduleSearchText({ classId: 'X' }, {}), /undefined|null/)
+  })
+})
+
+describe('Tin tức và Thông báo: ô tìm kiếm', () => {
+  const news = [
+    { id: 1, title: 'Nhắc hạn nộp học phí học kỳ 1', content: 'Hạn nộp là ngày 30/12/2026.', author: 'Phòng Tài chính', date: '2026-12-01' },
+    { id: 2, title: 'Lịch thi cuối kỳ', content: 'Thi từ 21/12.', author: 'Phòng Đào tạo', date: '2026-11-26', attachments: [{ url: 'u', name: 'lich-thi-HK1.pdf' }] },
+    { id: 3, title: 'Khảo sát', content: '', author: 'Phòng Đào tạo', date: '2026-11-01', topic: 'khaoSat' },
+  ]
+  test('rỗng thì giữ nguyên; không phân biệt dấu, hoa thường; nhiều từ phải khớp đủ', () => {
+    assert.equal(searchNews(news, '  '), news)
+    assert.deepEqual(searchNews(news, 'HOC PHI').map(n => n.id), [1])
+    assert.deepEqual(searchNews(news, 'phòng đào tạo').map(n => n.id), [2, 3])
+    assert.deepEqual(searchNews(news, 'dao tao thi').map(n => n.id), [2])
+  })
+  test('tìm cả nội dung, tên tệp đính kèm, loại thông báo và ngày đăng', () => {
+    assert.deepEqual(searchNews(news, '30/12').map(n => n.id), [1])
+    assert.deepEqual(searchNews(news, 'hk1.pdf').map(n => n.id), [2])
+    assert.deepEqual(searchNews(news, 'tong ket cuoi ky').map(n => n.id), [3])
+    assert.deepEqual(searchNews(news, '26/11/2026').map(n => n.id), [2])
+    assert.deepEqual(searchNews(news, 'khong co tin nay'), [])
   })
 })
