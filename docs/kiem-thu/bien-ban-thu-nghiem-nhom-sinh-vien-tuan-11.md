@@ -18,6 +18,7 @@ Việc 10 tuần 11. Người thực hiện: Nguyễn Thanh Tùng (24TX810027). 
 
 Tài liệu đi kèm:
 
+- **minh chứng:** [kết quả khảo sát ngày 17/12/2026](ket-qua-khao-sat-thu-nghiem-17-12.md), toàn bộ 15 phiếu, ẩn danh KS01–KS15;
 - [hướng dẫn 9 nhiệm vụ](huong-dan-thu-nghiem-nhom-sinh-vien.md) (tuần 10, giữ nguyên);
 - [kịch bản, biểu mẫu và cách tính KPI tuần 11](kich-ban-thu-nghiem-tuan-11.md);
 - công cụ tổng hợp `scripts/kiem-thu/tong-hop-thu-nghiem.py`.
@@ -46,7 +47,7 @@ Lần thử này không dùng lại số liệu khảo sát ngày 26/11/2026.
 
 ## 3. Số người tham gia thực tế (K1)
 
-**15 người**, cả 15 chọn "Tôi đồng ý tham gia và cho phép nhóm dùng câu trả lời ẩn danh". Mã KS01–KS15 theo thứ tự gửi phiếu. Không thu họ tên, MSSV, email.
+**15 người**, cả 15 chọn "Tôi đồng ý tham gia và cho phép nhóm dùng câu trả lời ẩn danh". Mã KS01–KS15 theo thứ tự gửi phiếu. Không thu họ tên, MSSV, email. Câu trả lời từng phiếu: [minh chứng](ket-qua-khao-sat-thu-nghiem-17-12.md) mục 2.
 
 | Đặc điểm | Số người |
 |---|---|
@@ -179,7 +180,7 @@ C4 và C10 là câu ý phủ định, càng thấp càng tốt. Điểm trung b�
 
 ## 8. Phản hồi (K3)
 
-Trích nguyên văn ngắn, mã KSxx theo thứ tự gửi phiếu.
+Trích nguyên văn ngắn, mã KSxx theo thứ tự gửi phiếu. Toàn bộ câu trả lời mở: [minh chứng](ket-qua-khao-sat-thu-nghiem-17-12.md) mục 3.
 
 ### 8.1. Khó khăn, thao tác gây nhầm lẫn
 
