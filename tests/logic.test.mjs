@@ -2130,3 +2130,34 @@ test('Web Push: service worker có push + notificationclick, vẫn không có fe
   const chat = readFileSync(new URL('../utils/chat.js', import.meta.url), 'utf8')
   assert.match(chat, /syncPush\(\)/)       // gắn lại đăng ký sau mỗi lần đăng nhập
 })
+
+// ── Tìm kiếm theo từ khóa ở trang Xếp lịch học & Lịch thi ──
+import { matchesSchedule, scheduleSearchText } from '../utils/scheduleSearch.js'
+describe('tìm theo từ khóa trong thời khóa biểu và lịch thi (scheduleSearch)', () => {
+  const sub = { id: 7, name: 'Quản lý dự án Công nghệ thông tin', code: 'IT4501', namHoc: '2026-2027', ky: '1' }
+  const cls = { id: 'c1', subjectId: 7, classId: 'CNTT23-08', room: 'A4.401', teacher: 'PGS.TS. Vũ Thu Oanh', format: 'offline', day: 2, description: 'Mang laptop' }
+  const exam = { id: 'e1', subjectId: 7, classId: 'CNTT23-08', room: 'B2.101', teacher: 'ThS. Lê Minh', format: 'tracNghiem', date: '2026-12-21' }
+  test('tìm theo tên môn không dấu, không phân biệt hoa thường, đủ mọi từ', () => {
+    assert.equal(matchesSchedule(cls, sub, 'quan ly du an'), true)
+    assert.equal(matchesSchedule(cls, sub, 'QUẢN LÝ'), true)
+    assert.equal(matchesSchedule(cls, sub, 'quan ly giai tich'), false)
+  })
+  test('tìm theo mã HP, lớp, phòng, giáo viên, hình thức, học kỳ, thứ, ghi chú', () => {
+    for (const q of ['it4501', 'cntt23-08', 'a4.401', 'vu thu oanh', 'truc tiep', 'hk1', '2026-2027', 'thu hai', 'laptop'])
+      assert.equal(matchesSchedule(cls, sub, q), true, q)
+    assert.equal(matchesSchedule(cls, sub, 'cntt23-05'), false)
+    assert.equal(matchesSchedule(cls, sub, 'truc tuyen'), false)
+  })
+  test('lịch thi: hình thức thi, giám thị, thứ theo ngày thi', () => {
+    assert.equal(matchesSchedule(exam, sub, 'trac nghiem', 'exam'), true)
+    assert.equal(matchesSchedule(exam, sub, 'le minh b2.101', 'exam'), true)
+    assert.equal(matchesSchedule(exam, sub, 'thu 2', 'exam'), true)          // 21/12/2026 là Thứ Hai
+    assert.equal(matchesSchedule(exam, sub, 'tu luan', 'exam'), false)
+  })
+  test('từ khóa rỗng hoặc toàn dấu cách khớp tất cả; thiếu học phần vẫn tìm được theo lớp, phòng', () => {
+    assert.equal(matchesSchedule(cls, sub, ''), true)
+    assert.equal(matchesSchedule(cls, sub, '   '), true)
+    assert.equal(matchesSchedule({ classId: 'CNTT26-02', room: 'A1.101' }, undefined, 'a1.101'), true)
+    assert.doesNotMatch(scheduleSearchText({ classId: 'X' }, {}), /undefined|null/)
+  })
+})
