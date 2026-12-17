@@ -4,8 +4,10 @@ import { offeringTitle } from '../utils/scope.js'
 import { scheduleText } from '../utils/roleText.js'
 import { hasRoomQuiz } from '../utils/exams.js'
 import { monthEvents, monthGrid, todayIso } from '../utils/periods.js'
+import { foldText } from '../utils/library.js'
 
-const { useState, useMemo, createElement: h } = window.React
+const { useState, useMemo, useRef, useEffect, createElement: h } = window.React
+const XL = 1200                       // từ màn hình xl hai cột đứng cạnh nhau: khung ngày cao bằng lưới tháng
 
 const WEEK_HEAD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 
@@ -16,6 +18,19 @@ export default function MonthCalendar({ schedule = [], exams = [], subjects = []
   const [selected, setSel]  = useState(todayIso())
   const [show, setShow]     = useState({ class: true, exam: true })
   const [subjectId, setSub] = useState('')
+  const [q, setQ]           = useState('')       // tìm trong danh sách của ngày đang chọn (môn, mã, phòng, giảng viên)
+  const [listOpen, setOpen] = useState(true)
+  const gridRef = useRef(null)
+  const [gridH, setGridH]   = useState(null)
+  // Khung ngày đang chọn cao bằng lưới tháng rồi cuộn bên trong, để ngày nhiều lớp (Admin xem toàn trường) không kéo dài trang
+  useEffect(() => {
+    const el = gridRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const fit = () => setGridH(window.innerWidth >= XL ? el.offsetHeight : null)
+    const ro = new ResizeObserver(fit)
+    ro.observe(el); window.addEventListener('resize', fit); fit()
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit) }
+  }, [])
 
   const subjectOf = (id) => subjects.find(s => s.id === id) || {}
   const fSchedule = useMemo(() => schedule.filter(c => !subjectId || c.subjectId === Number(subjectId)), [schedule, subjectId])
@@ -70,6 +85,12 @@ export default function MonthCalendar({ schedule = [], exams = [], subjects = []
 
   const selDate = new Date(selected + 'T00:00:00')
   const selEvents = events[selected] || []
+  const words = foldText(q).split(/\s+/).filter(Boolean)
+  const shown = words.length ? selEvents.filter(e => {
+    const sub = subjectOf(e.subjectId)
+    const text = foldText([sub.name, sub.code, e.room, e.teacher, e.kind === 'exam' ? 'lich thi' : ''].join(' '))
+    return words.every(w => text.includes(w))
+  }) : selEvents
   const monthLabel = `Tháng ${ym.m + 1}/${ym.y}`
 
   return h('div', { className: 'container-fluid py-4' },
@@ -115,7 +136,7 @@ export default function MonthCalendar({ schedule = [], exams = [], subjects = []
     h('div', { className: 'row g-3' },
       // Lưới tháng
       h('div', { className: 'col-12 col-xl-8' },
-        h('div', { className: 'card border-0 shadow-sm' },
+        h('div', { className: 'card border-0 shadow-sm', ref: gridRef },
           h('div', { className: 'mcal-grid mcal-head' }, WEEK_HEAD.map(w => h('div', { key: w, className: `mcal-head-cell${w === 'CN' ? ' text-danger' : ''}` }, w))),
           h('div', { className: 'mcal-grid' },
             cells.map(c => {
@@ -136,17 +157,30 @@ export default function MonthCalendar({ schedule = [], exams = [], subjects = []
         )
       ),
 
-      // Chi tiết ngày được chọn
+      // Chi tiết ngày được chọn: cao bằng lưới tháng, có ô tìm và cuộn bên trong; bấm tiêu đề để thu gọn / mở danh sách
       h('div', { className: 'col-12 col-xl-4' },
-        h('div', { className: 'card border-0 shadow-sm h-100' },
-          h('div', { className: 'card-header bg-transparent border-0 pt-3 px-4 fw-bold' },
-            h('i', { className: 'bi bi-calendar-day me-2', style: { color: 'var(--primary)' } }),
-            selDate.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })),
-          h('div', { className: 'card-body pt-2 px-4 pb-3 d-flex flex-column gap-2' },
+        h('div', { className: 'card border-0 shadow-sm d-flex flex-column', style: gridH && listOpen ? { height: gridH } : undefined },
+          h('div', { className: 'card-header bg-transparent border-0 pt-3 px-4 d-flex align-items-center gap-2' },
+            h('button', { type: 'button', className: 'btn btn-link p-0 text-reset text-decoration-none fw-bold text-start flex-grow-1 min-w-0',
+              'aria-expanded': listOpen, 'aria-controls': 'mcal-day-list', onClick: () => setOpen(o => !o), title: listOpen ? 'Thu gọn danh sách' : 'Mở danh sách' },
+              h('i', { className: 'bi bi-calendar-day me-2', style: { color: 'var(--primary)' } }),
+              selDate.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })),
+            selEvents.length > 0 && h('span', { className: 'badge bg-primary-subtle text-primary' }, words.length ? `${shown.length}/${selEvents.length}` : selEvents.length),
+            h('button', { type: 'button', className: 'btn btn-sm btn-light', onClick: () => setOpen(o => !o), 'aria-label': listOpen ? 'Thu gọn danh sách' : 'Mở danh sách' },
+              h('i', { className: `bi bi-chevron-${listOpen ? 'up' : 'down'}` }))),
+          listOpen && selEvents.length > 0 && h('div', { className: 'px-4 pb-2' },
+            h('div', { className: 'input-group input-group-sm' },
+              h('span', { className: 'input-group-text' }, h('i', { className: 'bi bi-search' })),
+              h('input', { type: 'search', className: 'form-control', placeholder: 'Tìm môn, mã môn, phòng, giảng viên', value: q,
+                'aria-label': 'Tìm trong lịch của ngày đang chọn', onChange: e => setQ(e.target.value) }))),
+          listOpen && h('div', { id: 'mcal-day-list', className: 'card-body pt-1 px-4 pb-3 d-flex flex-column gap-2 flex-grow-1',
+            style: { overflowY: 'auto', minHeight: 0, ...(gridH ? {} : { maxHeight: 480 }) } },
             selEvents.length === 0
               ? h('div', { className: 'text-muted small py-3 text-center' }, h('i', { className: 'bi bi-cup-hot d-block fs-3 mb-2 opacity-50' }), T.empty)
-              : selEvents.map(detail)
-          )
+              : shown.length === 0
+                ? h('div', { className: 'text-muted small py-3 text-center' }, 'Không có lịch nào khớp với từ khóa.')
+                : shown.map(detail)),
+          !listOpen && selEvents.length > 0 && h('div', { className: 'px-4 pb-3 small text-muted' }, `${selEvents.length} lịch trong ngày. Bấm để mở danh sách.`)
         )
       )
     )
