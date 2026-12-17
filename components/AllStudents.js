@@ -1,12 +1,18 @@
 // components/AllStudents.js – Quản lý lớp học: mặc định hiện toàn bộ sinh viên; lọc theo lớp/khóa khi cần
 import { studentInScope } from '../utils/scope.js'
-import { matchesText } from '../utils/adminFilter.js'
+import { matchesText, downloadText } from '../utils/adminFilter.js'
+import { personSorts, applySort } from '../utils/sortList.js'
+import { toCSV } from '../utils/sanitize.js'
+import SortControl, { useSort } from './SortControl.js'
 import { fetchStudentContacts } from '../utils/firebase.js'
 import UserAvatar from './UserAvatar.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
 const classOf = (u) => u.classId || u.className || ''
+const SORT_KEYS = ['class', 'studentId', 'given', 'name', 'cohort', 'subjects']
+// MSSV nằm trong hồ sơ liên hệ (contacts), không nằm trong tài khoản
+const sortsFor = (contacts) => personSorts({ className: classOf, studentId: u => (contacts[u.uid] || {}).studentId || '' }, SORT_KEYS)
 
 export default function AllStudents({ user, allUsers = [], subjects = [] }) {
   const [q, setQ] = useState('')
@@ -15,6 +21,8 @@ export default function AllStudents({ user, allUsers = [], subjects = [] }) {
   const [limit, setLimit] = useState(60)
   const [openUid, setOpenUid] = useState(null)
   const [contacts, setContacts] = useState({})
+  const sorts = useMemo(() => sortsFor(contacts), [contacts])
+  const sort = useSort('quan-ly-lop', sorts, 'class')
   useEffect(() => {
     let off = false
     fetchStudentContacts().then(c => { if (!off) setContacts(c || {}) }).catch(e => console.warn('[Quản lý lớp] liên hệ:', e.message))
@@ -26,11 +34,19 @@ export default function AllStudents({ user, allUsers = [], subjects = [] }) {
   const cohorts = useMemo(() => [...new Set(students.map(u => u.cohort).filter(Boolean))].sort(), [students])
   const found = useMemo(() => students
     .filter(u => (!cls || classOf(u) === cls) && (!cohort || u.cohort === cohort))
-    .filter(u => { const c = contacts[u.uid] || {}; return matchesText([u.name, u.username, classOf(u), u.cohort, c.studentId, c.email, c.phone, c.faculty, c.major], q) })
-    .sort((a, b) => String(classOf(a)).localeCompare(String(classOf(b))) || String(a.name).localeCompare(String(b.name), 'vi')),
+    .filter(u => { const c = contacts[u.uid] || {}; return matchesText([u.name, u.username, classOf(u), u.cohort, c.studentId, c.email, c.phone, c.faculty, c.major], q) }),
   [students, cls, cohort, q, contacts])
+  const shown = useMemo(() => applySort(found, sorts, sort.key, sort.dir), [found, sorts, sort.key, sort.dir])
   const subName = (id) => (subjects.find(x => x.id === id) || {}).name
   const filtered = !!(q || cls || cohort)
+  // Xuất đúng danh sách đang xem, theo thứ tự đang sắp (ví dụ một lớp theo MSSV)
+  const exportCSV = () => {
+    const head = ['STT', 'MSSV', 'Họ tên', 'Tên đăng nhập', 'Lớp', 'Khóa', 'Khoa', 'Ngành', 'Email', 'Số điện thoại', 'Số học phần']
+    const rows = shown.map((u, i) => { const c = contacts[u.uid] || {}
+      return [i + 1, c.studentId || '', u.name || '', u.username || '', classOf(u), u.cohort || '', c.faculty || '', c.major || '', c.email || '', c.phone || u.phone || '', (u.subjectIds || []).length] })
+    const tag = [cls && 'lop-' + cls, cohort && 'khoa-' + cohort].filter(Boolean).join('-').replace(/[^\w.-]+/g, '_')
+    downloadText(`sinh-vien${tag ? '-' + tag : ''}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV([head, ...rows]))
+  }
 
   return h('div', { className: 'card border-0 shadow-sm' },
     h('div', { className: 'd-flex flex-wrap align-items-center gap-2 p-3 pb-2' },
@@ -42,13 +58,16 @@ export default function AllStudents({ user, allUsers = [], subjects = [] }) {
       h('select', { className: 'form-select form-select-sm', style: { width: 'auto' }, 'aria-label': 'Lọc theo khóa', value: cohort, onChange: e => { setCohort(e.target.value); setLimit(60) } },
         h('option', { value: '' }, `Tất cả khóa (${cohorts.length})`), cohorts.map(c => h('option', { key: c, value: c }, `Khóa ${c}`))),
       filtered && h('button', { className: 'btn btn-sm btn-link', onClick: () => { setQ(''); setCls(''); setCohort(''); setLimit(60) } }, 'Xóa lọc'),
-      h('span', { className: 'small text-muted ms-auto' }, `${found.length.toLocaleString('vi-VN')}/${students.length.toLocaleString('vi-VN')} sinh viên`)),
+      h(SortControl, { options: sorts, value: sort.key, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle() }),
+      h('span', { className: 'small text-muted ms-auto' }, `${found.length.toLocaleString('vi-VN')}/${students.length.toLocaleString('vi-VN')} sinh viên`),
+      h('button', { className: 'btn btn-sm btn-outline-success', disabled: !shown.length, onClick: exportCSV },
+        h('i', { className: 'bi bi-download me-1' }), 'Xuất CSV (đã lọc)')),
     h('div', { className: 'table-responsive' },
       h('table', { className: 'table table-hover align-middle mb-0 report-table' },
         h('thead', null, h('tr', null, h('th', null, 'Sinh viên'), h('th', null, 'Lớp'), h('th', null, 'Khóa'), h('th', { className: 'text-center' }, 'Số môn'))),
         h('tbody', null,
           found.length === 0 && h('tr', null, h('td', { colSpan: 4, className: 'text-center text-muted py-4' }, 'Không tìm thấy sinh viên phù hợp.')),
-          found.slice(0, limit).flatMap(u => {
+          shown.slice(0, limit).flatMap(u => {
             const c = contacts[u.uid] || {}
             const open = openUid === u.uid
             const phone = c.phone || u.phone

@@ -11,6 +11,11 @@ import UserAvatar from '../components/UserAvatar.js'
 import OldDataPanel from '../components/OldDataPanel.js'
 import ClassImportModal from '../components/ClassImportModal.js'
 import { filterUsers, filterSubjects, usersToCSV, subjectsToCSV, downloadText } from '../utils/adminFilter.js'
+import { personSorts, applySort, SUBJECT_SORTS } from '../utils/sortList.js'
+import SortControl, { useSort } from '../components/SortControl.js'
+
+// Phân công: chưa phân môn lên trước khi sắp "Số học phần" tăng dần
+const ASSIGN_SORTS = personSorts({ role: u => ROLES[u.role]?.label || u.role }, ['name', 'given', 'username', 'class', 'subjects', 'role'])
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 
@@ -152,6 +157,7 @@ function UserList({ subjects, onUpdateSubjects }) {
   const [roleF,    setRoleF]    = useState('teacher')
   const [q,        setQ]        = useState('')
   const [limit,    setLimit]    = useState(30)
+  const sort = useSort('phan-cong', ASSIGN_SORTS, 'name')
 
   useEffect(() => {
     const load = async () => {
@@ -176,7 +182,7 @@ function UserList({ subjects, onUpdateSubjects }) {
   }, [users])
   const [unassigned, setUnassigned] = useState(false)          // chỉ tài khoản chưa được phân học phần
   const countRole = (k) => filterUsers(users, { role: k }).length
-  const shown = filterUsers(users, { q, role: roleF, status: unassigned ? 'unassigned' : 'all' })
+  const shown = applySort(filterUsers(users, { q, role: roleF, status: unassigned ? 'unassigned' : 'all' }), ASSIGN_SORTS, sort.key, sort.dir)
 
   const handleSave = async (targetUid, newSubjectIds, extra = {}) => {
     setSaving(targetUid)
@@ -229,6 +235,7 @@ function UserList({ subjects, onUpdateSubjects }) {
       h('label', { className: 'form-check small mb-0' },
         h('input', { type: 'checkbox', className: 'form-check-input', checked: unassigned, onChange: e => { setUnassigned(e.target.checked); setLimit(30) } }),
         h('span', { className: 'form-check-label' }, 'Chưa phân môn')),
+      h(SortControl, { options: ASSIGN_SORTS, value: sort.key, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle() }),
       h('button', { className: 'btn btn-sm btn-outline-success ms-auto', disabled: !shown.length,
         onClick: () => downloadText(`phan-cong-mon-hoc-${new Date().toISOString().slice(0, 10)}.csv`, usersToCSV(shown, subjects)) },
         h('i', { className: 'bi bi-download me-1' }), `Xuất CSV (${shown.length.toLocaleString('vi-VN')})`)
@@ -274,6 +281,7 @@ function SubjectList({ subjects, allUsers }) {
   const [khoa, setKhoa] = useState('all')
   const [term, setTerm] = useState('all')
   const [limit, setLimit] = useState(50)
+  const sort = useSort('hoc-phan', SUBJECT_SORTS, 'code')
   const khoaList = useMemo(() => [...new Set(subjects.map(s => s.khoa).filter(Boolean))].sort(), [subjects])
   const termList = useMemo(() => termChoices(subjects), [subjects])
   const teachersOf = useMemo(() => {
@@ -281,7 +289,7 @@ function SubjectList({ subjects, allUsers }) {
     allUsers.filter(u => u.role === 'teacher').forEach(u => (u.subjectIds || []).forEach(id => { m[id] = (m[id] || 0) + 1 }))
     return m
   }, [allUsers])
-  const shown = filterSubjects(subjects, { q, khoa, term })
+  const shown = applySort(filterSubjects(subjects, { q, khoa, term }), SUBJECT_SORTS, sort.key, sort.dir)
   const reset = () => { setQ(''); setKhoa('all'); setTerm('all'); setLimit(50) }
   return h('div', { className: 'card border-0 shadow-sm' },
     h('div', { className: 'card-header bg-transparent border-0 pt-4 pb-2 px-4' },
@@ -294,6 +302,7 @@ function SubjectList({ subjects, allUsers }) {
           h('option', { value: 'all' }, 'Mọi khoa'), khoaList.map(k => h('option', { key: k, value: k }, k))),
         h('select', { className: 'form-select form-select-sm', style: { width: 'auto', maxWidth: '100%' }, 'aria-label': 'Lọc học kỳ', value: term, onChange: e => { setTerm(e.target.value); setLimit(50) } },
           h('option', { value: 'all' }, 'Mọi học kỳ'), termList.map(t => h('option', { key: t.key, value: `${t.namHoc || ''}|${t.ky || ''}` }, t.label))),
+        h(SortControl, { options: SUBJECT_SORTS, value: sort.key, dir: sort.dir, onChange: k => sort.set(k), onToggle: () => sort.toggle() }),
         (q || khoa !== 'all' || term !== 'all') && h('button', { className: 'btn btn-sm btn-link', onClick: reset }, 'Xóa lọc'),
         h('span', { className: 'small text-muted ms-auto' }, `${shown.length.toLocaleString('vi-VN')}/${subjects.length.toLocaleString('vi-VN')} học phần`),
         h('button', { className: 'btn btn-sm btn-outline-success', disabled: !shown.length,
