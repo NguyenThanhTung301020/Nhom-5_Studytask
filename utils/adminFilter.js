@@ -21,18 +21,40 @@ const roleOk = (u, role) => role === 'all' || !role || (role === 'staff' ? ['tra
 const statusOk = (u, st, now) => st === 'all' || !st
   || (st === 'expired' ? isExpiredUser(u, now) : st === 'active' ? !isExpiredUser(u, now) : !(u.subjectIds || []).length)
 
-// users: danh sách tài khoản; filter: { q, role: all|student|teacher|staff|admin, status: all|active|expired|unassigned }
-export function filterUsers(users, { q = '', role = 'all', status = 'all' } = {}, now = today()) {
-  return users.filter(u => roleOk(u, role) && statusOk(u, status, now)
-    && matchesText([u.name, u.username, u.email, u.phone, u.className, u.studentId, ROLES[u.role]?.label], q))
+// Lớp của tài khoản (một số tài khoản nhập từ danh sách lớp chỉ có classId)
+export const classOf = (u) => String(u.className || u.classId || '').trim()
+export const NO_CLASS = '__none'
+const sameText = (a, b) => a.localeCompare(b, 'vi', { numeric: true, sensitivity: 'base' })
+
+// Các lớp đang có trong danh sách tài khoản kèm số tài khoản mỗi lớp: [[tên lớp, số lượng], ...], sắp theo tên lớp
+export function classOptions(users) {
+  const count = new Map()     // khóa không phân biệt hoa thường → [tên hiển thị (gặp đầu tiên), số lượng]
+  for (const u of users) {
+    const c = classOf(u); if (!c) continue
+    const k = c.toLocaleUpperCase('vi'), e = count.get(k)
+    count.set(k, e ? [e[0], e[1] + 1] : [c, 1])
+  }
+  return [...count.values()].sort((a, b) => sameText(a[0], b[0]))
 }
+
+const classOk = (u, cls) => cls === 'all' || !cls || (cls === NO_CLASS ? !classOf(u) : sameText(classOf(u), cls) === 0)
+
+// users: danh sách tài khoản; filter: { q, role: all|student|teacher|staff|admin, status: all|active|expired|unassigned, cls: all|__none|tên lớp }
+export function filterUsers(users, { q = '', role = 'all', status = 'all', cls = 'all' } = {}, now = today()) {
+  return users.filter(u => roleOk(u, role) && statusOk(u, status, now) && classOk(u, cls)
+    && matchesText([u.name, u.username, u.email, u.phone, classOf(u), u.studentId, ROLES[u.role]?.label], q))
+}
+
+// Danh sách một lớp: sắp theo MSSV (không có MSSV thì theo tên đăng nhập) như danh sách lớp in ra
+export const sortByStudentId = (users) => [...users].sort((a, b) =>
+  String(a.studentId || a.username || '').localeCompare(String(b.studentId || b.username || ''), 'vi', { numeric: true }))
 
 const subjectName = (subjects, id) => subjects.find(s => s.id === id)?.name || String(id)
 
 // CSV người dùng đã lọc (không có mật khẩu hay mã nhạy cảm). Cột "Học phần" liệt kê tên các học phần được phân.
 export function usersToCSV(users, subjects = [], now = today()) {
-  const head = ['Họ tên', 'Tên đăng nhập', 'Vai trò', 'Email', 'Số điện thoại', 'Số học phần', 'Học phần', 'Hết hạn', 'Trạng thái']
-  const rows = users.map(u => [u.name || '', u.username || '', ROLES[u.role]?.label || u.role || '', u.email || '', u.phone || '',
+  const head = ['Họ tên', 'Tên đăng nhập', 'Vai trò', 'MSSV', 'Lớp', 'Khóa', 'Email', 'Số điện thoại', 'Số học phần', 'Học phần', 'Hết hạn', 'Trạng thái']
+  const rows = users.map(u => [u.name || '', u.username || '', ROLES[u.role]?.label || u.role || '', u.studentId || '', classOf(u), u.cohort || '', u.email || '', u.phone || '',
     (u.subjectIds || []).length, (u.subjectIds || []).map(id => subjectName(subjects, id)).join('; '),
     u.expiresAt || '', isExpiredUser(u, now) ? 'Quá hạn' : 'Còn hạn'])
   return toCSV([head, ...rows])
