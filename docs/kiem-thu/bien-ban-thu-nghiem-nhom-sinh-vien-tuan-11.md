@@ -40,9 +40,9 @@ Lần thử này không dùng lại số liệu khảo sát ngày 26/11/2026.
 |---|---|
 | Ngày | 17/12/2026 |
 | Giờ gửi phiếu phản hồi | 14:05 đến 14:37 (dấu thời gian của Google Form, 15 phiếu) |
-| Giờ bắt đầu từng người | Người điều phối có ghi, **chưa đưa vào biên bản**. Phiếu Google Form không có ô mã người tham gia nên chưa ghép được giờ bắt đầu với từng phiếu (mục 9, vấn đề 1) |
+| Giờ bắt đầu từng người | Người điều phối có ghi, **chưa đưa vào biên bản**: bảng tính Google chứa phiếu chưa mở được bằng tài khoản đang dùng (báo "Bạn cần có quyền truy cập", ngày 17/12). Phiếu Google Form cũng không có ô mã người tham gia nên chưa ghép được giờ bắt đầu với từng phiếu (mục 9, vấn đề 1) |
 | Thời lượng mỗi phiên (K2) | **Chưa tính được**: chưa có giờ kết thúc phiên; giờ gửi phiếu gồm cả thời gian điền phiếu |
-| Phiên bản web | ____________ (ghi commit đang chạy trên máy chủ ngày 17/12, hỏi Trương Thanh Vui) |
+| Phiên bản web | Giao diện **`bc4f71e`** (merge PR #171, 11:35 ngày 17/12). Cách xác định, tra lúc 19:04 ngày 17/12: `index.html` trên https://sutdytask.io.vn gọi `assets/index-CsC7j2sw.js` và `assets/index-D061tSg4.css`; dựng lại bằng `vite build` thì chỉ `bc4f71e` ra đúng tệp JS này (`a4ada9c`, `09b10fc`, `c733581` ra tệp khác). Máy chủ báo `index.html` sửa lần cuối lúc 11:47 ngày 17/12 (`Last-Modified: 04:47 GMT`), trước giờ thử, nên buổi thử chạy bản này. Phiên bản API máy chủ không có tuyến để tra; chưa xác nhận |
 | Tài khoản | Tài khoản sinh viên dùng chung theo [hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) mục A1 (dữ liệu giả lập); không dùng tài khoản thật, không ghi mật khẩu |
 
 ## 3. Số người tham gia thực tế (K1)
@@ -71,7 +71,19 @@ Không ai bỏ dở phiếu. Phiếu không cho biết ai trong 4 người chọ
   - 5 = Không được giao / bỏ qua.
 - Người điều phối ghi giờ bắt đầu của từng người, **không bấm giờ từng nhiệm vụ**, không ghi số thao tác sai.
 - Tổng hợp bằng `scripts/kiem-thu/tong-hop-thu-nghiem.py` theo công thức ở [kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 5. Lượt được giao là các lượt mã 1–4; mã 5 không tính vào mẫu số.
-- Dữ liệu dùng cho nhiệm vụ trong ngày thử (bài tập N4, môn N3, N6, đáp án N2, N5, N8) và thời gian tối đa trước khi trợ giúp: ____________ (chưa ghi lại).
+- Thời gian tối đa trước khi trợ giúp: **không ghi lại** trước buổi thử; không có trên web hay phiếu.
+
+**Dữ liệu dùng cho nhiệm vụ.** Trước buổi thử, nhóm không ghi lại môn đã nêu và đáp án. Bảng dưới là dữ liệu **tra lại trên web thật lúc 19:04 ngày 17/12/2026** (sau buổi thử khoảng 5 giờ), bằng tài khoản sinh viên dùng chung, chỉ đọc. Đáp án đổi theo ngày, nên đây là đáp án của **ngày thử**, không phải của **giờ thử**.
+
+| Nhiệm vụ | Dữ liệu trên tài khoản lúc tra |
+|---|---|
+| N2 | Dòng đầu Dashboard: "6 deadline sắp tới, 8 bài tập cần làm (8 quá hạn)" |
+| N3 | Môn người điều phối nêu: **chưa ghi lại**. Mọi dữ liệu dựng cho buổi thử đều ở **Giải tích 1** (MTH101, lớp CNTT26-10): thông báo của giáo viên trên thẻ môn "[Thử nghiệm StudyTask] Bài nộp thử tuần 10 mở đến hết ngày 19/12/2026, không tính điểm…"; 5 tài liệu (giáo trình, slide chương 1, slide chương 2, bài tập phần 1, đề thi mẫu) |
+| N4 | Bài "[Thử nghiệm] Bài nộp thử tuần 10" của Giải tích 1, hạn 19/12/2026. Lúc tra, bài này **còn ở trạng thái "Đã nộp bài"**: bài nộp thử của người cuối chưa được "Hủy nộp" theo [hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) A4 |
+| N5 | Deadline gần nhất trên trang Deadline (sắp xếp "Cần làm"): "Bài tập test phục vụ thực nghiệm giải tích 1", Giải tích 1, hạn **19/12/2026**, ưu tiên thấp, "Đang làm". Tiếp theo là "Thi cuối kỳ" Cơ sở lập trình (C/C++), 21/12/2026. Không biết deadline thử này được tạo trước hay sau 14:05 |
+| N6 | Môn người điều phối nêu: **chưa ghi lại**. Lịch thi 14 ngày tới trên Dashboard: Cơ sở lập trình (C/C++) 21/12/2026 10:00 A1.105; Nhập môn CNTT 23/12 15:15 A1.102; Triết học Mác - Lênin 25/12 15:15 A1.103; Đại số tuyến tính 28/12 15:15 A1.102; **Giải tích 1 29/12/2026 07:30 A1.104** |
+| N7 | Đề "De test kiểm thử thực nghiệm người dùng" của Giải tích 1, 1 câu, "Đang mở", hạn 19/12/2026. Một tài khoản chỉ nộp được một lần ([hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) A1), nên phiếu khai 15/15 làm được N7 cần đối chiếu thêm (mục 9.2, vấn đề 10) |
+| N8 | Chuông có **9 thông báo**, ví dụ "Thông báo: Giải tích 1 – [Thử nghiệm StudyTask] Bài nộp thử tuần 10…", "Lịch thi: Giải tích 1 – Còn 12 ngày · 07:30 · A1.104" |
 
 ## 5. Danh sách 9 nhiệm vụ
 
@@ -251,7 +263,9 @@ Trích nguyên văn ngắn, mã KSxx theo thứ tự gửi phiếu. Toàn bộ c
 | 6 | Mã 5 gộp "không được giao" và "bỏ qua" | Không tách được nhiệm vụ bị bỏ qua | Tách lựa chọn ([kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 3.3) |
 | 7 | 9/15 người đã dùng StudyTask trước buổi thử | Người đã quen web có thể làm nhanh, dễ hơn người mới | Ghi cột "đã dùng" khi phân tích; đợt sau ưu tiên người chưa dùng |
 | 8 | Nhiều câu trả lời mở trùng nguyên văn giữa các phiếu (vd "Có nhắc lịch thi rất tiện" 4 phiếu, "Chưa rõ giáo viên có cập nhật đều không" 3 phiếu) | Có thể do người tham gia trao đổi với nhau, hoặc chép câu của nhau; giảm độ độc lập của phản hồi | Ghi nhận; đợt sau cho điền phiếu riêng từng người |
-| 9 | Chưa ghi phiên bản web, dữ liệu dùng cho nhiệm vụ, thời gian tối đa trước khi trợ giúp | Khó lặp lại đúng điều kiện | Điền mục 2, 4 trước khi gộp |
+| 9 | Trước buổi thử không ghi phiên bản web, môn và đáp án dùng cho nhiệm vụ, thời gian tối đa trước khi trợ giúp | Phiên bản đã xác định lại được (mục 2); môn N3, N6 và thời gian tối đa không khôi phục được; dữ liệu mục 4 là dữ liệu tra lại sau buổi thử | Đợt sau ghi trước khi bắt đầu ([kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 1) |
+| 10 | N7: 15/15 phiếu khai làm được, nhưng đề thử của Giải tích 1 chỉ nộp được **một lần** trên tài khoản dùng chung ([hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) A1) | Chưa rõ 14 người còn lại làm N7 thế nào (xem đề, làm mà không nộp được, hay dùng đề khác); K4 của N7 chưa đáng tin | Đối chiếu kết quả đề thử trên tài khoản giáo viên Giải tích 1; hỏi người điều phối |
+| 11 | Lúc tra (19:04 ngày 17/12), bài "[Thử nghiệm] Bài nộp thử tuần 10" vẫn "Đã nộp bài" trên tài khoản dùng chung | Người sau không thấy bài ở trạng thái chưa nộp; còn tệp nộp thử trên máy chủ | Người điều phối bấm "Hủy nộp" và đặt lại mật khẩu tài khoản theo [hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) A4, A5 |
 
 ## 10. Kết luận và hạn chế
 
@@ -275,7 +289,7 @@ Trích nguyên văn ngắn, mã KSxx theo thứ tự gửi phiếu. Toàn bộ c
 
 ### Việc tiếp theo
 
-1. Điền các ô còn trống ở mục 2 và 4: phiên bản web, dữ liệu nhiệm vụ, thời gian tối đa, giờ bắt đầu.
+1. Đưa giờ bắt đầu từng người vào mục 2 (cần quyền xem bảng tính Google); ghi môn đã nêu cho N3, N6 nếu người điều phối còn nhớ; xử lý vấn đề 10, 11 ở mục 9.2.
 2. Đợt thử sau dùng phiếu ghi nhận có bấm giờ để đo K5, K6, B2; người điều phối ghi trạng thái; Google Form thêm ô mã NTxx.
 3. Kiểm tra hai lỗi L1, L2.
 4. Cân nhắc các điểm khó dùng: chuông (phân loại thông báo), nút cài lên màn hình, nút nộp và xem điểm trắc nghiệm. Đây là việc sửa riêng, ngoài phạm vi biên bản.
