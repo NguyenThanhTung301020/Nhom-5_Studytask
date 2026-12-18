@@ -4,7 +4,7 @@
 - **Người thực hiện:** Nguyễn Thanh Tùng (24TX810027)
 - **Công cụ AI:** Claude Code (Claude Opus 5.5, `claude-opus-5-5`) đọc mã nguồn, vẽ sơ đồ và soạn bản đầu; nhóm kiểm tra và xác nhận.
 - **Căn cứ:** mã nguồn `master` tại `0fb529a`, lịch sử commit và pull request, [nhật ký AI](../ai-log/), [báo cáo tuần](../bao-cao-tuan/), trang https://sutdytask.io.vn (chỉ đọc).
-- **Trạng thái:** phần kiến trúc (mục 1–11, 14) mô tả hệ thống đang có. Phần phân công (mục 12–13) là **bản đề xuất**, có hiệu lực khi cả ba thành viên xác nhận.
+- **Trạng thái:** phần kiến trúc (mục 1–11, 14) mô tả hệ thống đang có. Phần phân công (mục 12–13) **đã chốt ngày 18/12/2026** (việc 12 tuần 11): cả ba thành viên đồng ý giữ nguyên bản đề xuất ngày 10/12 (mục 12.3). Trao đổi chéo theo module: [ghi chép](../phan-tich/06-trao-doi-cheo-theo-module.md).
 
 Trong nhóm có hai người tên Tùng, nên tài liệu luôn ghi đủ họ tên:
 
@@ -332,7 +332,7 @@ Ngoài CI: `tests/server/smoke_live.py` chạy trên web thật sau khi triển 
 
 ## 12. Bảng phân công module
 
-> **Bản đề xuất, chưa phải phân công chính thức.** Nhóm chưa có bảng phân công module nào đang có hiệu lực. Đề xuất dựa trên ai viết và sửa nhiều, ai thiết kế, ai kiểm thử, và chia để mỗi người có phần trình bày rõ. "Phụ trách" ở đây là **người giải thích module khi được hỏi**, không có nghĩa tự viết toàn bộ.
+> **Bản chốt, có hiệu lực từ 18/12/2026** (việc 12 tuần 11). Bảng giữ nguyên bản đề xuất ngày 10/12; mục 12.3 ghi kết quả xác nhận, mục 12.4 bổ sung các tệp mới từ PR tuần 11. Đề xuất ban đầu dựa trên ai viết và sửa nhiều, ai thiết kế, ai kiểm thử, và chia để mỗi người có phần trình bày rõ. "Phụ trách" ở đây là **người giải thích module khi được hỏi**, không có nghĩa tự viết toàn bộ.
 
 ### 12.1. Bảng phân công
 
@@ -340,19 +340,19 @@ Tên tệp không ghi đuôi đều là `.js`.
 
 | Module | Thư mục/tệp chính | Chức năng | Người phụ trách | Nội dung cần giải thích |
 |---|---|---|---|---|
-| **M1.** Khung giao diện và lớp gọi API | `index.html`, `main.jsx`, `app`, `style.css`, `vite.config.js`; `utils/`: `firebase`, `store`, `sharedSync`, `userDirectory`, `helpers`, `constants`, `roleText`, `reactGlobal`, `scope`, `sanitize`; `components/`: `Navbar`, `Sidebar.jsx`, `SettingsDrawer`, `ConfirmModal.jsx`, `ActionMenu`, `Portal`, `UserAvatar`, `TermFilter` | Khởi động, chọn trang theo vai trò, tải và lưu dữ liệu | Trương Thanh Vui | Ứng dụng khởi động thế nào; vì sao `firebase.js` không còn Firebase; hiện trước lưu sau |
+| **M1.** Khung giao diện và lớp gọi API | `index.html`, `main.jsx`, `app`, `style.css`, `vite.config.js`; `utils/`: `firebase`, `store`, `sharedSync`, `userDirectory`, `helpers`, `constants`, `roleText`, `reactGlobal`, `scope`, `sanitize`; `components/`: `Navbar`, `Sidebar.jsx`, `SettingsDrawer`, `ConfirmModal.jsx`, `ActionMenu`, `Portal`, `UserAvatar`, `TermFilter`, `SortControl`; `utils/sortList` | Khởi động, chọn trang theo vai trò, tải và lưu dữ liệu | Trương Thanh Vui | Ứng dụng khởi động thế nào; vì sao `firebase.js` không còn Firebase; hiện trước lưu sau |
 | **M2.** API máy chủ và lưu trữ | `server/studytask_api.py` (trừ phần thuộc M3) | Nhận yêu cầu, đọc ghi SQLite, quản lý tệp | Trương Thanh Vui | Đường đi của một yêu cầu; vì sao SQLite và Python thuần |
 | **M3.** Phân quyền và bảo vệ dữ liệu | `can()`, `teacher_shared_ok()`, `check_subject_removal()`, `activity_write_ok()`, `user_list()` trong `server/studytask_api.py` | Quyết định ai được đọc, ghi gì | Nguyễn Thanh Tùng | Cách `can()` xét quyền; vì sao không chỉ ẩn nút ở giao diện |
-| **M4.** Tài khoản, hồ sơ, email | `components/Login`, `components/AccountCards`, `pages/Profile`; `scripts/`: `assign_avatars.py`, `generate_avatars.py`, `prepare_avatars.ps1` | Đăng nhập, hồ sơ, email cá nhân, quên mật khẩu | Nguyễn Thanh Tùng (phần đăng nhập **cần xác nhận**) | Luồng đăng nhập; xác minh email; hồ sơ nào bị khóa |
-| **M5.** Môn học, bài tập, nộp bài | `pages/Subjects`; `cancel_submission()` và `/api/upload` ở máy chủ | Môn, tài liệu, giao bài, nộp và hủy nộp | Nguyễn Thanh Tùng (trang Môn học **cần xác nhận**) | Luồng nộp bài; kiểm tra tệp; hủy nộp xóa những gì |
-| **M6.** Dashboard, Deadline, Thống kê, PWA | `pages/`: `Dashboard`, `Deadlines`, `Statistics`; `utils/dashboard`, `utils/pwa`; `public/sw.js`, `public/manifest.json`; `components/ChatNotifier.jsx` | Tổng quan, nhắc hạn, biểu đồ, cài như ứng dụng | Nguyễn Thanh Tùng (Dashboard, Thống kê **cần xác nhận**) | Nguồn của từng con số; giới hạn của nhắc hạn |
-| **M7.** Trắc nghiệm | `pages/Quiz`, `pages/QuizTools`; `utils/quizFile`, `utils/quizScores` | Soạn đề, làm bài, chấm điểm | Trần Đức Tùng (**cần xác nhận**) | Vì sao tách đáp án; vòng đời đề; máy chủ chấm điểm |
-| **M8.** Lịch học, lịch thi, thi trực tuyến | `pages/`: `Schedule`, `MonthCalendar`, `ExamRoom`; `utils/periods`, `utils/exams` | Thời khóa biểu, lịch thi, phòng thi | Trương Thanh Vui | Lọc lịch theo lớp; mã phòng thi; khung giờ thi |
-| **M9.** Quy chế điểm, sổ điểm, danh sách lớp | `pages/`: `GradingPolicy`, `Reports`, `Directory`; `components/`: `GradeBook`, `GradeGrid`, `AllStudents`, `ClassImportModal`, `SubjectPicker`; `utils/`: `grading`, `gradeGrid`, `classImport` | Tỉ lệ điểm, nhập điểm, quản lý lớp, nhập danh sách | Trần Đức Tùng (sổ điểm, quản lý lớp **cần xác nhận**) | Công thức điểm; kiểm tra tỉ lệ; nhập lớp từ CSV |
-| **M10.** Học phí, chương trình đào tạo | `pages/Tuition`, `pages/Curriculum`; `utils/tuition`, `utils/curriculum`; `scripts/seed_curriculum.py`, `scripts/seed_semester.py` | Tính học phí, khung chương trình | Trần Đức Tùng (trang giao diện **cần xác nhận**) | Cách tính học phí; kiểm tra khung chương trình |
-| **M11.** Xét tốt nghiệp, bảng điểm, khóa luận | `pages/`: `Graduation`, `Transcript`, `Theses`; `components/GraduationDetail`; `utils/graduationAudit`, `utils/transcript` | Kiểm tra điều kiện, duyệt phiếu, bảng điểm | Trương Thanh Vui | Điều kiện tốt nghiệp; trạng thái phiếu; cách gộp bảng điểm |
-| **M12.** Liên hệ, tin tức, biểu mẫu, thư viện | `pages/`: `Contact`, `News`, `Forms`, `Library.jsx`, `LibraryBooks`; `components/ContactButton`; `utils/`: `chat`, `contact`, `notices`, `library`; các script thư viện trong `scripts/` | Nhắn tin, đăng tin, đọc sách | Trương Thanh Vui | SSE; ai đọc được hộp thư nào; PDF được bảo vệ thế nào |
-| **M13.** Tiện ích học tập | `pages/Tools`; `components/`: `ToolCard.jsx`, `QuickNote`, `StudyPlanner`; `utils/`: `fileTools`, `studyTools`, `quickNote` | Ghi chú, lập kế hoạch, công cụ tệp | Trần Đức Tùng (ghi chú, kế hoạch **cần xác nhận**) | Công cụ nào chạy hẳn trong trình duyệt |
+| **M4.** Tài khoản, hồ sơ, email | `components/Login`, `components/AccountCards`, `pages/Profile`; `scripts/`: `assign_avatars.py`, `generate_avatars.py`, `prepare_avatars.ps1` | Đăng nhập, hồ sơ, email cá nhân, quên mật khẩu | Nguyễn Thanh Tùng | Luồng đăng nhập; xác minh email; hồ sơ nào bị khóa |
+| **M5.** Môn học, bài tập, nộp bài | `pages/Subjects`; `cancel_submission()` và `/api/upload` ở máy chủ | Môn, tài liệu, giao bài, nộp và hủy nộp | Nguyễn Thanh Tùng | Luồng nộp bài; kiểm tra tệp; hủy nộp xóa những gì |
+| **M6.** Dashboard, Deadline, Thống kê, PWA | `pages/`: `Dashboard`, `Deadlines`, `Statistics`; `utils/dashboard`, `utils/pwa`, `utils/loadChart`, `utils/notifications`; `public/sw.js`, `public/manifest.json`; `components/ChatNotifier.jsx` | Tổng quan, nhắc hạn, biểu đồ, cài như ứng dụng | Nguyễn Thanh Tùng | Nguồn của từng con số; giới hạn của nhắc hạn |
+| **M7.** Trắc nghiệm | `pages/Quiz`, `pages/QuizTools`; `utils/quizFile`, `utils/quizScores` | Soạn đề, làm bài, chấm điểm | Trần Đức Tùng | Vì sao tách đáp án; vòng đời đề; máy chủ chấm điểm |
+| **M8.** Lịch học, lịch thi, thi trực tuyến | `pages/`: `Schedule`, `MonthCalendar`, `ExamRoom`; `utils/periods`, `utils/exams`, `utils/scheduleSearch` | Thời khóa biểu, lịch thi, phòng thi | Trương Thanh Vui | Lọc lịch theo lớp; mã phòng thi; khung giờ thi |
+| **M9.** Quy chế điểm, sổ điểm, danh sách lớp | `pages/`: `GradingPolicy`, `Reports`, `Directory`; `components/`: `GradeBook`, `GradeGrid`, `AllStudents`, `ClassImportModal`, `SubjectPicker`; `utils/`: `grading`, `gradeGrid`, `classImport` | Tỉ lệ điểm, nhập điểm, quản lý lớp, nhập danh sách | Trần Đức Tùng | Công thức điểm; kiểm tra tỉ lệ; nhập lớp từ CSV |
+| **M10.** Học phí, chương trình đào tạo | `pages/Tuition`, `pages/Curriculum`; `utils/tuition`, `utils/curriculum`; `scripts/seed_curriculum.py`, `scripts/seed_semester.py` | Tính học phí, khung chương trình | Trần Đức Tùng | Cách tính học phí; kiểm tra khung chương trình |
+| **M11.** Xét tốt nghiệp, bảng điểm, khóa luận | `pages/`: `Graduation`, `Transcript`, `Theses`, `LibraryTheses`; `components/GraduationDetail`; `utils/graduationAudit`, `utils/transcript`, `utils/theses` | Kiểm tra điều kiện, duyệt phiếu, bảng điểm | Trương Thanh Vui | Điều kiện tốt nghiệp; trạng thái phiếu; cách gộp bảng điểm |
+| **M12.** Liên hệ, tin tức, biểu mẫu, thư viện | `pages/`: `Contact`, `News`, `Forms`, `Library.jsx`, `LibraryBooks`; `components/ContactButton`, `components/PushToggle`; `utils/`: `chat`, `contact`, `notices`, `library`, `webpush`; `server/webpush.py`; các script thư viện trong `scripts/` | Nhắn tin, đăng tin, đọc sách | Trương Thanh Vui | SSE; ai đọc được hộp thư nào; PDF được bảo vệ thế nào |
+| **M13.** Tiện ích học tập | `pages/Tools`; `components/`: `ToolCard.jsx`, `QuickNote`, `StudyPlanner`; `utils/`: `fileTools`, `studyTools`, `quickNote` | Ghi chú, lập kế hoạch, công cụ tệp | Trần Đức Tùng | Công cụ nào chạy hẳn trong trình duyệt |
 | **M14.** Quản trị, dữ liệu cũ | `pages/Admin`; `components/AccountManager`, `components/OldDataPanel`; `utils/adminFilter`, `utils/systemStats` | Quản lý tài khoản, dọn dữ liệu cũ | Trương Thanh Vui | Đặt lại mật khẩu; xem trước rồi mới dọn |
 | **M15.** Hạ tầng, triển khai, sao lưu | `deploy/`, `scripts/van-hanh/`, `docs/van-hanh/` | Máy chủ, nginx, tunnel, triển khai, sao lưu | Trương Thanh Vui | Đường đi từ Internet vào máy chủ; triển khai; khôi phục |
 | **M16.** Kiểm thử tự động và CI | `.github/workflows/`, `tests/`, `playwright.config.mjs`, `eslint.config.js`, `scripts/loadtest_studytask.py` | Kiểm tra tự động mỗi pull request | Trần Đức Tùng | Ba job kiểm tra gì; vì sao cần cả ba |
@@ -361,7 +361,7 @@ Tên tệp không ghi đuôi đều là `.js`.
 
 ### 12.2. Căn cứ và mức chắc chắn
 
-| Module | Căn cứ | Mức | Người hỗ trợ trả lời |
+| Module | Căn cứ | Mức (khi đề xuất 10/12) | Người hỗ trợ trả lời |
 |---|---|---|---|
 | M1 | Trương Thanh Vui làm PR #26, #103–#105; Nguyễn Thanh Tùng làm `sharedSync.js` (PR #72) | Rõ | Nguyễn Thanh Tùng |
 | M2 | Trương Thanh Vui chuyển máy chủ ở PR #26 | Rõ | Nguyễn Thanh Tùng |
@@ -380,14 +380,33 @@ Tên tệp không ghi đuôi đều là `.js`.
 | M15 | Trương Thanh Vui làm gần hết `deploy/` và các biên bản | Rõ | – |
 | M16 | Trần Đức Tùng làm CI và e2e (PR #22, #135, #137); nhiều ca kiểm thử do người làm chức năng viết | Rõ | Trương Thanh Vui |
 
-### 12.3. Điểm cần thành viên xác nhận
+### 12.3. Kết quả xác nhận (18/12/2026)
 
-| Người | Cần xác nhận |
-|---|---|
-| Nguyễn Thanh Tùng | Nhận giải thích M5 (cả trang Môn học) và M6 (cả Dashboard, Thống kê)? |
-| Trần Đức Tùng | Nhận M7, M10 và phần sổ điểm của M9, dù phần lớn mã giao diện do Trương Thanh Vui viết? |
-| Trương Thanh Vui | Đồng ý giao M7, M10, sổ điểm (M9), phần đăng nhập (M4) cho hai bạn giải thích? Bảy module có quá nhiều không? |
-| Cả nhóm | Chấp nhận bảng này làm phân công chính thức? |
+**Nhóm đã xác nhận bảng phân công**: cả ba thành viên đồng ý giữ nguyên bảng 12.1 (Nguyễn Thanh Tùng ghi nhận ngày 18/12/2026). Với quy mô sản phẩm (đồ án tốt nghiệp hệ không chính quy, 3 sinh viên), nhóm ghi nhận xác nhận chung này, không lập phiếu xác nhận riêng từng người. Các câu hỏi dưới đây được nêu khi đề xuất (10/12).
+
+| Người | Câu hỏi khi đề xuất | Kết quả |
+|---|---|---|
+| Nguyễn Thanh Tùng | Nhận giải thích M5 (cả trang Môn học) và M6 (cả Dashboard, Thống kê)? | Đồng ý |
+| Trần Đức Tùng | Nhận M7, M10 và phần sổ điểm của M9, dù phần lớn mã giao diện do Trương Thanh Vui viết? | Đồng ý. Trương Thanh Vui vẫn là người hỗ trợ trả lời (mục 12.2) |
+| Trương Thanh Vui | Đồng ý giao M7, M10, sổ điểm (M9), phần đăng nhập (M4) cho hai bạn giải thích? Bảy module có quá nhiều không? | Đồng ý giao; giữ bảy module |
+| Cả nhóm | Chấp nhận bảng này làm phân công chính thức? | Đồng ý, có hiệu lực từ 18/12/2026 |
+
+### 12.4. Mã thay đổi từ khi đề xuất đến khi chốt
+
+Đối chiếu các pull request có sửa mã, gộp từ 14/12 đến 18/12/2026 (#152–#175). Các tệp mới đã được thêm vào đúng module ở bảng 12.1; người phụ trách không đổi.
+
+| Module | Pull request (người làm) | Tệp mới đưa vào bảng 12.1 |
+|---|---|---|
+| M1 | #174 sắp xếp danh sách lớn (Trương Thanh Vui) | `components/SortControl`, `utils/sortList` |
+| M2, M3 | #152 máy chủ kiểm tra tỉ lệ quy chế điểm (Trần Đức Tùng); #153 máy chủ kiểm tra cấu trúc dữ liệu chung (Nguyễn Thanh Tùng); #155 giảm bộ nhớ API (Trương Thanh Vui) | – |
+| M6 | #164 giảm LCP, nạp Chart.js khi cần (Nguyễn Thanh Tùng); #167 chuông thông báo (Trương Thanh Vui) | `utils/loadChart`, `utils/notifications` |
+| M8 | #171 tìm theo từ khóa ở Xếp lịch (Nguyễn Thanh Tùng); #172 lịch tháng (Trần Đức Tùng) | `utils/scheduleSearch` |
+| M9, M11 | #156, #157, #160, #162 điểm thành phần, bảng điểm (Trương Thanh Vui); #158, #159, #161 khóa luận (Trương Thanh Vui) | `pages/LibraryTheses`, `utils/theses` |
+| M12 | #168 Web Push cho tin nhắn Liên hệ (Trương Thanh Vui); #173 tìm kiếm Tin tức (Trần Đức Tùng) | `server/webpush.py`, `components/PushToggle`, `utils/webpush` |
+| M14 | #169 lọc theo lớp ở Quản lý tài khoản (Nguyễn Thanh Tùng) | – |
+| M16 | #154 Playwright luồng giáo viên (Trần Đức Tùng) | – |
+
+Nhiều thay đổi tuần 11 do người không phụ trách module đó làm (ví dụ #157 điểm thành phần thuộc M9 do Trương Thanh Vui làm). "Phụ trách" vẫn là người giải thích module khi được hỏi (mục 12); người làm thay đổi là người hỗ trợ trả lời phần đó.
 
 ## 13. Hướng dẫn giải thích module cho từng thành viên
 
