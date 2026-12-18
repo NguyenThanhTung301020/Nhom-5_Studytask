@@ -101,29 +101,40 @@ Thứ tự tải ở một lượt di động, tính từ lúc bắt đầu tả
 
 **Kết luận theo số đo:** trên cùng một máy và cùng điều kiện, LCP di động giảm từ 3,31 s xuống 2,70 s (khoảng −0,6 s), điểm tăng từ 86 lên 96. Máy tính giảm từ 0,78 s xuống 0,66 s.
 
-**Chưa có số đo trang thật sau khi sửa**, vì thay đổi này chưa triển khai lên máy chủ. Vì vậy chưa thể kết luận LCP trên `sutdytask.io.vn` đã thấp hơn 3,46 s (tuần 10) hay 2,9 s (số cũ).
+Số đo trang thật sau khi triển khai ở mục dưới (18/12/2026): LCP di động 3,57 → 2,96 s.
 
-### Trang thật sau khi triển khai (chưa đo)
+### Trang thật sau khi triển khai (18/12/2026)
+
+Đo lúc 09:33–09:35 ngày 18/12/2026 trên `https://sutdytask.io.vn/`, cùng cấu hình ở mục "Điều kiện đo", 5 lượt mỗi chế độ. Bản đang chạy: giao diện `bc4f71e` (đã gồm PR #164; `index.html` trên máy chủ cập nhật lần cuối 11:47 ngày 17/12/2026). Trang thật đã có thẻ tải trước `logo.png`, Bootstrap JS có `defer`, trang đăng nhập không còn tải `chart.umd.min.js`.
 
 | Chỉ số | Di động (5 lượt) | Trung vị | Máy tính (5 lượt) | Trung vị |
 |---|---|---|---|---|
-| Performance | | | | |
-| LCP (s) | | | | |
-| FCP (s) | | | | |
-| TBT (ms) | | | | |
-| CLS | | | | |
-| TTFB (ms) | | | | |
+| Performance | 89; 93; 94; 93; 94 | **93** | 99 (cả 5 lượt) | **99** |
+| LCP (s) | 3,03; 2,96; 2,87; 2,98; 2,89 | **2,96** | 0,78; 0,81; 0,83; 0,84; 0,83 | **0,83** |
+| FCP (s) | 2,00; 1,96; 1,83; 1,97; 1,85 | 1,96 | 0,60; 0,63; 0,63; 0,64; 0,63 | 0,63 |
+| TBT (ms) | 171; 61; 36; 20; 16 | 36 | 0 | 0 |
+| CLS | 0 | 0 | 0 | 0 |
+| TTFB (ms, "server response time") | 238; 171; 241; 255; 175 | 238 | 169; 185; 184; 269; 242 | 185 |
+| Chờ trước khi tải logo (ms) | 75; 34; 42; 48; 31 | 42 | 15; 24; 11; 52; 11 | 15 |
+| Chờ vẽ logo sau khi tải (ms) | 1526; 744; 619; 766; 638 | 744 | 605; 659; 832; 635; 681 | 659 |
+| Logo phát hiện trong HTML | có (cả 5 lượt) | | có (cả 5 lượt) | |
+| Dung lượng tải (KiB) | 433–434 | 433 | 433–434 | 434 |
 
-Cách đo sau khi gộp và triển khai, để cùng điều kiện với hai bảng trên:
+Trang thật trước khi sửa (15/12), di động: chờ trước khi tải logo 348 ms (trung vị), chờ vẽ logo sau khi tải 482 ms, logo không phát hiện trong HTML.
 
-```powershell
-npx -y lighthouse@13.7.0 https://sutdytask.io.vn/ --only-categories=performance --output=json --output=html --output-path=./lh-sau/di-dong-1 --chrome-flags="--headless=new"
-```
+**So sánh trang thật trước → sau (trung vị):**
 
-- Chạy 5 lần, đổi số `-1` thành `-2` … `-5`.
-- Sau đó chạy thêm 5 lần với `--preset=desktop` (đổi tên tệp ra).
-- Lấy các giá trị Performance, LCP, FCP, TBT, CLS, "Server response time" trong tệp HTML.
-- Kiểm tra phần tử LCP ở mục "LCP breakdown": nếu đúng là logo thì mục "LCP request discovery" phải báo "discoverable: có".
+| | Trước (15/12) | Sau (18/12) |
+|---|---|---|
+| Di động: Performance | 87 | **93** |
+| Di động: LCP | 3,57 s | **2,96 s** (−0,61 s) |
+| Di động: FCP | 2,31 s | 1,96 s |
+| Máy tính: Performance | 99 | 99 |
+| Máy tính: LCP | 0,86 s | 0,83 s |
+
+- Logo được tải ngay khi đọc HTML: chờ trước khi tải giảm từ 348 ms xuống 42 ms. Danh sách chặn hiển thị chỉ còn 3 tệp CSS (Bootstrap, Bootstrap Icons, CSS của ứng dụng).
+- LCP di động 2,96 s: tốt hơn tuần 10 (3,46 s) và trước khi sửa (3,57 s), nhưng **chưa thấp hơn số cũ 2,9 s** và còn trên ngưỡng "tốt" 2,5 s. Phần lớn còn lại là chờ vẽ logo sau khi tải (744 ms), do 3 tệp CSS chặn hiển thị và gói JS chính.
+- **Điều kiện không hoàn toàn giống lần trước:** Chrome tự cập nhật từ 158 lên 159; bản chạy ngày 18/12 còn gồm các thay đổi khác gộp sau 15/12 (gói JS chính khác). Vì vậy đây không phải phép so sánh chỉ khác đúng phần sửa. Phép so sánh chỉ khác phần sửa là bảng "Bản dựng trên máy" ở trên.
 
 ### Ảnh chụp báo cáo (lượt trung vị)
 
@@ -132,6 +143,7 @@ npx -y lighthouse@13.7.0 https://sutdytask.io.vn/ --only-categories=performance 
 | Trang thật, trước | ![](../kiem-thu/anh/lighthouse-tuan-11/1-trang-that-truoc-di-dong.png) | ![](../kiem-thu/anh/lighthouse-tuan-11/2-trang-that-truoc-may-tinh.png) |
 | Trên máy, trước | ![](../kiem-thu/anh/lighthouse-tuan-11/3-may-truoc-di-dong.png) | ![](../kiem-thu/anh/lighthouse-tuan-11/5-may-truoc-may-tinh.png) |
 | Trên máy, sau | ![](../kiem-thu/anh/lighthouse-tuan-11/4-may-sau-di-dong.png) | ![](../kiem-thu/anh/lighthouse-tuan-11/6-may-sau-may-tinh.png) |
+| Trang thật, sau (18/12) | ![](../kiem-thu/anh/lighthouse-tuan-11/7-trang-that-sau-di-dong.png) | ![](../kiem-thu/anh/lighthouse-tuan-11/8-trang-that-sau-may-tinh.png) |
 
 ## Kiểm thử
 
@@ -158,8 +170,7 @@ Kiểm tra thêm việc tải logo trùng: đo 15 lượt mỗi bản. Bản `ma
 
 ## Giới hạn còn lại
 
-- **Chưa triển khai, chưa đo trang thật sau khi sửa** (bảng trống ở trên). Mức giảm khoảng 0,6 s là số đo trên máy, TTFB gần 0. Trên trang thật, TTFB khoảng 0,2 s và đường truyền khác, nên mức giảm có thể khác.
-- **LCP di động trên máy vẫn 2,70 s**, trên ngưỡng "tốt" 2,5 s của Lighthouse. Phần lớn còn lại là thời gian chờ vẽ logo sau khi tải (khoảng 630 ms). Trình duyệt phải chờ các tệp sau, nằm ngoài phạm vi việc này:
+- **LCP di động trên trang thật 2,96 s (trên máy 2,70 s)**, chưa thấp hơn số cũ 2,9 s và còn trên ngưỡng "tốt" 2,5 s của Lighthouse. Phần lớn còn lại là thời gian chờ vẽ logo sau khi tải (trang thật 744 ms, trên máy 630 ms). Trình duyệt phải chờ các tệp sau, nằm ngoài phạm vi việc này:
   - 3 tệp CSS chặn hiển thị: Bootstrap CSS và Bootstrap Icons CSS từ CDN, CSS của ứng dụng. Lighthouse ước tính tiết kiệm khoảng 1 s;
   - gói JS chính lớn hơn 500 kB (chưa tách theo trang).
 - **Bootstrap JS vẫn được tải** (khoảng 21 KB nén) dù giao diện không dùng. Mình chỉ chuyển sang `defer` theo yêu cầu. Muốn bỏ hẳn thì nhóm cần xác nhận không có trang nào sắp dùng.
