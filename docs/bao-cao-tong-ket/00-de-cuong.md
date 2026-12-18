@@ -56,9 +56,9 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 
 | Mục | Nội dung chính | Nguồn | Tình trạng, còn thiếu | Người viết |
 |---|---|---|---|---|
-| 1.1. Khái niệm và nghiệp vụ | Học phần, quy chế điểm, xét tốt nghiệp, học phí | [Quy chế tính điểm](../thiet-ke/02-quy-che-tinh-diem.md); [phân quyền chức năng](../thiet-ke/03-phan-quyen-chuc-nang-moi.md) | Thiếu một phần: cần trích dẫn quy chế đào tạo | Trần Đức Tùng |
+| 1.1. Khái niệm và nghiệp vụ | Học phần, quy chế điểm, xét tốt nghiệp, học phí | [Quy chế tính điểm](../thiet-ke/02-quy-che-tinh-diem.md); [phân quyền chức năng](../thiet-ke/03-phan-quyen-chuc-nang-moi.md) | Đủ: trình bày theo quy chế tính điểm và dữ liệu đào tạo nhóm tự xây dựng để mô phỏng; ghi rõ là dữ liệu mô phỏng, không lấy từ quy chế hay chương trình đào tạo của trường cụ thể nên không cần trích dẫn | Trần Đức Tùng |
 | 1.2. Công nghệ và kiến trúc lựa chọn | React, Vite, Bootstrap, API Python, SQLite, nginx, Cloudflare Tunnel | [Kiến trúc tổng quan](../thiet-ke/08-kien-truc-tong-quan-va-phan-cong-module.md) mục 3–5 | Đủ | Trương Thanh Vui |
-| 1.3. Tiêu chuẩn và tài liệu tham chiếu | Băm mật khẩu PBKDF2, phân quyền theo vai trò, Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP | [Chuyển sang máy chủ riêng](../thiet-ke/06-chuyen-firebase-sang-may-chu-rieng.md) mục 5 | **Chưa có**. Trương Thanh Vui lập danh mục tài liệu tham chiếu **nhóm đã thực sự dùng**: tài liệu chính thức của React, Vite, Bootstrap, Python, SQLite, nginx, Cloudflare Tunnel; Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP. Mỗi tài liệu ghi tên, đơn vị ban hành, link, ngày truy cập ([CK] mục D.3); không đưa tiêu chuẩn nhóm chưa dùng để đối chiếu. [MT], [PV] đã duyệt còn dẫn Nghị định 13/2023/NĐ-CP (bị thay thế từ 01/01/2026): giữ nguyên hồ sơ, trong báo cáo dẫn văn bản mới | Trương Thanh Vui |
+| 1.3. Tiêu chuẩn và tài liệu tham chiếu | Băm mật khẩu PBKDF2, phân quyền theo vai trò, Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP | [Chuyển sang máy chủ riêng](../thiet-ke/06-chuyen-firebase-sang-may-chu-rieng.md) mục 5 | Đủ: không lập danh mục tiêu chuẩn riêng. Mô tả các biện pháp bảo mật đã áp dụng theo tài liệu nguồn mục 5 và nêu Luật 91/2025/QH15 thay cho Nghị định 13/2023/NĐ-CP mà [MT], [PV] đã dẫn (giữ nguyên hồ sơ). Tên, link tài liệu gom ở phần Tài liệu tham khảo | Trương Thanh Vui |
 | 1.4.1. Kế hoạch và mốc thực hiện | Các mốc theo tuần, việc dời và lý do | [Báo cáo tuần](../bao-cao-tuan/); [bảng Giữ – Bỏ – Sửa – Thêm](../phan-tich/03-giu-bo-sua-them.md) cột "Tuần" | Thiếu một phần: cần bảng hoặc biểu đồ mốc cho cả đợt | Nguyễn Thanh Tùng |
 | 1.4.2. Quản lý, báo cáo tiến độ | Kế hoạch tuần, báo cáo, phản hồi của GVHD | [Báo cáo tuần](../bao-cao-tuan/); [quy ước việc định kỳ](../quy-uoc/02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan.md) | Đủ | Nguyễn Thanh Tùng |
 
@@ -107,8 +107,8 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 
 | Mục | Nội dung chính | Nguồn | Tình trạng, còn thiếu | Người viết |
 |---|---|---|---|---|
-| 5.1. Quy ước lập trình, cấu trúc mã | Thư mục, cách tách logic khỏi giao diện | [README](../../README.md) mục "Cấu trúc thư mục"; [chuyển Vite, JSX](../kiem-thu/kiem-thu-vite-jsx-tuan-9.md) | Thiếu một phần: không viết tài liệu riêng; ghi các quy ước đang áp dụng theo README và [eslint.config.js](../../eslint.config.js) | Trương Thanh Vui |
-| 5.2. Quản lý mã với Git | Nhánh, PR, duyệt, PR guard | [Quy ước PR](../quy-uoc/01-quy-uoc-pull-request-va-gop-nhanh.md) | Thiếu một phần: số commit, PR lấy lại tại ngày chốt | Nguyễn Thanh Tùng |
+| 5.1. Quy ước lập trình, cấu trúc mã | Thư mục, cách tách logic khỏi giao diện | [README](../../README.md) mục "Cấu trúc thư mục"; [chuyển Vite, JSX](../kiem-thu/kiem-thu-vite-jsx-tuan-9.md) | Đủ: không viết tài liệu riêng; ghi các quy ước đang áp dụng theo README và [eslint.config.js](../../eslint.config.js) | Trương Thanh Vui |
+| 5.2. Quản lý mã với Git | Nhánh, quy ước commit và nhãn `[AI]`, PR, duyệt, PR guard | [README](../../README.md) mục "Quy ước làm việc với Git"; [quy ước PR](../quy-uoc/01-quy-uoc-pull-request-va-gop-nhanh.md) | Thiếu một phần: số commit, PR lấy lại tại ngày chốt | Nguyễn Thanh Tùng |
 | 5.3. Phân tích tĩnh, quét secret | ESLint trong CI; quét khóa, mật khẩu trong lịch sử Git | [Kiểm thử ESLint](../kiem-thu/kiem-thu-eslint-tuan-9.md); [eslint.config.js](../../eslint.config.js) | Thiếu một phần: có ESLint, **chưa quét secret** (mục 7 việc 3) | Trương Thanh Vui |
 | 5.4. Tài liệu kỹ thuật | Danh mục tài liệu thiết kế, sửa lỗi, vận hành | [README](../../README.md) mục "Tài liệu" | Đủ | Trương Thanh Vui |
 
@@ -156,7 +156,7 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 | 2. Kết quả nổi bật | Chuyển nghiệp vụ nhạy cảm về máy chủ; kiểm thử ba lớp | [Chuyển sang máy chủ riêng](../thiet-ke/06-chuyen-firebase-sang-may-chu-rieng.md); [CI](../../.github/workflows/ci.yml) | Viết sau các chương | Trương Thanh Vui |
 | 3. Hạn chế | 200 người dùng đồng thời chưa đạt; thử nghiệm với 15 sinh viên, kết quả nhiệm vụ là tự khai, K5–K7 chưa đo; một máy chủ duy nhất; các việc không kịp làm ở mục 7 | [Kiến trúc tổng quan](../thiet-ke/08-kien-truc-tong-quan-va-phan-cong-module.md) mục 14.1; [nhận xét GVHD, GVPB](../phan-tich/01-nhan-xet-gvhd-gvpb.md) cột "Tình trạng" | Đủ | Trương Thanh Vui |
 | 4. Hướng phát triển | Mở rộng thông báo đẩy sang nhắc deadline (hiện mới có cho tin nhắn Liên hệ), triển khai tự động, đọc `.xlsx` | [Bảng Giữ – Bỏ – Sửa – Thêm](../phan-tich/03-giu-bo-sua-them.md) mục 12, 14, 17 | Đủ | Nguyễn Thanh Tùng |
-| Tài liệu tham khảo | Tài liệu ngoại ngữ, tiếng Việt **nhóm thực sự dùng**: tài liệu chính thức của thư viện, công nghệ (React, Vite, Bootstrap, Chart.js, ESLint, Playwright, Python, SQLite, nginx, Cloudflare Tunnel); văn bản pháp luật; quy chế đào tạo | [CK] mục D.3; danh mục ở Chương 1 mục 1.3; [package.json](../../package.json); rà bản quyền [sách điện tử][PR78], [ảnh đại diện][PR79] | **Chưa có**. Mỗi tài liệu ghi tên, đơn vị ban hành, link, ngày truy cập. Mã do Claude hỗ trợ sinh không có tài liệu nguồn để trích: khai báo ở Chương 4 và Phụ lục E, không ghi là tài liệu tham khảo. Ghi giấy phép của thư viện mã nguồn mở; sách điện tử, ảnh trong dữ liệu mẫu ghi nguồn, giấy phép theo PR78, PR79. Mỗi người gửi nguồn phần mình, người phụ trách gom và thống nhất định dạng | Trương Thanh Vui |
+| Tài liệu tham khảo | Tài liệu ngoại ngữ, tiếng Việt **nhóm thực sự dùng**: tài liệu chính thức của thư viện, công nghệ (React, Vite, Bootstrap, Chart.js, ESLint, Playwright, Python, SQLite, nginx, Cloudflare Tunnel); văn bản pháp luật | [CK] mục D.3; [package.json](../../package.json); rà bản quyền [sách điện tử][PR78], [ảnh đại diện][PR79] | **Chưa có**. Mỗi tài liệu ghi tên, đơn vị ban hành, link, ngày truy cập. Mã do Claude hỗ trợ sinh không có tài liệu nguồn để trích: khai báo ở Chương 4 và Phụ lục E, không ghi là tài liệu tham khảo. Ghi giấy phép của thư viện mã nguồn mở; sách điện tử, ảnh trong dữ liệu mẫu ghi nguồn, giấy phép theo PR78, PR79. Mỗi người gửi nguồn phần mình, người phụ trách gom và thống nhất định dạng | Trương Thanh Vui |
 
 ## 6. Phụ lục
 
@@ -169,7 +169,7 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 | E. Nhật ký sử dụng AI | [Nhật ký AI](../ai-log/) | Đủ, bổ sung các tuần còn lại | Nguyễn Thanh Tùng |
 | F. Tài liệu SRS/SDD | [PV]; [thư mục thiết kế](../thiet-ke/); [sơ đồ](<../so do/>) | Đủ: dùng [PV] đã duyệt, tài liệu thiết kế và sơ đồ trong repo; không lập tệp SRS riêng | Trần Đức Tùng |
 | G. Phân tích tĩnh, quét secret, coding convention | [Kiểm thử ESLint](../kiem-thu/kiem-thu-eslint-tuan-9.md) | Thiếu một phần: quét secret (mục 7 việc 3); coding convention lấy theo mục 5.1 | Trương Thanh Vui |
-| H. Kế hoạch kiểm thử, test case, độ phủ | [Thư mục kiểm thử](../kiem-thu/) | Thiếu một phần: độ phủ (mục 7 việc 5, Trương Thanh Vui) | Trần Đức Tùng |
+| H. Kế hoạch kiểm thử, test case, độ phủ | [Thư mục kiểm thử](../kiem-thu/) | Thiếu một phần: độ phủ (mục 7 việc 5, Nguyễn Thanh Tùng) | Trần Đức Tùng |
 | I. Cấu hình pipeline, lịch sử triển khai | [CI](../../.github/workflows/ci.yml); [thư mục vận hành](../van-hanh/) | Thiếu một phần: bảng các lần triển khai | Trương Thanh Vui |
 | J. Báo cáo thực nghiệm với người dùng | Biên bản [tuần 10](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-10.md), [tuần 11](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md); [khảo sát 17/12](../kiem-thu/ket-qua-khao-sat-thu-nghiem-17-12.md) | Đủ: đưa nguyên hai biên bản và kết quả khảo sát 17/12 | Nguyễn Thanh Tùng |
 | K. Kiểm tra trùng lặp | – | **Chưa có**: làm khi báo cáo hoàn chỉnh, theo công cụ Khoa yêu cầu | Nguyễn Thanh Tùng |
@@ -182,11 +182,11 @@ Hạn của nhóm là 25/12/2026, nên chỉ giữ việc mà mẫu báo cáo c�
 | # | Việc | Phục vụ mục | Người làm (dự kiến) |
 |---|---|---|---|
 | 1 | Lập bảng kết quả từng metric T1–T11, H1–H8 và NFR-04, NFR-06, NFR-12 từ số liệu đã có | 3.4; 9.1 | Trần Đức Tùng |
-| 2 | Đếm lại số sinh viên, số khóa, số lớp trong CSDL (mục 8) | 9.1 (T2) | Trương Thanh Vui |
-| 3 | Quét secret một lần trên repo và lịch sử Git, gửi kết quả cho người viết mục 5.3 | 5.3; Phụ lục G | Nguyễn Thanh Tùng |
+| 2 | Đếm lại số sinh viên, số khóa, số lớp trong CSDL (mục 8), gửi số liệu cho người viết mục 9.1 | 9.1 (T2) | Trương Thanh Vui (việc trên máy chủ) |
+| 3 | Quét secret một lần trên repo và lịch sử Git | 5.3; Phụ lục G | Trương Thanh Vui |
 | 4 | Bổ sung trường chính cho các bảng có trong ERD; không kịp thì dùng danh sách bảng và ERD | 2.1.3 | Trần Đức Tùng |
-| 5 | Đo độ phủ kiểm thử logic một lần trên máy; không kịp thì ghi là hạn chế | 6.3; Phụ lục H | Trương Thanh Vui |
-| 6 | Chụp ảnh các màn hình chính bằng dữ liệu mẫu, che họ tên, mã số | 2.5; 3.2; Phụ lục L | Mỗi người chụp các màn hình thuộc module của mình ở mục 3.2 |
+| 5 | Đo độ phủ kiểm thử logic một lần trên máy, gửi kết quả cho người viết mục 6.3; không kịp thì ghi là hạn chế | 6.3; Phụ lục H | Nguyễn Thanh Tùng |
+| 6 | Chụp ảnh các màn hình chính bằng dữ liệu mẫu, che họ tên, mã số | 2.5; 3.2; Phụ lục L | Mỗi người chụp màn hình thuộc module mình viết ở mục 3.2, gửi cho người viết 2.5 và người phụ trách Phụ lục L |
 
 Đã bỏ vì không đủ thời gian: chép hồ sơ vào repo, đo K5–K7, viết User Story, viết tài liệu coding convention riêng, phỏng vấn người dùng, thử mất mạng ở các trang khác, cập nhật tài liệu kiến trúc 08.
 
@@ -203,7 +203,7 @@ Các tài liệu hiện ghi khác nhau. Cần chốt một giá trị và ghi r�
 
 ## 9. Khối lượng từng người
 
-Phân theo module ở [tài liệu kiến trúc](../thiet-ke/08-kien-truc-tong-quan-va-phan-cong-module.md) mục 12 và phần mỗi người đã làm. Người viết một phần cũng là người trả lời câu hỏi về phần đó.
+Phân theo module ở [tài liệu kiến trúc](../thiet-ke/08-kien-truc-tong-quan-va-phan-cong-module.md) mục 12 và phần mỗi người đã làm.
 
 | Người | Phần chính |
 |---|---|
