@@ -22,7 +22,7 @@ Tài khoản Phòng Đào tạo và Phòng Tài chính do Admin tạo ở **Qu�
 | Chương trình ĐT (`curriculum`) | – | – | **kiểm tra, thêm/bớt môn** | – | có |
 | Học phí (`tuition`) | xem, nhận nhắc nợ | – | – | **đơn giá, thu, thông báo** | có |
 | Xét tốt nghiệp (`graduation`) | **nộp phiếu** | – | **duyệt** | – | duyệt |
-| Công bố khóa luận (`theses`) | xem | xem | **đăng, sửa, gỡ** | xem | có |
+| Công bố khóa luận (`theses`) | xem **đề tài của mình**; khóa luận đã hoàn thành của người khác chỉ có bản tham khảo trong Thư viện (không MSSV, điểm, hội đồng, tệp minh chứng); trang chỉ hiện khi là thành viên một đề tài ([sửa lỗi 28](../sua-loi/28-khoa-luan-trong-thu-vien.md)) | xem | **đăng, sửa, gỡ** | xem | có |
 | Hồ sơ sinh viên (`directory`) | – | SV lớp học phần mình dạy (kèm email, SĐT) | tất cả | tất cả | – (đã có Bảng quản trị; nhập danh sách lớp nằm ở tab Quản lý tài khoản) |
 
 ## 3. Dữ liệu và Security Rules
@@ -35,7 +35,7 @@ Tài khoản Phòng Đào tạo và Phòng Tài chính do Admin tạo ở **Qu�
 | `tuition/{uid}` (thanh toán, miễn giảm, thông báo) | chính sinh viên, Tài chính, Admin | Tài chính, Admin |
 | `curriculum/{programId}` | mọi người đã đăng nhập | Đào tạo, Admin |
 | `graduationApps/{uid}` | chính sinh viên, Đào tạo, Admin | Sinh viên: tạo / nộp lại khi phiếu "chờ duyệt" hoặc "cần bổ sung", luôn ở trạng thái `submitted`, không ghi được lời duyệt. Đào tạo, Admin: duyệt |
-| `theses/{id}` | mọi người đã đăng nhập | Đào tạo, Admin |
+| `theses/{id}` | Đào tạo, Admin, giáo viên, Tài chính: toàn bộ. Sinh viên: bản đầy đủ nếu là thành viên của đề tài; khóa luận đã hoàn thành của người khác chỉ phần tham khảo; đề tài đang làm của người khác không thấy. Tệp minh chứng: Đào tạo, Admin, sinh viên thành viên, giảng viên hướng dẫn ([sửa lỗi 26](../sua-loi/26-khoa-luan-tai-khoan-va-tep-minh-chung.md), [28](../sua-loi/28-khoa-luan-trong-thu-vien.md)). Từ 12/2026 do máy chủ API kiểm tra (`thesis_view`, `thesis_file_readable`), không còn là Security Rules | Đào tạo, Admin |
 | `sharedData/global` | mọi người đã đăng nhập | Admin, Giáo viên, **Đào tạo** (thêm/bớt môn, xếp lịch) |
 
 Mọi quy tắc trên đều có ca kiểm thử trong `tests/firestore.rules.test.mjs` (46 ca, `npm run test:rules`).
