@@ -793,6 +793,29 @@ Trong tuần 11 (14–19/12) máy chủ khởi động lại **hai lần**, cả
 - Việc treo ở 8.4j ("lên lịch khởi động lại, 15 gói chờ") **đã xong ở lần 1**: sau đó 0 gói chờ, không còn `reboot-required`.
 - Khi đếm "khởi động lại ngoài kế hoạch" cho điều kiện 1 của 8.6, **lần 2 ghi riêng là do thao tác của thành viên**, không gộp với các sự cố (cúp điện 22/11).
 
+### 8.4l. RSS của API sau khi cài bản sửa (đo 15–18/12/2026, chốt việc 5 tuần 11)
+
+Bản sửa RSS (84b5819) chạy trên máy chủ từ 15/12/2026 02:36 UTC. Nguồn: `~/health-logs/rss.csv` (cron mỗi 10 phút), **443 lần đo** từ 15/12 02:40 đến 18/12 04:20 UTC (khoảng 3 ngày), qua 5 lần API khởi động lại (đều do cài đặt hoặc khởi động máy, xem 8.4k).
+
+| Lần chạy của API (bắt đầu, UTC) | Số lần đo | RSS thấp nhất – cao nhất | Đỉnh (VmHWM) | RSS lần đo cuối |
+|---|---|---|---|---|
+| 15/12 02:36 | 39 | 43 – 51 MB | 93 MB | 50 MB |
+| 15/12 09:09 | 99 | 38 – 52 MB | 93 MB | 47 MB |
+| 16/12 01:36 | 23 | 46 – 51 MB | 85 MB | 51 MB |
+| 16/12 05:29 | 140 | 48 – **69** MB | 94 MB | 53 MB |
+| 17/12 04:47 | 142 | 46 – 55 MB | 96 MB | 55 MB |
+
+Trước khi cài (14/12, cùng nguồn): 80 MB kéo dài và có lúc 109–248 MB.
+
+**Kết luận việc 5:**
+- **Không có dấu hiệu rò rỉ:** trong mỗi lần chạy RSS dao động quanh 40–55 MB và không tăng dần theo giờ hay ngày (lần chạy dài nhất, 24 giờ, thấp nhất 46 MB, cao nhất 55 MB, lần cuối 55 MB). Phù hợp với kết luận ở 8.4j: RSS phụ thuộc số luồng đọc `sharedData/global` đồng thời, không phải mã giữ bộ nhớ.
+- **Cải thiện so với trước khi sửa:** từ 80 MB (và đỉnh 248 MB) xuống thường 40–55 MB.
+- **Vẫn còn ngoại lệ:** **2 trong 443 lần đo vượt 60 MB**: 69 MB lúc 16/12 05:30 (sát lần khởi động lại 05:29) và 65 MB lúc 17/12 02:00; cả hai sau đó trở về dưới 60 MB. Đỉnh trong ngày (VmHWM) vẫn 85–96 MB mỗi khi có nhiều yêu cầu cùng lúc, vượt ngưỡng 60 MB.
+
+**Điều kiện 3 của mốc T+30:** chuyển từ "chưa cài" thành **đạt một phần, đang theo dõi**: mức thường ngày dưới 60 MB và không tăng dần, nhưng còn 2 lần vượt thoáng qua và đỉnh theo tải vẫn cao hơn ngưỡng; thời gian đo mới khoảng 3 ngày so với 2–3 tuần dự kiến. **Chưa ghi "đạt".** Việc còn lại: đọc lại `rss.csv` sau 2–3 tuần (khoảng 01/01/2027 trở đi), nếu vẫn dưới 60 MB và không tăng dần thì ghi đạt rồi gỡ cron; nếu không, giảm kích thước `sharedData/global`.
+
+Hạn chế: số người dùng thật ít nên chưa gặp tải cao kéo dài; RSS đo bằng cron mỗi 10 phút nên bỏ sót đỉnh ngắn (đã có VmHWM bù một phần).
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |
@@ -868,7 +891,7 @@ Số đo lấy lúc 14/12 03:55 UTC, chỉ đọc. Bảng đóng mốc T+30 (8.6
 |---|---|---|---|---|
 | 1. Không khởi động lại ngoài kế hoạch | Cúp điện bảo trì 22/11 (bên ngoài) | **Ghi nhận là rủi ro vận hành được chấp nhận.** Bộ lưu điện (UPS) ngoài khả năng kinh phí của nhóm. Đây là đánh đổi đã nêu khi chuyển từ Firebase sang máy chủ riêng ([tài liệu 06](../thiet-ke/06-chuyen-firebase-sang-may-chu-rieng.md): "một máy chủ duy nhất, máy hỏng hoặc mất điện thì dịch vụ dừng") | Từ 30/11 09:21 đến 14/12 máy chủ không khởi động lại, `NRestarts` 0/0/0. Ngày 09/12 06:34 các dịch vụ được cập nhật tự động khởi động lại (không phải lỗi) | Cả kỳ vẫn tính chưa đạt. Không xử lý thêm về phần cứng; khi mất điện thì ghi nguyên nhân, kiểm tra toàn vẹn CSDL và ba dịch vụ (8.5); sao lưu hằng ngày giữ dữ liệu |
 | 2. Không có 5xx, không có `Traceback` | `BrokenPipeError` khi trình duyệt đóng kết nối giữa chừng | **Đã sửa** ở PR #106, cài 02/12 03:12 UTC | Từ lúc cài đến 14/12 (gần 12 ngày): 0 `Traceback`, 0 `BrokenPipeError`, 0 mã 500 trong nhật ký API | Đã khắc phục. Cả kỳ vẫn còn 62 mã 500 cũ; xét kỳ mới từ 02/12 thì đạt |
-| 3. RSS API trong ngưỡng 60 MB | Nhiều luồng đọc `sharedData/global` cùng lúc; glibc giữ lại bộ nhớ (8.4j) | **Đã sửa trong mã nguồn**: API trả bộ nhớ định kỳ (`start_memory_trim`) và 4 biến trong `studytask-api.service`; thêm nén JSON ở nginx | **Chưa cài.** API thử: sau tải 58 MB (100 người ảo: 62 MB), đỉnh 112 MB. API thật đang chạy bản cũ | Gộp PR, cài, khởi động lại, theo dõi `rss.csv` 2–3 tuần. Đạt khi RSS dưới 60 MB và không tăng dần. Nếu vẫn vượt khi có tải: giảm kích thước `sharedData/global` |
+| 3. RSS API trong ngưỡng 60 MB | Nhiều luồng đọc `sharedData/global` cùng lúc; glibc giữ lại bộ nhớ (8.4j) | **Đã sửa trong mã nguồn**: API trả bộ nhớ định kỳ (`start_memory_trim`) và 4 biến trong `studytask-api.service`; thêm nén JSON ở nginx | **Đã cài 15/12.** Đo 3 ngày trên máy chủ thật (8.4l): thường 40–55 MB, không tăng dần; 2/443 lần vượt 60 MB thoáng qua; đỉnh 85–96 MB. API thử: sau tải 58 MB (100 người ảo: 62 MB), đỉnh 112 MB | Tiếp tục theo dõi `rss.csv` đến khoảng 01/01/2027. Đạt khi RSS dưới 60 MB và không tăng dần. Nếu vẫn vượt khi có tải: giảm kích thước `sharedData/global` |
 
 Điều kiện 4 và 5 đã đạt ở mốc T+30.
 
