@@ -19,7 +19,8 @@ Việc 10 tuần 11. Người tổng hợp: Nguyễn Thanh Tùng (24TX810027). N
 | Người tổ chức | Nguyễn Thanh Tùng |
 | Mã trạng thái nhiệm vụ | 1 = Tự làm được ngay; 2 = Làm được nhưng phải mò; 3 = Làm được khi có người hỗ trợ; 4 = Không làm được; 5 = Không được giao / bỏ qua (Nguyễn Thanh Tùng xác nhận ngày 17/12/2026) |
 | Thang 1–5 | SUS: 1 = Hoàn toàn không đồng ý … 5 = Hoàn toàn đồng ý. Đánh giá, hữu ích, phù hợp: 1 thấp nhất … 5 cao nhất |
-| Không có trong tệp | Mã người tham gia NTxx, giờ bắt đầu và kết thúc từng nhiệm vụ. Vì vậy không tính được thời gian thao tác, thời gian tra cứu ([biên bản](bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md) mục 9.2) |
+| Không có trong tệp | Mã người tham gia NTxx, giờ bắt đầu và kết thúc từng nhiệm vụ. Vì vậy không tính được thời gian thao tác, thời gian tra cứu ([biên bản](bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md) mục 9.3) |
+| Đợt thử | Đợt 1: KS01–KS08 (phiếu gửi 14:05–14:15); đợt 2: KS09–KS15 (14:26–14:37). Mỗi người dùng một tài khoản sinh viên giả lập riêng (`sv2603001`–`sv2603015`) (Nguyễn Thanh Tùng xác nhận ngày 18/12/2026) |
 
 ## 2. Câu trả lời từng phiếu
 
@@ -382,14 +383,14 @@ Tự kiểm tra bằng tay trên các bảng ở mục 2:
 
 ## 5. Ảnh chụp
 
-Chưa có ảnh chụp trang "Câu trả lời" của Google Form. Khi bổ sung, đặt vào `anh/thu-nghiem-tuan-11/`. Ảnh **không được** có email người trả lời hay tài khoản Google của người tổ chức.
+Không có ảnh chụp (Nguyễn Thanh Tùng xác nhận ngày 17/12/2026 chỉ có tệp trả lời Google Form và bảng tính gốc). Nguồn đối chiếu là bảng tính gốc của biểu mẫu (mục 1); bảng tính giữ ngoài repo, chỉ người sở hữu biểu mẫu mở được.
 
 ## 6. Hạn chế của nguồn dữ liệu
 
 - **Mọi câu trả lời là tự khai.** Trạng thái N1–N9 chưa được người quan sát xác nhận.
 - 5 phiếu "Tự làm" vẫn có mã 3 "có người hỗ trợ" (KS03, KS07, KS11, KS12, KS13: 19 lượt).
-- 7 phiếu khai thiết bị "Máy tính" vẫn làm N9 (cài lên điện thoại).
+- 7 phiếu khai thiết bị "Máy tính" vẫn làm N9 (cài lên điện thoại). Nhóm xác nhận một số người chỉ thử trên máy tính, không chuyển sang điện thoại (sai sót của nhóm).
 - Nhiều câu trả lời mở trùng nguyên văn giữa các phiếu (mục 3.2).
-- Xem đầy đủ ở [biên bản](bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md) mục 9.2 và 10.
+- Xem đầy đủ ở [biên bản](bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md) mục 9.2, 9.3 và 10.
 
 [D3]: ../phan-tich/03-giu-bo-sua-them.md
