@@ -30,7 +30,7 @@ Thông tin khóa luận đã công bố (tên đề tài, sinh viên, giảng vi
 
 ## Giới hạn
 
-- Chưa cài và chưa nạp dữ liệu trên máy chủ.
+- **Cập nhật 18/12/2026:** đã cài lên máy chủ và nạp dữ liệu (123 khóa luận mẫu kèm tệp minh chứng, nạp ngày 15/12 bằng `scripts/seed_theses.py`; bộ nạp sau đó đổi sang nhóm 1–3 sinh viên, xem [27](27-khoa-luan-nhom-sinh-vien.md)). Trước đó chưa cài.
 - Dữ liệu nạp là dữ liệu giả lập, không phải khóa luận thật.
-- Khóa luận mẫu cũ chưa gắn tài khoản vẫn hiển thị; khi sửa phải chọn tài khoản.
+- Khóa luận mẫu cũ chưa gắn tài khoản vẫn hiển thị; khi sửa phải chọn tài khoản. Đến 18/12/2026 trên máy chủ còn **1** khóa luận như vậy (không có tệp minh chứng), chưa được gắn tài khoản hay gỡ.
 - Gỡ khóa luận hoặc bỏ tệp không xóa tệp trên đĩa; sau đó chỉ Phòng Đào tạo và Admin mở được.
