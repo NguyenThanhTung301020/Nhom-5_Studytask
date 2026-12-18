@@ -171,7 +171,7 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 | G. Phân tích tĩnh, quét secret, coding convention | [Kiểm thử ESLint](../kiem-thu/kiem-thu-eslint-tuan-9.md) | Thiếu một phần: quét secret (mục 7 việc 3); coding convention lấy theo mục 5.1 | Trương Thanh Vui |
 | H. Kế hoạch kiểm thử, test case, độ phủ | [Thư mục kiểm thử](../kiem-thu/) | Thiếu một phần: độ phủ (mục 7 việc 5, Trương Thanh Vui) | Trần Đức Tùng |
 | I. Cấu hình pipeline, lịch sử triển khai | [CI](../../.github/workflows/ci.yml); [thư mục vận hành](../van-hanh/) | Thiếu một phần: bảng các lần triển khai | Trương Thanh Vui |
-| J. Báo cáo thực nghiệm với người dùng | Biên bản [tuần 10](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-10.md), [tuần 11](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md) | Đủ: K5–K7 ghi là chưa đo | Nguyễn Thanh Tùng |
+| J. Báo cáo thực nghiệm với người dùng | Biên bản [tuần 10](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-10.md), [tuần 11](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md); [khảo sát 17/12](../kiem-thu/ket-qua-khao-sat-thu-nghiem-17-12.md) | Đủ: đưa nguyên hai biên bản và kết quả khảo sát 17/12 | Nguyễn Thanh Tùng |
 | K. Kiểm tra trùng lặp | – | **Chưa có**: làm khi báo cáo hoàn chỉnh, theo công cụ Khoa yêu cầu | Nguyễn Thanh Tùng |
 | L. Minh chứng kết quả nổi bật | [Ảnh kiểm thử](../kiem-thu/anh/); kết quả CI | Đủ, chọn ảnh đại diện và che thông tin cá nhân | Trương Thanh Vui |
 
