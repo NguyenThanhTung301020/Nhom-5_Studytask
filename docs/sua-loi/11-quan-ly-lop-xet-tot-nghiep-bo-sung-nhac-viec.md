@@ -37,7 +37,7 @@ Hướng đi theo yêu cầu: trang **nhắc việc và dẫn đường** (như 
 
 ## Giới hạn đã biết
 - Điểm trắc nghiệm nằm trong nhật ký hoạt động của sinh viên mà Đào tạo không đọc được; bảng đối chiếu chỉ dùng các cột đã có điểm trong bảng điểm. Môn thiếu điểm thì Đào tạo nhập điểm đối chiếu.
-- File sinh viên đã tải nhưng sau đó gỡ hoặc thay không bị xóa khỏi ổ đĩa (chưa có dọn file mồ côi).
+- ~~File sinh viên đã tải nhưng sau đó gỡ hoặc thay không bị xóa khỏi ổ đĩa~~ **Đã sửa (tuần 12, việc 3), chưa cài lên máy chủ:** xóa khi sinh viên nộp lại phiếu; tệp tồn đọng dọn bằng lệnh `prune-graduation`. Xem [biên bản 38](38-phieu-xet-tot-nghiep-theo-ho-so-don-tep.md).
 - Khi chạy `npm run dev`, đường `/uploads/graduation/…` không được Vite chuyển tiếp (nginx mới làm việc này); trong thử nghiệm cục bộ phải mở qua `/api/files/graduation/<tên file>`.
 
 ## Triển khai

@@ -113,7 +113,8 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
 
   const num = (key, label, col = 'col-6 col-md-4') => h('div', { className: col },
     h('label', { className: 'form-label small fw-semibold mb-0', htmlFor: 'gd-' + key }, label),
-    h('input', { id: 'gd-' + key, className: 'form-control form-control-sm', value: draft[key], onChange: e => set({ [key]: e.target.value }) }))
+    h('input', { id: 'gd-' + key, className: 'form-control form-control-sm', value: draft[key], disabled: base.profileFields?.includes(key), onChange: e => set({ [key]: e.target.value }) }),
+    base.profileFields?.includes(key) && h('div', { className: 'form-text small' }, 'Theo hồ sơ sinh viên'))
   const section = (icon, title, body) => h('div', { className: 'card border-0 shadow-sm mb-3' },
     h('div', { className: 'card-header bg-transparent border-0 fw-bold pt-3' }, h('i', { className: `bi bi-${icon} me-2 text-primary` }), title),
     h('div', { className: 'card-body pt-1' }, body))

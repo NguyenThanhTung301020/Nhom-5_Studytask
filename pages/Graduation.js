@@ -150,7 +150,7 @@ function StudentGraduation({ user, profile, subjects, onNavigate }) {
 
   const submit = async () => {
     setBusy(true); setMsg(null)
-    const { review, reviewedBy, reviewedAt, history, waived, id, ...rest } = form       // các trường này do Phòng Đào tạo quản lý
+    const { review, reviewedBy, reviewedAt, history, waived, id, profileFields, ...rest } = form       // các trường này do Phòng Đào tạo, máy chủ quản lý
     rest.certEvidence = Object.fromEntries(Object.entries(rest.certEvidence || {}).map(([k, v]) => [k, String(v || '').trim()]).filter(([, v]) => v))
     const data = { ...rest, gpa: String(form.gpa).replace(',', '.'), credits: Number(form.credits), status: 'submitted',
       selfCheck: list.map(c => ({ label: c.label, ok: c.ok })), submittedAt: new Date().toISOString(), uid }
@@ -167,9 +167,13 @@ function StudentGraduation({ user, profile, subjects, onNavigate }) {
     catch (e) { setMsg({ type: 'danger', text: errorText(e) }) }
   }
 
+  // Họ tên, lớp, ngành đã có trong hồ sơ thì phiếu lấy theo hồ sơ (máy chủ điền), không sửa tại đây
+  const fromProfile = (key) => ['name', 'className', 'major'].includes(key) && (form.profileFields?.includes(key) || (!app && !!profile?.[key]))
+
   const field = (key, label, props = {}) => h('div', { className: props.col || 'col-12 col-md-6' },
     h('label', { className: 'form-label small fw-semibold', htmlFor: 'grad-' + key }, label),
-    h('input', { id: 'grad-' + key, className: 'form-control form-control-sm', value: form[key] ?? '', disabled: locked, onChange: e => set({ [key]: e.target.value }), ...props.input }))
+    h('input', { id: 'grad-' + key, className: 'form-control form-control-sm', value: form[key] ?? '', disabled: locked || fromProfile(key), onChange: e => set({ [key]: e.target.value }), ...props.input }),
+    !locked && fromProfile(key) && h('div', { className: 'form-text small' }, 'Theo hồ sơ sinh viên; sai thì liên hệ Admin.'))
 
   return h(Frag, null,
     msg && h('div', { className: `alert alert-${msg.type} small py-2` }, msg.text),
