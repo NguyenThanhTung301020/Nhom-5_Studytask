@@ -133,7 +133,8 @@ chk('sharedData dưới giới hạn ghi 5 MB', len(json.dumps(sh, ensure_ascii=
 # Đối chiếu với trang web: utils/transcript.js tính tín chỉ tích lũy, GPA từ bảng điểm phải trùng phiếu tốt nghiệp và hồ sơ
 pol = {i: x for (c, i), x in after.items() if c == 'gradingPolicies'}
 payload = {'subjects': sh['subjects'], 'grades': {u: x for u, x in g.items() if u != keep_uid}, 'policies': pol,
-           'quizzes': sh['quizzes'], 'homeworks': sh['homeworks'], 'enrolled': {u: st.get('subjectIds', []) for u, st in {**students, **alum}.items()},
+           'quizzes': sh['quizzes'], 'homeworks': sh['homeworks'],
+           'quizResults': [x for (c, i), x in after.items() if c == 'quizResults'], 'enrolled': {u: st.get('subjectIds', []) for u, st in {**students, **alum}.items()},
            'cfg': after[('financeConfig', 'current')], 'tuition': {i: x for (c, i), x in after.items() if c == 'tuition'}}
 nd = subprocess.run(['node', os.path.join(HERE, 'transcript_check.mjs')], input=json.dumps(payload, ensure_ascii=False),
                     capture_output=True, text=True, encoding='utf-8')

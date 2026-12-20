@@ -6,6 +6,7 @@ import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
 import { load } from '../utils/helpers.js'
 import { GRAD_STATUS, GRAD_CERTS } from '../utils/constants.js'
 import { finalScoreFromGrades, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, PASS_SCORE, courseRows, setCourseOverride, isEvidenceUrl, isGradFile, NOTICE_TEMPLATES } from '../utils/graduationAudit.js'
+import { loadGradeEvents } from '../utils/gradeEvents.js'
 
 const { useState, useEffect, useMemo, createElement: h } = window.React
 const Frag = window.React.Fragment
@@ -28,7 +29,7 @@ const draftOf = (a) => ({
 export default function GraduationDetail({ app, user, subjects = [], onSaved, onClose }) {
   const [base, setBase]   = useState(app)                   // bản phiếu đang đối chiếu (làm mới được)
   const [draft, setDraft] = useState(() => draftOf(app))
-  const [data, setData]   = useState(null)                  // { programs, grades, quizzes, homeworks, policies, columns, subjects }
+  const [data, setData]   = useState(null)                  // { programs, grades, quizzes, homeworks, policies, columns, subjects, events }
   const [programId, setProgramId] = useState(null)
   const [msg, setMsg]     = useState(null)
   const [busy, setBusy]   = useState(false)
@@ -39,9 +40,10 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
 
   const loadData = async () => {
     try {
-      const [programs, policies, columns] = await Promise.all([listDocuments('curriculum').catch(() => []), listDocuments('gradingPolicies').catch(() => []), listDocuments('gradingColumns').catch(() => [])])
+      const [programs, policies, columns, events] = await Promise.all([listDocuments('curriculum').catch(() => []), listDocuments('gradingPolicies').catch(() => []), listDocuments('gradingColumns').catch(() => []),
+        loadGradeEvents(uid)])     // lỗi thì báo, không đối chiếu bằng điểm thiếu
       const shared = isFirebaseReady() ? ((await loadSharedData()) || {}) : { grades: load('st_grades', {}) }
-      setData({ programs, grades: shared.grades || {}, quizzes: shared.quizzes || [], homeworks: shared.homeworks || [],
+      setData({ events, programs, grades: shared.grades || {}, quizzes: shared.quizzes || [], homeworks: shared.homeworks || [],
         subjects: shared.subjects?.length ? shared.subjects : subjects,
         policies: Object.fromEntries(policies.map(p => [p.id, p])), columns: Object.fromEntries(columns.map(c => [c.id, c])) })
     } catch (e) { setMsg({ type: 'danger', text: errorText(e) }) }
@@ -52,8 +54,9 @@ export default function GraduationDetail({ app, user, subjects = [], onSaved, on
   const scores = useMemo(() => {
     if (!data) return {}
     const mine = data.grades[uid] || {}
-    return Object.fromEntries(data.subjects.filter(s => mine[s.id] || mine[String(s.id)]).map(s => [s.id, finalScoreFromGrades({
-      subject: s, cell: mine[s.id] || mine[String(s.id)], policy: data.policies[String(s.id)], quizzes: data.quizzes, homeworks: data.homeworks, colDoc: data.columns[String(s.id)] })]))
+    const cellOf = (s) => mine[s.id] || mine[String(s.id)] || (data.events.some(e => e.type === 'quiz' && e.subjectId === s.id) ? {} : null)
+    return Object.fromEntries(data.subjects.filter(cellOf).map(s => [s.id, finalScoreFromGrades({
+      subject: s, events: data.events, cell: cellOf(s), policy: data.policies[String(s.id)], quizzes: data.quizzes, homeworks: data.homeworks, colDoc: data.columns[String(s.id)] })]))
   }, [data, uid])
   const passed = useMemo(() => data ? passedSubjects(data.subjects, scores, draft.waived, program) : [], [data, scores, draft.waived, program])
   const audit = useMemo(() => auditAgainstCurriculum(program, passed), [program, passed])

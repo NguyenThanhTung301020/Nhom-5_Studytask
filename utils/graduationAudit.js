@@ -1,18 +1,18 @@
 // utils/graduationAudit.js – Đối chiếu một sinh viên với chương trình khung khi xét tốt nghiệp (thuần logic)
 import { checkCurriculum, missingCourses } from './curriculum.js'
-import { subjectColumns, countedColumns, defaultPolicy, evaluateStudentSubject, isGuidedSubject, COMPONENTS, COMPONENT_LABEL } from './grading.js'
+import { isGuidedSubject, COMPONENTS, COMPONENT_LABEL } from './grading.js'
+import { myEvaluation } from './studyTools.js'
 
 export const PASS_SCORE = 4.0                      // điểm môn đạt (thang 10)
 
-// Điểm môn chính thức và các thành phần của một sinh viên, chỉ từ điểm giáo viên đã nhập (grades[uid][sid]).
+// Điểm môn chính thức và các thành phần của một sinh viên, tính đúng như Bảng điểm của giáo viên (components/GradeBook.js):
+// tỉ lệ theo MỌI cột của môn (không phải chỉ cột đã có điểm), cột chưa có điểm thì không vào trung bình bài tập.
+//   cell: điểm giáo viên nhập (grades[uid][sid]); events: điểm trắc nghiệm chính thức và lượt nộp bài của sinh viên đó
+//   (utils/gradeEvents.js). Điểm giáo viên sửa tay trong cell được ưu tiên.
 //   → { final: null nếu chưa đủ điểm, parts: [{ key, label, weight (%), score }], practice: { theoryCredits, practiceCredits, score } | null, guided }
-export function gradeBreakdown({ subject, cell = {}, policy, quizzes = [], homeworks = [], colDoc = null }) {
+export function gradeBreakdown({ subject, cell = {}, policy, quizzes = [], homeworks = [], colDoc = null, events = [] }) {
   if (isGuidedSubject(subject)) return { final: cell.ck ?? null, parts: [], practice: null, guided: true }
-  const colScore = (key) => { const [t, id] = key.split(':'); return (t === 'q' ? cell.quiz?.[id] : cell.hw?.[id]) ?? null }
-  // Điểm trắc nghiệm thật nằm trong nhật ký hoạt động của sinh viên (Đào tạo không đọc được), nên chỉ xét các cột đã có điểm trong bảng điểm
-  const columns = subjectColumns(subject.id, quizzes, homeworks).filter(c => colScore(c.key) != null)
-  const r = evaluateStudentSubject({ policy: { ...defaultPolicy(subject), ...(policy || {}) }, columns, counted: countedColumns(colDoc, columns),
-    colScore, colDone: (k) => colScore(k) != null, cell })
+  const r = myEvaluation({ subject, policyDoc: policy, columnsDoc: colDoc, quizzes, homeworks, cell, events })
   const pr = r.eff.practice
   return {
     final: r.result.final,

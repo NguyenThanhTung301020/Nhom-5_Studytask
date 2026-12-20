@@ -14,15 +14,16 @@ const norm = (c) => String(c || '').trim().toUpperCase()
 
 // → { rows, terms: [{ key, label, rows, credits, gpa }], earnedCredits, gpa, inProgressCredits, failed: [mã] }
 //   row: { id, code, name, credits, final, letter, gpa4, status: 'dat' | 'chua-dat' | 'dang-hoc' | 'chua-co-diem', detail (gradeBreakdown) | null, namHoc, ky }
-export function buildTranscript({ subjects = [], cells = {}, enrolledIds = [], policies = {}, columns = {}, quizzes = [], homeworks = [], cur }) {
+export function buildTranscript({ subjects = [], cells = {}, enrolledIds = [], policies = {}, columns = {}, quizzes = [], homeworks = [], events = [], cur }) {
   const byId = new Map(subjects.map(s => [String(s.id), s]))
   const ids = new Set([...Object.keys(cells || {}), ...enrolledIds.map(String)])
   const rows = []
   for (const id of ids) {
     const s = byId.get(id)
     if (!s) continue
-    const cell = cells?.[id]
-    const detail = cell ? gradeBreakdown({ subject: s, cell, policy: policies[id], quizzes, homeworks, colDoc: columns[id] }) : null
+    // Mới làm trắc nghiệm, giáo viên chưa nhập gì: vẫn hiện điểm thành phần đã có
+    const cell = cells?.[id] || (events.some(e => e.type === 'quiz' && e.subjectId === s.id) ? {} : null)
+    const detail = cell ? gradeBreakdown({ subject: s, cell, policy: policies[id], quizzes, homeworks, colDoc: columns[id], events }) : null
     const final = detail ? detail.final : null
     if (final == null && isUpcoming(s, cur)) continue     // chưa đến kỳ: chỉ hiện ở Chương trình đào tạo, không ghi "Đang học"
     const lt = final == null ? null : toLetter(final)
