@@ -7,7 +7,7 @@ DATA = tempfile.mkdtemp()
 ENV = dict(os.environ, STUDYTASK_DATA=DATA, STUDYTASK_PORT='8797')
 API = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'server', 'studytask_api.py')
 PW = 'pass123456'
-for name, role in (('sv01', 'student'), ('sv02', 'student'), ('tr01', 'training'), ('gv01', 'teacher'), ('ad01', 'admin')):
+for name, role in (('sv01', 'student'), ('sv02', 'student'), ('sv03', 'student'), ('tr01', 'training'), ('gv01', 'teacher'), ('ad01', 'admin')):
     subprocess.run([sys.executable, API, 'create-user', name, PW, role, name.upper()], env=ENV, check=True, capture_output=True)
 LOG = open(os.path.join(DATA, 'srv.log'), 'w')
 srv = subprocess.Popen([sys.executable, API, 'serve'], env=ENV, stderr=LOG, stdout=LOG)
@@ -158,6 +158,53 @@ try:
     for bad in (-1, 10.5, 'x'):
         check(f'Đào tạo ghi điểm đối chiếu {bad!r}: bị từ chối', tr.put(sv2.uid, {'waived': [{'code': 'MATH1', 'score': bad}]}) == 403)
     check('SV ghi điểm đối chiếu: bị từ chối', sv2.put(sv2.uid, ev(waived=[{'code': 'MATH1', 'score': 10}])) == 403)
+    # ── Tuần 12 việc 3: họ tên, lớp, ngành theo hồ sơ sinh viên ──
+    sv3 = C('sv03')
+    get = lambda c, uid: c.req('GET', f'/api/doc/graduationApps/{uid}')[1]['data']
+    setprof = lambda **k: ad.req('PUT', f'/api/doc/userData/{sv3.uid}', {'data': {'profile': k}, 'merge': True})[0]
+    check('Chưa có hồ sơ học vụ: giữ giá trị sinh viên khai', sv3.put(sv3.uid, ev(name='Ten Khai', className='L-KHAI', major='N-KHAI')) == 200
+          and get(sv3, sv3.uid)['className'] == 'L-KHAI')
+    check('…họ tên vẫn theo tài khoản', get(tr, sv3.uid)['name'] == 'SV03')
+    check('Admin ghi hồ sơ lớp, ngành', setprof(className='CNTT-K45', major='Công nghệ thông tin') == 200)
+    d = get(tr, sv3.uid)
+    check('Đào tạo thấy lớp, ngành theo hồ sơ dù sinh viên chưa nộp lại', d['className'] == 'CNTT-K45' and d['major'] == 'Công nghệ thông tin', d)
+    check('…kèm danh sách ô lấy từ hồ sơ', d['profileFields'] == ['className', 'major', 'name'], d.get('profileFields'))
+    row = next(x for x in tr.req('GET', '/api/doc/graduationApps')[1]['docs'] if x['id'] == sv3.uid)
+    check('Danh sách phiếu cũng theo hồ sơ', row['className'] == 'CNTT-K45')
+    check('Sinh viên ghi đè lớp khác: máy chủ vẫn lấy theo hồ sơ', sv3.put(sv3.uid, ev(className='L-KHAC', name='Ten Khac', profileFields=[])) == 200
+          and get(tr, sv3.uid)['className'] == 'CNTT-K45' and get(tr, sv3.uid)['name'] == 'SV03')
+    check('Đào tạo duyệt', tr.put(sv3.uid, {'status': 'approved', 'review': 'ok'}) == 200)
+    setprof(className='CNTT-K46')
+    d = get(tr, sv3.uid)
+    check('Phiếu đã duyệt giữ lớp lúc xét, không còn profileFields', d['className'] == 'CNTT-K45' and 'profileFields' not in d, d)
+    check('Đào tạo mở lại phiếu: theo hồ sơ mới', tr.put(sv3.uid, {'status': 'needsFix', 'review': 'x'}) == 200 and get(tr, sv3.uid)['className'] == 'CNTT-K46')
+
+    # ── Tuần 12 việc 3: dọn tệp minh chứng đã gỡ hoặc thay ──
+    folder = os.path.join(DATA, 'uploads', 'graduation')
+    def newfile(name):
+        url = json.loads(up(sv3, name, PDF)[1])['url']
+        return url, os.path.join(folder, url.rsplit('/', 1)[-1])
+    a, fa = newfile('a.pdf'); b, fb = newfile('b.pdf')
+    check('Nộp phiếu kèm tệp a, b: giữ cả hai', sv3.put(sv3.uid, ev(certEvidence={'english': a, 'it': b})) == 200 and os.path.exists(fa) and os.path.exists(fb))
+    c_, fc = newfile('c.pdf')
+    check('Thay a bằng c, gỡ b rồi nộp lại: được', sv3.put(sv3.uid, ev(certEvidence={'english': c_})) == 200)
+    check('…phiếu không còn khóa đã gỡ', get(sv3, sv3.uid)['certEvidence'] == {'english': c_}, get(sv3, sv3.uid)['certEvidence'])
+    check('…tệp a, b đã bị xóa, c còn', not os.path.exists(fa) and not os.path.exists(fb) and os.path.exists(fc))
+    check('…không tải lại được a', sv3.raw('GET', '/api/files/graduation/' + a.rsplit('/', 1)[-1])[0] in (403, 404))
+
+    # lệnh dọn tệp tồn đọng: mặc định chỉ liệt kê, bỏ qua tệp mới tải
+    d_, fd = newfile('d.pdf')
+    cli = lambda *x: subprocess.run([sys.executable, API, 'prune-graduation', *x], env=ENV, check=True, capture_output=True).stdout.decode('utf-8', 'replace')
+    cli('--apply')
+    check('Tệp mới tải (dưới 24 giờ) không bị lệnh dọn xóa', os.path.exists(fd))
+    subprocess.run([sys.executable, '-c', 'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);'
+                    "c.execute(\"UPDATE submission_files SET created=created-90000 WHERE hw='graduation' AND uid=?\",(sys.argv[2],));c.commit()", db, sv3.uid], check=True)
+    out = cli()
+    check('Chạy thử: liệt kê tệp mồ côi nhưng không xóa', os.path.basename(fd) in out and os.path.basename(fc) not in out and os.path.exists(fd), out)
+    cli('--apply')
+    check('--apply: xóa tệp mồ côi, giữ tệp phiếu đang dùng', not os.path.exists(fd) and os.path.exists(fc))
+    check('Admin xóa tài khoản: xóa luôn tệp minh chứng và phiếu', ad.req('DELETE', f'/api/admin/users/{sv3.uid}')[0] == 200
+          and not os.path.exists(fc) and get(tr, sv3.uid) is None)
 finally:
     srv.terminate()
     try:

@@ -465,6 +465,68 @@ def _grad_file_ok(url, owner_uid):
     return bool(r) and (owner_uid is None or r[0] == owner_uid)
 
 
+# Họ tên, lớp, ngành của phiếu xét tốt nghiệp lấy theo hồ sơ sinh viên (Admin cấp). Phiếu chưa có kết quả thì luôn theo hồ sơ;
+# phiếu đã duyệt hoặc từ chối giữ nguyên giá trị lúc xét. Đào tạo không đọc được hồ sơ cá nhân nên máy chủ điền thay.
+GRAD_FINAL = ('approved', 'rejected')
+
+
+def grad_profile(uid):
+    """Các trường hồ sơ đang có giá trị: {name, className, major}. Trường hồ sơ để trống thì phiếu giữ giá trị đã khai."""
+    prof = (doc_get('userData', uid) or {}).get('profile') or {}
+    values = {'name': (doc_get('user', uid) or {}).get('name') or prof.get('name'),
+              'className': prof.get('className'), 'major': prof.get('major')}
+    return {k: v.strip() for k, v in values.items() if isinstance(v, str) and v.strip()}
+
+
+def grad_view(uid, doc):
+    """Bản trả về khi đọc phiếu; profileFields cho giao diện biết ô nào lấy từ hồ sơ (không lưu vào CSDL)."""
+    if doc is None or doc.get('status') in GRAD_FINAL:
+        return doc
+    values = grad_profile(uid)
+    return {**doc, **values, 'profileFields': sorted(values)}
+
+
+def grad_write(uid, old, new, merged):
+    """Chuẩn hóa phiếu trước khi lưu: bỏ profileFields, thay trọn certEvidence, điền lại họ tên, lớp, ngành từ hồ sơ."""
+    merged = {k: v for k, v in merged.items() if k != 'profileFields'}
+    if isinstance(new.get('certEvidence'), dict):
+        merged['certEvidence'] = new['certEvidence']      # merge sâu không xóa được khóa: sinh viên bấm "Gỡ" rồi nộp lại vẫn còn tệp cũ
+    if old.get('status') in GRAD_FINAL and merged.get('status') in GRAD_FINAL:
+        return merged
+    return {**merged, **grad_profile(uid)}
+
+
+def grad_orphans(uid=None, min_age=0):
+    """Tệp minh chứng đã tải lên mà phiếu của chính sinh viên đó không còn dẫn tới (đã gỡ, đã thay, không nộp)."""
+    sql, args = "SELECT stored, uid FROM submission_files WHERE hw='graduation' AND created<=?", [time.time() - min_age]
+    if uid:
+        sql, args = sql + ' AND uid=?', args + [uid]
+    apps, out = {}, []
+    for stored, owner in db().execute(sql, args).fetchall():
+        if owner not in apps:
+            apps[owner] = json.dumps(doc_get('graduationApps', owner) or {}, ensure_ascii=False)
+        if stored not in apps[owner]:
+            out.append((stored, owner))
+    return out
+
+
+def remove_grad_files(stored_names):
+    """Xóa dòng ghi nhận rồi xóa tệp trên đĩa. Tên lạ bị bỏ qua để không thoát thư mục."""
+    for stored in stored_names:
+        db().execute("DELETE FROM submission_files WHERE stored=? AND hw='graduation'", (stored,))
+        if SUBMISSION_NAME.fullmatch(stored):
+            try:
+                os.remove(os.path.join(UPLOAD_DIR, 'graduation', stored))
+            except OSError:
+                pass
+
+
+def drop_grad_files(uid):
+    """Xóa tài khoản: bỏ phiếu và mọi tệp minh chứng của sinh viên đó."""
+    db().execute("DELETE FROM docs WHERE col='graduationApps' AND id=?", (uid,))
+    remove_grad_files([r[0] for r in db().execute("SELECT stored FROM submission_files WHERE uid=? AND hw='graduation'", (uid,)).fetchall()])
+
+
 def valid_cert_evidence(value, owner_uid=None):
     """Minh chứng theo từng chuẩn đầu ra của phiếu xét tốt nghiệp: {khóa chuẩn: link http(s) | file đã tải lên của sinh viên}; giao diện đưa vào href."""
     if value in (None, {}):
@@ -3042,6 +3104,7 @@ class Handler(BaseHTTPRequestHandler):
                 for col in ('user', 'userData', 'activities'):
                     db().execute('DELETE FROM docs WHERE col=? AND id=?', (col, p[2]))
                 drop_quiz_results(p[2])
+                drop_grad_files(p[2])
                 return self.send(200, {'ok': True})
 
         # ── tài liệu ──
@@ -3060,6 +3123,8 @@ class Handler(BaseHTTPRequestHandler):
                             d = project_shared(u, d)
                         elif col == 'activities':
                             d = project_activities(u, id_, d)
+                        elif col == 'graduationApps':
+                            d = grad_view(id_, d)
                         elif col == 'theses':
                             d = thesis_view(u, role_of(u), d)
                             if d is None:
@@ -3076,6 +3141,8 @@ class Handler(BaseHTTPRequestHandler):
                     data = project_shared(u, old)
                 elif col == 'activities':
                     data = project_activities(u, id_, old)
+                elif col == 'graduationApps':
+                    data = grad_view(id_, old)
                 elif col == 'theses' and old is not None:
                     data = thesis_view(u, role_of(u), old)
                     if data is None:
@@ -3095,6 +3162,8 @@ class Handler(BaseHTTPRequestHandler):
                     # kiểm tra trên merged sẽ ghi đè user.phone mỗi khi sửa email hay dữ liệu khác. Giá trị ghi lấy từ `merged`: bản đã qua kiểm tra.
                     if isinstance(new.get('profile'), dict) and 'phone' in new['profile'] and 'phone' in (merged.get('profile') or {}):
                         sync_phone = merged['profile']['phone']
+                if col == 'graduationApps':
+                    merged = grad_write(id_, old or {}, new, merged)
                 if col == 'sharedData' and id_ == 'global':
                     merged = strip_purged(merged)
                 if col == 'sharedData' and id_ == 'global' and u and role_of(u) in STAFF:
@@ -3127,6 +3196,8 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         db().execute('ROLLBACK')
                         raise
+                if col == 'graduationApps' and u['uid'] == id_ and merged.get('status') == 'submitted':
+                    remove_grad_files([f for f, _ in grad_orphans(id_)])     # sinh viên vừa nộp: bỏ tệp phiếu không còn dùng
                 return self.send(200, {'ok': True})
             if len(p) == 3 and method == 'DELETE':
                 if col == 'sharedData' and id_ == 'global':
@@ -3606,7 +3677,17 @@ def cli(argv):
         for col in ('user', 'userData', 'activities'):
             db().execute('DELETE FROM docs WHERE col=? AND id=?', (col, r[0]))
         drop_quiz_results(r[0])
+        drop_grad_files(r[0])
         print('OK')
+    elif argv[1] == 'prune-graduation':      # mặc định chỉ liệt kê; thêm --apply mới xóa. Bỏ qua tệp mới tải trong 24 giờ.
+        found = grad_orphans(min_age=24 * 3600)
+        for stored, owner in found:
+            print(owner, stored)
+        if argv[2:] == ['--apply']:
+            remove_grad_files([f for f, _ in found])
+            print('Đã xóa %d tệp minh chứng không còn dùng.' % len(found))
+        else:
+            print('%d tệp minh chứng không còn dùng (chưa xóa; thêm --apply để xóa).' % len(found))
     elif argv[1:2] == ['mail-config']:
         import getpass
         host, port, user, sender = argv[2:6]

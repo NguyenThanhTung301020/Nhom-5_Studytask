@@ -64,4 +64,4 @@ Phòng Đào tạo và Admin chỉ thấy một hộp thoại có số liệu si
 
 ## Chưa làm
 - Chưa kiểm khi dán bằng phím Ctrl+V thật từ Excel (đã thử bằng sự kiện dán mô phỏng với dữ liệu tab / xuống dòng đúng định dạng Excel).
-- Chưa đồng bộ họ tên, lớp, ngành của phiếu với hồ sơ sinh viên (Đào tạo không đọc được hồ sơ cá nhân theo `can()`), nên khi sinh viên đổi thông tin thì Đào tạo chỉnh tay hoặc để sinh viên nộp lại phiếu rồi bấm "Làm mới dữ liệu".
+- ~~Chưa đồng bộ họ tên, lớp, ngành của phiếu với hồ sơ sinh viên~~ **Đã sửa (tuần 12, việc 3), chưa cài lên máy chủ:** máy chủ điền ba trường này theo hồ sơ khi đọc và ghi phiếu; phiếu đã duyệt hoặc từ chối giữ giá trị lúc xét. Xem [biên bản 38](38-phieu-xet-tot-nghiep-theo-ho-so-don-tep.md).
