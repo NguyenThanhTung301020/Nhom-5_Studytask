@@ -54,7 +54,7 @@ Toàn bộ test máy chủ trong `ci.yml`: **26/27 đạt** (24 tệp Python cũ
 ## 5. Chưa kiểm chứng
 
 - Lúc viết tài liệu chưa chạy trên Linux (CI chạy khi mở PR) và chưa thử qua nginx thật.
-- Chưa cài lên máy chủ, nên **chưa đạt** kết quả "sau khi cài, nhật ký không còn mã 500 do lỗi này".
+- ~~Chưa cài lên máy chủ, nên **chưa đạt** kết quả "sau khi cài, nhật ký không còn mã 500 do lỗi này".~~ **Cập nhật 20/12:** đã gộp ([PR106], 01/12) và cài ngày 02/12 03:12 UTC (`09b2518`). Đến 10/12 nhật ký API không có thêm `BrokenPipeError` ([báo cáo 01](../van-hanh/01-bao-cao-suc-khoe-may-chu.md) mục 8.4i).
 - Không đổi cách xử lý khi một kết nối đóng bình thường lúc mới gửi một phần tệp tải lên thẳng tới API (API đọc được phần đã tới). Qua nginx không gặp, vì nginx nhận đủ yêu cầu rồi mới chuyển (`proxy_request_buffering on`).
 
 ## 6. Cài và xác nhận
@@ -69,3 +69,5 @@ journalctl -u studytask-api --since "$S" --no-pager | grep -c 'CLIENT-GONE'
 ```
 
 Hai số đầu cần bằng 0 (hoặc nếu khác 0 thì là loại lỗi khác, phải điều tra); số thứ ba là số lần phía gọi ngắt. Kết quả ghi vào báo cáo 01 trước mốc T+30.
+
+[PR106]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/106

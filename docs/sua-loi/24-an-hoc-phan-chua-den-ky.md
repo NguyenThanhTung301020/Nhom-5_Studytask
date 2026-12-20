@@ -31,5 +31,8 @@ Chương trình đào tạo, cách tính điểm, phân quyền và dữ liệu 
 
 ## Giới hạn
 
-- Chưa thử trên web thật.
+- ~~Chưa thử trên web thật.~~ **Cập nhật 20/12:** đã gộp ([PR156], 14/12) và cài ngày 15/12 (`e888799`). **Vẫn chưa thử trên web thật.**
+- Đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-tuan-12.md) ngày 20/12: giáo viên không thấy học phần chưa đến kỳ ở Quy chế điểm và Bảng điểm; phía sinh viên và ô chọn ở Deadline, Trắc nghiệm chưa kiểm được.
 - Mục "Theo dõi hoạt động" ở Quản lý lớp học, Lịch học và Lịch theo tháng không nằm trong phạm vi việc này.
+
+[PR156]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/156

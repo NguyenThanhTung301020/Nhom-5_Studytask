@@ -30,6 +30,8 @@ Trang đọc danh sách chung `GET /api/doc/user`. Danh sách này không có em
 
 ## Chưa kiểm chứng
 
-- Chưa chạy trên máy chủ thật (chưa gộp, chưa cài).
+- ~~Chưa chạy trên máy chủ thật (chưa gộp, chưa cài).~~ **Cập nhật 20/12:** đã gộp ([PR110], 02/12) và cài lên máy chủ ngày 02/12 (`09b2518`).
 - Danh sách này phụ thuộc sinh viên đã điền email, số điện thoại ở trang Hồ sơ cá nhân; ai chưa điền sẽ thấy "Chưa cập nhật".
 - Phòng Tài chính vẫn thấy trang (xem toàn bộ sinh viên). Nếu không cần, bỏ vai trò `finance` ở `utils/constants.js`.
+
+[PR110]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/110

@@ -68,10 +68,12 @@ Trên trình duyệt, API chạy trên máy với 6 sinh viên, 2 giáo viên; m
 
 ## 6. Chưa kiểm chứng
 
-- Chưa cài lên máy chủ; chưa chạy CI (chưa đẩy nhánh).
+- ~~Chưa cài lên máy chủ; chưa chạy CI (chưa đẩy nhánh).~~ **Cập nhật 20/12:** đã gộp ([PR105]) và cài lên máy chủ ngày 01/12 (`2f22752`). Phần thử trình duyệt ở dòng dưới giữ nguyên.
 - Chưa thử trên Edge, Firefox, điện thoại; chưa tái hiện trường hợp bộ nhớ trình duyệt đầy.
 - Hai tab trong Quản trị (Quản lý tài khoản, Phân công môn học) tự tải danh sách khi mở; khi lỗi mạng vẫn hiện rỗng, mở lại tab thì tải lại. Không đổi trong lần sửa này.
 
 ## 7. Khi cài
 
 Chỉ đổi giao diện, API không đổi. Cài từ `master` sau khi gộp; sau khi cài, người đang mở web tải lại trang một lần.
+
+[PR105]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/105

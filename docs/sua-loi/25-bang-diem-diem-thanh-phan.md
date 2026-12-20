@@ -21,7 +21,8 @@ Cách tính điểm, phân quyền và dữ liệu trên máy chủ không đổ
 
 ## Giới hạn
 
-- Chưa thử trên web thật.
+- ~~Chưa thử trên web thật.~~ **Cập nhật 20/12:** đã gộp ([PR157], 14/12) và cài ngày 15/12 (`e888799`). **Vẫn chưa thử trên web thật.**
+- Đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-tuan-12.md) ngày 20/12: hiển thị đạt ở máy tính và 360 px. **Phát hiện lỗi chưa sửa:** tỉ lệ thành phần khác Quy chế điểm.
 - Trang này (cũng như Hồ sơ, Xét tốt nghiệp) chỉ tính từ điểm đã lưu trong `grades`. Bảng điểm của giáo viên còn lấy điểm bài trắc nghiệm trực tuyến từ kết quả nộp khi giáo viên chưa nhập đè, nên học phần có đề trực tuyến chưa được lưu điểm có thể lệch giữa hai nơi. Đây là cách tính đã có từ trước, việc này không đổi.
 
 ## Đổi bố cục (15/12/2026)
@@ -29,3 +30,5 @@ Cách tính điểm, phân quyền và dữ liệu trên máy chủ không đổ
 Màn hình rộng còn trống nhiều bên phải trong khi điểm thành phần nằm trong bảng phụ chữ nhỏ. Từ 992 px trở lên, Chuyên cần, Bài tập/TN, Giữa kỳ, Cuối kỳ là các cột ngay trên dòng học phần (điểm chữ lớn, tỉ lệ ghi dưới), không cần bấm mở. Màn hình nhỏ giữ nút "Điểm thành phần" như trước.
 
 Đã chụp thử ở 1570, 1024 và 360 px với API tạm: không cuộn ngang, không lỗi trang.
+
+[PR157]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/157

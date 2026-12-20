@@ -64,4 +64,7 @@ Mục thuộc "Thông báo chung" không có nút. Trang Chương trình đào t
 - Tệp mới `tests/server/test_contact.py` (quyền gửi, đọc, tệp đính kèm, nâng cấp CSDL cũ) đạt, đã thêm vào CI. Các test máy chủ liên quan tới chat và tài khoản đạt.
 - Chạy thử cục bộ bằng dữ liệu tạm, khổ 375 px: sinh viên bấm "Nhắn giảng viên" ở Môn học, gửi ảnh và PDF; giảng viên mở được trong hộp thư. Các nút hiện đúng ở bảy trang, không trang nào cuộn ngang.
 - Chưa chạy được trên máy làm việc: `npm run test:e2e` (chưa tải trình duyệt Playwright), `test_backup_library.sh` (thiếu `rsync`); chờ CI.
-- Chưa chạy: web đã cài trên máy chủ. Bước sao lưu `chat-files` chưa có test.
+- ~~Chưa chạy: web đã cài trên máy chủ. Bước sao lưu `chat-files` chưa có test.~~ **Cập nhật 20/12:** đã gộp ([PR139], 09/12) và cài lên máy chủ ngày 09/12 (`c678eb2`). **Chưa thử trên web đã cài**; bước sao lưu `chat-files` vẫn chưa có test.
+- Đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-tuan-12.md) ngày 20/12: nút liên hệ và hộp thư theo vai trò hiển thị đúng; chưa gửi tin, chưa thử tệp đính kèm.
+
+[PR139]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/139

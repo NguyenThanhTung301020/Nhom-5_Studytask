@@ -113,4 +113,6 @@ Dữ liệu demo chỉ có 5 tài khoản (1 sinh viên, không ai có MSSV hay 
 5. **Theo sinh viên (một môn):** mặc định vẫn theo điểm TB cao → thấp; đổi sang "MSSV" thì xếp theo MSSV.
 6. Tải lại trang: mỗi danh sách giữ cách sắp đã chọn.
 
-Chưa gộp và chưa cài lên máy chủ.
+~~Chưa gộp và chưa cài lên máy chủ.~~ **Cập nhật 20/12:** đã gộp ([PR174], 17/12) và cài ngày 18/12 (`ff74a49`).
+
+[PR174]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/174
