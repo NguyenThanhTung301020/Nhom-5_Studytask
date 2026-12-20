@@ -214,9 +214,10 @@ export const processFinalSplit = (w) => ({ qt: (+w.cc || 0) + (+w.bt || 0) + (+w
 
 // ── Cột điểm quá trình của một môn ─────────────────────────────────
 // Cột = bài trắc nghiệm (q:<id>) hoặc bài tập (hw:<id>). Trắc nghiệm là đánh giá trực tuyến.
+// Đề nháp chưa giao cho sinh viên nên không thành cột (sinh viên và Đào tạo cũng không nhận được đề nháp từ máy chủ).
 export function subjectColumns(subjectId, quizzes = [], homeworks = []) {
   return [
-    ...quizzes.filter(q => q.subjectId === subjectId).map(q => ({ key: `q:${q.id}`, kind: 'quiz', id: q.id, title: q.title, online: true })),
+    ...quizzes.filter(q => q.subjectId === subjectId && q.status !== 'draft').map(q => ({ key: `q:${q.id}`, kind: 'quiz', id: q.id, title: q.title, online: true })),
     ...homeworks.filter(hw => hw.subjectId === subjectId).map(hw => ({ key: `hw:${hw.id}`, kind: 'hw', id: hw.id, title: hw.title, online: hw.type === 'quiz' })),
   ]
 }

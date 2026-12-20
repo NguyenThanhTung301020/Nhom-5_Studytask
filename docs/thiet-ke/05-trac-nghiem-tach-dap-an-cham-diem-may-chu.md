@@ -152,7 +152,7 @@ Bản nháp dưới đây viết cho Firestore ở tuần 5 và không đưa và
 |---|---|---|
 | `quizzes/{quizId}` | Admin; giáo viên dạy môn; sinh viên thuộc môn khi đề `active` hoặc `closed` | Admin; giáo viên dạy môn. Tạo mới ở `draft`; chỉ chuyển `draft → active → closed`; không sửa câu hỏi sau khi rời `draft`; chỉ xóa đề `draft`. |
 | `quizKeys/{quizId}` | Admin; giáo viên dạy môn của đề tương ứng | Admin; giáo viên dạy môn chỉ khi đề còn `draft`. Sinh viên không được đọc. Khóa phải cùng môn với đề. |
-| `quizResults/{resultId}` | Sinh viên chỉ đọc tài liệu có `uid` của mình; giáo viên dạy `subjectId`; Admin | Không cho phép máy khách tạo, sửa hoặc xóa. |
+| `quizResults/{resultId}` | Sinh viên chỉ đọc tài liệu có `uid` của mình; giáo viên dạy `subjectId`; Admin; Phòng Đào tạo (chỉ điểm, qua `GET /api/quiz/results`, để xét tốt nghiệp) | Không cho phép máy khách tạo, sửa hoặc xóa. |
 | `activities/{uid}` | Theo chính sách hiện hành/thiết kế V4 | Không dùng để ghi điểm trắc nghiệm; quyền ghi sự kiện khác cần được giữ hoặc giới hạn riêng trong công việc V4. |
 
 Bản nháp minh họa (cần điều chỉnh kiểu `subjectId` cho thống nhất với dữ liệu môn hiện có):

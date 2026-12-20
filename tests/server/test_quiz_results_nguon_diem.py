@@ -68,7 +68,7 @@ def results(ck):
 
 try:
     ad = login('ad01', 'adminpass1')
-    for u, role, subs in (('gv01', 'teacher', [1]), ('gv02', 'teacher', [2]), ('sv01', 'student', [1]), ('sv02', 'student', [1])):
+    for u, role, subs in (('gv01', 'teacher', [1]), ('gv02', 'teacher', [2]), ('sv01', 'student', [1]), ('sv02', 'student', [1]), ('dt01', 'training', []), ('tc01', 'finance', [])):
         req('POST', '/api/admin/users', {'username': u, 'password': 'matkhau123', 'profile': {'name': u, 'role': role, 'subjectIds': subs}}, ad)
     gv1, gv2, s1, s2 = (login(u) for u in ('gv01', 'gv02', 'sv01', 'sv02'))
     uid1 = req('GET', '/api/auth/me', ck=s1)[1]['user']['uid']
@@ -111,6 +111,8 @@ try:
     chk('giáo viên môn khác: 200, danh sách rỗng', results(gv2) == (200, []))
     chk('sinh viên xem điểm cả lớp → 403', results(s1)[0] == 403)
     chk('Admin thấy cùng dữ liệu với giáo viên dạy môn', results(ad)[1] == rs2)
+    chk('Phòng Đào tạo thấy cùng dữ liệu (đối chiếu khi xét tốt nghiệp)', results(login('dt01')) == (200, rs2))
+    chk('Phòng Tài chính xem điểm cả lớp → 403', results(login('tc01'))[0] == 403)
 finally:
     srv.terminate(); srv.wait(); shutil.rmtree(D, ignore_errors=True)
 

@@ -1466,7 +1466,7 @@ test('moneyShort: số tiền gọn cho ô hẹp', () => {
 
 // ═════════ Việc ngoài kế hoạch tuần 9: nhập điểm cả lớp, đối chiếu xét tốt nghiệp, lọc trang quản trị ═════════
 import { gridColumns, parseCell, parsePaste, pastePlan, nextCell } from '../utils/gradeGrid.js'
-import { finalScoreFromGrades, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, HISTORY_MAX } from '../utils/graduationAudit.js'
+import { finalScoreFromGrades, gradeBreakdown, passedSubjects, auditAgainstCurriculum, pickProgram, diffApp, appendHistory, HISTORY_MAX } from '../utils/graduationAudit.js'
 import { matchesText, filterUsers, usersToCSV, filterSubjects, subjectsToCSV, isExpiredUser, classOptions, sortByStudentId, NO_CLASS } from '../utils/adminFilter.js'
 
 describe('bảng nhập điểm cả lớp (gradeGrid)', () => {
@@ -2012,6 +2012,52 @@ describe('Điểm thành phần ở Bảng điểm sinh viên (việc 6 tuần 1
   test('học phần chưa được nhập điểm thì không có phần thành phần', () => {
     const t = buildTranscript({ subjects, enrolledIds: [1] })
     assert.equal(t.rows[0].detail, null)
+  })
+})
+
+describe('Tỉ lệ và điểm tổng kết khớp Quy chế điểm và Bảng điểm giáo viên (lỗi GEN101, 20/12/2026)', () => {
+  const sub = { id: 1, code: 'GEN101', name: 'GEN101', credits: 3 }
+  const policy = { ...defaultPolicy(sub), preset: 'L3', auto: true }
+  const homeworks = [1, 2, 3, 4].map(id => ({ id, subjectId: 1, title: 'BT' + id }))
+  const quizzes = [{ id: 11, subjectId: 1, title: 'TN1' }, { id: 12, subjectId: 1, title: 'TN2', status: 'closed' }, { id: 13, subjectId: 1, title: 'Nháp', status: 'draft' }]
+  const cell = { att: 9, gk: 6, ck: 7, hw: { 1: 8, 2: 9, 3: 7, 4: 10 } }
+  const events = [{ type: 'quiz', subjectId: 1, refId: 11, score: 5 }]
+  const all = { subject: sub, policy, quizzes, homeworks, cell }
+  const weights = (d) => Object.fromEntries(d.parts.map(p => [p.key, p.weight]))
+  const teacher = (input, columnsDoc = null) => myEvaluation({ subject: input.subject, policyDoc: input.policy, columnsDoc, quizzes, homeworks, cell: input.cell, events: input.events })
+
+  test('cột chưa có điểm vẫn tính vào tỉ lệ; đề nháp không thành cột', () => {
+    assert.equal(subjectColumns(1, quizzes, homeworks).length, 6)
+    const d = gradeBreakdown(all)
+    assert.deepEqual(weights(d), { cc: 4, bt: 35, gk: 11, ck: 50 })
+    assert.deepEqual(weights(d), effectivePolicy(policy, 6).weights)
+    assert.equal(d.parts.find(p => p.key === 'bt').score, 9)      // bỏ 1 bài thấp nhất, cột chưa có điểm không tính là 0
+  })
+  test('điểm trắc nghiệm chính thức vào điểm sinh viên như Bảng điểm giáo viên; điểm sửa tay được ưu tiên', () => {
+    const d = gradeBreakdown({ ...all, events })
+    assert.equal(d.final, teacher({ ...all, events }).result.final)
+    assert.equal(d.parts.find(p => p.key === 'bt').score, 8.5)
+    const fixed = gradeBreakdown({ ...all, events, cell: { ...cell, quiz: { 11: 10 } } })
+    assert.equal(fixed.parts.find(p => p.key === 'bt').score, 9.25)
+  })
+  test('cột chuyên cần: bài đã nộp chưa chấm vẫn là đã làm', () => {
+    const colDoc = { counted: { 'hw:1': 1 } }
+    const input = { ...all, policy: { ...policy, attendance: { method: 'score', participation: 50 } }, cell: { att: 10, gk: 6, ck: 7, hw: { 1: 8 } },
+      events: [{ type: 'homework', subjectId: 1, refId: 2 }] }
+    const d = gradeBreakdown({ ...input, colDoc })
+    assert.deepEqual(d.parts.map(p => p.score), [6, 8, 6, 7])      // đã làm 1/5 cột chuyên cần: 50% × 10 + 50% × 2
+    assert.equal(d.final, teacher(input, colDoc).result.final)
+  })
+  test('chưa cột nào có điểm: chưa có điểm tổng kết, không bỏ thành phần bài tập', () => {
+    const d = gradeBreakdown({ ...all, cell: { att: 9, gk: 6, ck: 7 } })
+    assert.equal(d.final, null)
+    assert.equal(weights(d).bt, 35)
+  })
+  test('bảng điểm toàn khóa dùng cùng kết quả; mới làm trắc nghiệm cũng hiện thành phần', () => {
+    const t = buildTranscript({ subjects: [sub], cells: { 1: cell }, policies: { 1: policy }, quizzes, homeworks, events })
+    assert.equal(t.rows[0].final, gradeBreakdown({ ...all, events }).final)
+    const only = buildTranscript({ subjects: [sub], enrolledIds: [1], quizzes, homeworks, events })
+    assert.equal(only.rows[0].detail.parts.find(p => p.key === 'bt').score, 5)
   })
 })
 

@@ -7,6 +7,7 @@ import { isFirebaseReady, loadSharedData } from '../utils/firebase.js'
 import { listDocuments } from '../utils/store.js'
 import { load } from '../utils/helpers.js'
 import { buildTranscript } from '../utils/transcript.js'
+import { loadGradeEvents } from '../utils/gradeEvents.js'
 import { pickProgram } from '../utils/graduationAudit.js'
 import { COMPONENTS, COMPONENT_LABEL } from '../utils/grading.js'
 
@@ -14,7 +15,7 @@ const { useState, useEffect, useMemo, createElement: h } = window.React
 
 // Tải điểm của chính sinh viên (máy chủ chỉ trả phần grades của người đang đăng nhập) và quy chế điểm → bảng điểm
 export function useTranscript(user, subjects = [], enrolledIds = []) {
-  const [data, setData] = useState(null)       // { cells, policies, columns, quizzes, homeworks, subjects }
+  const [data, setData] = useState(null)       // { cells, policies, columns, quizzes, homeworks, subjects, events }
   const [error, setError] = useState(null)
   const uid = user?.uid || user?.id
   useEffect(() => {
@@ -24,8 +25,9 @@ export function useTranscript(user, subjects = [], enrolledIds = []) {
       try {
         const fb = isFirebaseReady()
         const shared = fb ? ((await loadSharedData()) || {}) : { grades: load('st_grades', {}) }
-        const [ps, cs] = await Promise.all([listDocuments('gradingPolicies').catch(() => []), listDocuments('gradingColumns').catch(() => [])])
-        if (alive) setData({ cells: shared.grades?.[uid] || {}, quizzes: shared.quizzes || [], homeworks: shared.homeworks || [],
+        const [ps, cs, events] = await Promise.all([listDocuments('gradingPolicies').catch(() => []), listDocuments('gradingColumns').catch(() => []),
+          loadGradeEvents(uid, { self: true })])
+        if (alive) setData({ events, cells: shared.grades?.[uid] || {}, quizzes: shared.quizzes || [], homeworks: shared.homeworks || [],
           subjects: shared.subjects?.length ? shared.subjects : null,
           policies: Object.fromEntries(ps.map(p => [String(p.id), p])), columns: Object.fromEntries(cs.map(c => [String(c.id), c])) })
       } catch (e) { if (alive) setError(e?.message || String(e)) }

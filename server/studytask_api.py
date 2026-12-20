@@ -3380,8 +3380,8 @@ class Handler(BaseHTTPRequestHandler):
                 mine = [d for d in (json.loads(r[0]) for r in rows) if d.get('uid') == u['uid']]
                 return self.send(200, {'results': mine})
             if p == ['quiz', 'results'] and method == 'GET':    # điểm chính thức của mọi đề trong phạm vi quyền, cho Bảng điểm và Báo cáo lớp
-                if role not in ('admin', 'teacher'):
-                    raise ApiError(403, 'permission-denied', 'Chỉ Admin và giáo viên xem điểm trắc nghiệm của lớp.')
+                if role not in ('admin', 'teacher', 'training'):     # đào tạo cần điểm này để đối chiếu khi xét tốt nghiệp
+                    raise ApiError(403, 'permission-denied', 'Chỉ Admin, giáo viên và Phòng Đào tạo xem điểm trắc nghiệm của lớp.')
                 tprof = doc_get('user', u['uid']) or {}
                 tsubs = set(tprof.get('subjectIds') or []) if role == 'teacher' else None
                 secs = teacher_sections(tprof) if role == 'teacher' else None

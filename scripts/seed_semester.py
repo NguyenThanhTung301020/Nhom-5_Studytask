@@ -186,13 +186,14 @@ def auto_weights(preset, n):
     return w, drop
 
 
-def final_of(pol, cell, guided=False):
-    """Điểm học phần như utils/graduationAudit.finalScoreFromGrades: cột bài tập = các bài có điểm trong cell.hw (hệ số 1),
-    quy chế tự động thì tính lại trọng số theo số cột; chuyên cần theo phương pháp của môn."""
+def final_of(pol, cell, guided=False, n_cols=0, quiz_scores=()):
+    """Điểm học phần như utils/graduationAudit.finalScoreFromGrades: n_cols = số cột của môn (mọi bài tập và đề không nháp, hệ số 1),
+    quy chế tự động tính trọng số theo số cột đó; điểm bài tập lấy trung bình các cột đã có điểm (cell.hw và quiz_scores);
+    chuyên cần theo phương pháp của môn."""
     if guided:
         return cell.get('ck')
-    hw = list((cell.get('hw') or {}).values())
-    n = len(hw)
+    hw = list((cell.get('hw') or {}).values()) + list(quiz_scores)
+    n = n_cols
     if pol.get('auto'):
         w, drop = auto_weights(pol.get('preset'), n)
     else:
@@ -200,7 +201,7 @@ def final_of(pol, cell, guided=False):
         drop = suggest_drop(n) if pol.get('dropLowest') == 'auto' else int(pol.get('dropLowest') or 0)
     bt = None
     if hw:
-        kept = sorted(hw)[min(drop, n - 1):]
+        kept = sorted(hw)[min(drop, len(hw) - 1):]
         tot = 0
         for v in kept:
             tot = tot + 1 * v
@@ -551,7 +552,9 @@ def simulate(api, P):
                 ex = P['exams'].get((cls, sid)) or P['exam_by_subject'].get(sid)
                 if ex and pdate(ex) <= P['ck_as_of'] and r.random() > 0.02:       # ~2% vắng thi cuối kỳ
                     cell['ck'] = tenth(r.gauss(a - 0.1, 1.2))
-                fin_scores[sid] = final_of(pol, cell)
+                quizzes = [q for q in q_by_sub.get(sid, []) if q.get('status') != 'draft']
+                fin_scores[sid] = final_of(pol, cell, n_cols=len(hw_by_sub.get(sid, [])) + len(quizzes),
+                                           quiz_scores=[results[k]['score'] for q in quizzes if (k := f"{q['id']}_{uid}") in results])
             cells[str(sid)] = cell
         # Lịch sử học tập: mọi học phần đã kết thúc của khóa sinh viên
         hist = []
