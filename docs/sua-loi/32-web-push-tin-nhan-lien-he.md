@@ -63,4 +63,6 @@ Máy chủ tự tạo cặp khóa lần đầu cần tới và lưu ở `/var/li
 
 - **Nhận push thật trên điện thoại** (Android, iPhone đã thêm ra màn hình chính): cần dịch vụ đẩy thật (FCM, Apple) qua Internet và thiết bị thật. Mã hóa đã đối chiếu với vector chuẩn, nhưng chưa có lần chạy nào qua FCM/Apple; nếu dịch vụ từ chối, nhật ký máy chủ có dòng `[push] ... mã <HTTP>` (400/403 thường là do `sub` VAPID hoặc khóa).
 - Bấm vào thông báo mở đúng cuộc trò chuyện từ khi ứng dụng đóng hẳn (`openWindow` rồi `postMessage` lúc trang chưa nạp xong): trường hợp ứng dụng đã mở nền đã có sẵn từ mục 31; trường hợp đóng hẳn chỉ mở được trang chính, chưa chuyển tới cuộc trò chuyện (cần thêm `?intent=` hoặc hàng đợi ở `app.js`, để lại vì nhánh khác đang sửa `app.js`).
-- Chưa commit, đẩy hay cài lên máy chủ.
+- ~~Chưa commit, đẩy hay cài lên máy chủ.~~ **Cập nhật 20/12:** đã gộp ([PR168], 16/12) và cài ngày 16/12 (`09b10fc`). Các mục chưa kiểm được ở trên vẫn giữ.
+
+[PR168]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/168

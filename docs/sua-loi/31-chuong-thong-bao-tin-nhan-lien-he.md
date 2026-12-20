@@ -34,4 +34,6 @@ Nhánh `fix/tuan9-ngoai-ke-thong-bao-chuong`. Việc ngoài kế hoạch, theo �
 ## Chưa làm được / lưu ý
 
 - Thông báo hệ điều hành khi ứng dụng đóng hẳn cần Web Push (máy chủ gửi, khóa VAPID, lưu đăng ký của từng thiết bị). Hiện chỉ hiện được khi trang đang chạy nền (SSE còn sống). Chưa thử trên điện thoại thật.
-- Chưa commit, đẩy hay cài lên máy chủ.
+- ~~Chưa commit, đẩy hay cài lên máy chủ.~~ **Cập nhật 20/12:** đã gộp ([PR167], 16/12) và cài ngày 16/12 (`09b10fc`). Web Push nêu ở trên đã làm ở [biên bản 32](32-web-push-tin-nhan-lien-he.md).
+
+[PR167]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/167

@@ -46,4 +46,6 @@ Phải cập nhật nginx (`deploy/nginx-studytask.conf` có thêm `location ^~ 
 - `tests/server/test_*.py` đạt, có tệp mới `test_notices.py` (45 mục).
 - Chạy thử cục bộ bằng dữ liệu tạm, khổ 375 px: Phòng Tài chính đăng tin kèm công văn, Admin phân công giáo viên, giáo viên đăng thông báo tạm ngưng, Phòng Đào tạo thêm biểu mẫu kèm tệp, sinh viên xem tab Lưu trữ. Không trang nào cuộn ngang.
 - `npm run test:e2e` (Playwright, PR #135): 3/3 đạt, chạy bằng Chrome cài sẵn trên máy; trên CI chạy bằng Chromium.
-- Chưa chạy: cấu hình nginx thật và web đã cài.
+- ~~Chưa chạy: cấu hình nginx thật và web đã cài.~~ **Cập nhật 20/12:** đã gộp ([PR136], 07/12) và cài lên máy chủ ngày 08/12 (`9bc445f`). **Chưa thử trên web đã cài.**
+
+[PR136]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/136

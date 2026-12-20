@@ -88,6 +88,8 @@ Vì cả `GradeBook`, `Reports`, `Admin` (thống kê) đều nhận dữ liệu
 
 ### 3.5. Chưa kiểm chứng
 
-- Chưa thử trên giao diện bằng trình duyệt (Bảng điểm, Báo cáo lớp với tài khoản giáo viên và Admin); chỉ có kiểm thử tự động.
+- ~~Chưa thử trên giao diện bằng trình duyệt (Bảng điểm, Báo cáo lớp với tài khoản giáo viên và Admin); chỉ có kiểm thử tự động.~~ **Cập nhật 20/12:** đã gộp ([PR58], 16/11) và cài lên máy chủ (`master` `d8d0d63`, 22/11). **Chưa thử trên web thật** bằng tài khoản giáo viên và Admin.
 - Chưa triển khai lên máy chủ thật. Bản giao diện mới gọi endpoint mới nên cần triển khai API trước hoặc cùng lúc; nếu chỉ triển khai giao diện, trang vẫn chạy nhờ nhánh dự phòng dùng nhật ký.
 - Sự kiện `quiz` dựng từ kết quả có `refTitle` rỗng vì `quizResults` không lưu tên đề. Qua rà mã, Báo cáo lớp và Bảng điểm chỉ dùng `refTitle` cho sự kiện bài tập (`homework`), tên đề lấy từ danh sách đề; chưa xác nhận trên giao diện.
+
+[PR58]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/58
