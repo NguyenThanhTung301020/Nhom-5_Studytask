@@ -43,8 +43,24 @@ Phòng Đào tạo không đọc được nhật ký hoạt động của sinh v
 | `npm run build` | đạt |
 | `tests/server/test_*.py` | đạt |
 
-Chưa thử trên trình duyệt và trên web thật.
+Kết quả thử trên web thật ở mục cuối.
 
 ## Khi cài
 
 Khởi động lại API cùng lúc hoặc trước khi đưa giao diện mới lên. Máy chủ cũ trả 403 cho Đào tạo nên trang đối chiếu tốt nghiệp sẽ báo lỗi.
+
+## Cài đặt và thử trên web thật (21/12/2026)
+
+Cài `fe5aab4` (gồm PR #186) lên máy chủ lúc 07:28 UTC, API và giao diện lên cùng lúc.
+
+| Thử môn GEN101 (chỉ xem, không lưu) | Chuyên cần / Bài tập / Giữa kỳ / Cuối kỳ |
+|---|---|
+| Bảng điểm sinh viên, `sv2610024` | 4 / 35 / 11 / 50 (trước khi sửa: 4 / 25 / 21 / 50) |
+| Quy chế điểm, giáo viên `gvllct01` | 4 / 35 / 11 / 50 |
+| Bảng điểm giáo viên, `gvllct01` | Giữa kỳ 11, Cuối kỳ 50 |
+
+Chưa thử: đối chiếu điểm của cùng một sinh viên giữa hai phía (lớp giáo viên mở không có `sv2610024`); trang đối chiếu tốt nghiệp của Phòng Đào tạo.
+
+![Tỉ lệ ở Bảng điểm sinh viên](../kiem-thu/anh/web-that-tuan-12/sv-04-ti-le-gen101-sau-sua.jpg)
+
+![Quy chế điểm của giáo viên](../kiem-thu/anh/web-that-tuan-12/gv-06-quy-che-diem-gen101.jpg)

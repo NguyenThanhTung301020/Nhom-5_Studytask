@@ -25,5 +25,16 @@ Người thực hiện: Trương Thanh Vui. Ngày: 20/12/2026. Công cụ AI: Cl
 
 ## Chưa làm
 
-- Chưa cài lên máy chủ, chưa thử trên web thật bằng tài khoản đăng nhập.
+- Phần dọn tệp minh chứng (gỡ, thay, xóa tài khoản) chưa thử trên web thật.
 - Chưa chạy `prune-graduation` trên máy chủ. Trước khi chạy `--apply` cần sao lưu và xem danh sách ở lần chạy thử.
+
+## Cài đặt và thử trên web thật (21/12/2026)
+
+Cài `fe5aab4` (gồm PR #184) lên máy chủ lúc 07:28 UTC, kiểm tra sau cài đạt. Dữ liệu được sao lưu trước khi cài.
+
+| Thử (tài khoản mẫu `sv2610024`, chỉ xem, không nộp phiếu) | Kết quả |
+|---|---|
+| Họ tên, lớp, ngành trên phiếu lấy theo hồ sơ | Đạt: Nguyễn Văn Hải, CNTT26-10, Công nghệ thông tin |
+| Ba ô trên bị khóa, có ghi chú "sai thì liên hệ Admin" | Đạt |
+
+![Phiếu khóa họ tên, lớp, ngành](../kiem-thu/anh/web-that-tuan-12/sv-03-phieu-tot-nghiep-theo-ho-so.jpg)
