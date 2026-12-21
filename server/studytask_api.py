@@ -580,6 +580,22 @@ def _kept(old_items, new_items):
             return False
     return True
 
+def foreign_grade_cells(grades, ids, secs):
+    """Các ô điểm nhập tay giáo viên KHÔNG được đụng: {uid sinh viên: {mã môn: ô điểm}}.
+    Ô của giáo viên: môn trong subjectIds; nếu giáo viên đã phân theo lớp và sinh viên có lớp thì phải đúng lớp học phần."""
+    out = {}
+    if not isinstance(grades, dict):
+        return out
+    for uid, per in grades.items():
+        if not isinstance(per, dict):
+            out[uid] = per                  # dữ liệu lạ: coi là của người khác, phải giữ nguyên
+            continue
+        cls = (doc_get('user', uid) or {}).get('classId') if secs is not None else None
+        for sid, cell in per.items():
+            subj = next((i for i in ids if str(i) == str(sid)), None)    # mã môn trong grades là chuỗi, trong subjectIds là số
+            if subj is None or (secs is not None and cls and (cls, subj) not in secs):
+                out.setdefault(uid, {})[str(sid)] = cell
+    return out
 
 def teacher_shared_ok(user, old, new):
     """Giáo viên ghi sharedData/global: chỉ được đổi phần thuộc môn mình được phân công.
@@ -588,7 +604,8 @@ def teacher_shared_ok(user, old, new):
     - `subjects`: môn ngoài subjectIds phải giữ nguyên; thêm môn mới vẫn được (giao diện cho giáo viên thêm môn);
     - SUBJECT_SCOPED: mục có `subjectId` ngoài subjectIds phải giữ nguyên, không được thêm mục mới cho môn đó;
     - CLASS_SCOPED (lịch học, lịch thi): giáo viên đã phân theo lớp chỉ sửa được mục của lớp học phần mình dạy; mục lớp khác (kể cả cùng môn) giữ nguyên;
-    - `quizzes` đã có guard_quizzes kiểm tra riêng.
+    - `quizzes` đã có guard_quizzes kiểm tra riêng;
+    - `grades` (điểm nhập tay): ô điểm môn ngoài subjectIds, hoặc lớp học phần mình không dạy, phải giữ nguyên (việc 1 tuần 12).
     Hồ sơ cũ chưa có subjectIds được giao diện coi là dạy mọi môn (app.js mySubjects) nên không giới hạn."""
     prof = doc_get('user', user['uid']) or {}
     ids = prof.get('subjectIds')
@@ -619,6 +636,9 @@ def teacher_shared_ok(user, old, new):
         new_f = [x for x in lst(new, k) if foreign_item(x, k)]
         if not _kept(old_f, new_f) or not _kept(new_f, old_f):
             return False
+    # Điểm nhập tay (grades): ô điểm ngoài môn/lớp học phần mình dạy phải giữ nguyên, không thêm, sửa hay xóa
+    if not same_json(foreign_grade_cells(old.get('grades'), ids, secs), foreign_grade_cells(new.get('grades'), ids, secs)):
+        return False
     return True
 
 

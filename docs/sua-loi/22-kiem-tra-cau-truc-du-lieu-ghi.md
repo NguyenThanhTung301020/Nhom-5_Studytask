@@ -115,7 +115,7 @@ Kết quả chạy trên máy (Windows 11, Python 3.12.10, Node 24.24.0, `PYTHON
   - `subjectId` để không bắt buộc vì máy chủ đã có khái niệm mục chung, dù form giao diện luôn gắn môn;
   - số buổi có mặt chưa so với số buổi trong quy chế điểm của môn (`gradingPolicies`); số buổi vắng, đi muộn chưa có giới hạn trên;
   - mã đề, mã bài tập trong điểm nhập tay chưa đối chiếu với đề, bài tập đang có (bài tập đã xóa vẫn có thể còn điểm).
-- **Quyền ghi điểm nhập tay chưa thu hẹp:** giáo viên ghi được điểm của mọi sinh viên, mọi môn (`teacher_shared_ok` không xét `grades`). Đây là vấn đề phân quyền, ngoài phạm vi việc này, nên không sửa ở đây.
+- **Quyền ghi điểm nhập tay chưa thu hẹp:** giáo viên ghi được điểm của mọi sinh viên, mọi môn (`teacher_shared_ok` không xét `grades`). Đây là vấn đề phân quyền, ngoài phạm vi việc này, nên không sửa ở đây. **Đã sửa ở tuần 12 (việc 1):** xem [sửa lỗi 40](40-quyen-ghi-diem-giao-vien-theo-mon.md).
 - Mục cũ không đổi không bị kiểm tra lại (có chủ đích, để không chặn dữ liệu đang dùng).
 - Lịch thi (`exams`), danh sách môn (`subjects`) và trùng lịch phòng học, giáo viên chưa thuộc phạm vi.
 - Link `/uploads/…` chỉ kiểm tra dạng đường dẫn, không kiểm tra tệp có tồn tại.
