@@ -677,7 +677,14 @@ POLICY_LIMITS = {
     'qt': {'cc': (0, 15), 'bt': (10, 60), 'gk': (0, 30), 'ck': (30, 70)},
 }
 POLICY_CC_MAX = 20
-
+ITEM_MIN_SHARE = 2     # mỗi bài tập đơn lẻ ≥ 2% điểm môn (utils/grading.js)
+ITEM_MAX_SHARE = 10    # mỗi bài tập đơn lẻ ≤ 10% điểm môn
+ONLINE_MAX = 50        # đánh giá trực tuyến ≤ 50% điểm học phần
+POLICY_PRESETS = {     # tỉ lệ gợi ý của từng loại môn, như PRESETS (utils/grading.js)
+    'L1': {'cc': 10, 'bt': 15, 'gk': 20, 'ck': 55}, 'L2': {'cc': 10, 'bt': 30, 'gk': 15, 'ck': 45},
+    'L3': {'cc': 5, 'bt': 10, 'gk': 25, 'ck': 60}, 'H1': {'cc': 10, 'bt': 50, 'gk': 0, 'ck': 40},
+    'Q50': {'cc': 10, 'bt': 25, 'gk': 15, 'ck': 50}, 'Q70': {'cc': 10, 'bt': 35, 'gk': 25, 'ck': 30},
+}
 
 def _num(x):
     """Số hợp lệ của tỉ lệ; '' hoặc thiếu coi là 0 như giao diện (Number('') || 0). Không phải số thì None."""
@@ -686,6 +693,116 @@ def _num(x):
     if isinstance(x, bool) or not isinstance(x, (int, float)) or x != x:
         return None
     return x
+
+def suggest_drop_lowest(n):
+    """Số bài điểm thấp nhất được bỏ, như suggestDropLowest (utils/grading.js)."""
+    return 0 if n < 5 else 1 if n < 12 else 2
+
+
+def suggest_bt_weight(n, cat):
+    """Tỉ lệ bài tập gợi ý theo số cột tính điểm, như suggestBtWeight (utils/grading.js)."""
+    if n <= 0:
+        return 0
+    if cat == 'th':
+        return 40 if n < 4 else 50 if n < 8 else 60
+    if n <= 4:
+        return (10, 15, 20, 25)[n - 1]
+    if n <= 7:
+        return 30 if n == 5 else 35
+    return 40 if n <= 10 else 45
+
+
+def auto_weights(preset, n):
+    """Tỉ lệ tự động theo số cột tính điểm, như autoWeights (utils/grading.js). Trả (tỉ lệ, số bài bỏ)."""
+    p = POLICY_PRESETS.get(preset, POLICY_PRESETS['L1'])
+    lim = POLICY_LIMITS[POLICY_PRESET_CAT.get(preset, 'lt')]
+
+    def clamp(v, lo, hi):
+        return max(lo, min(hi, v))
+
+    drop = suggest_drop_lowest(n)
+    eff = max(0, n - drop)
+    bt = 0 if n == 0 else clamp(suggest_bt_weight(n, POLICY_PRESET_CAT.get(preset, 'lt')), *lim['bt'])
+    if eff > 0 and bt / eff > ITEM_MAX_SHARE and eff * ITEM_MAX_SHARE >= lim['bt'][0]:
+        bt = eff * ITEM_MAX_SHARE
+    others = ('cc', 'gk', 'ck')
+    base = sum(p[k] for k in others) or 1
+    w = {'bt': bt}
+    for k in others:
+        w[k] = math.floor((100 - bt) * p[k] / base + 0.5)          # Math.round của JS
+        w[k] = clamp(w[k], lim[k][0], min(lim[k][1], POLICY_CC_MAX if k == 'cc' else 100))
+    diff = 100 - sum(w.values())
+    for k in ('ck', 'gk', 'cc'):
+        if diff == 0:
+            break
+        lo, hi = lim[k]
+        nv = clamp(w[k] + diff, lo, min(hi, POLICY_CC_MAX) if k == 'cc' else hi)
+        diff -= nv - w[k]
+        w[k] = nv
+    return w, drop
+
+
+def subject_columns(sid):
+    """Cột điểm quá trình của môn, như subjectColumns (utils/grading.js): {mã cột: có phải trực tuyến}.
+    Đề trắc nghiệm (trừ đề nháp) là cột trực tuyến; bài tập là trực tuyến khi type = 'quiz'."""
+    shared = doc_get('sharedData', 'global') or {}
+    cols = {}
+    for q in shared.get('quizzes') or []:
+        if isinstance(q, dict) and str(q.get('subjectId')) == str(sid) and q.get('status') != 'draft':
+            cols[f"q:{q.get('id')}"] = True
+    for hw in shared.get('homeworks') or []:
+        if isinstance(hw, dict) and str(hw.get('subjectId')) == str(sid):
+            cols[f"hw:{hw.get('id')}"] = hw.get('type') == 'quiz'
+    return cols
+
+
+def column_rule_errors(sid, pol, columns_doc):
+    """Hai quy tắc phụ thuộc cột tính điểm của giáo viên (validatePolicy, utils/grading.js):
+    mỗi bài tập chiếm 2–10% điểm môn; đánh giá trực tuyến không quá 50%. Trả danh sách lỗi (rỗng = đúng)."""
+    if pol.get('guided'):
+        return []
+    cols = subject_columns(sid)
+    counted = columns_doc.get('counted') if isinstance(columns_doc, dict) else None
+    # Chưa chọn cột (chưa có gradingColumns) thì mọi cột đều tính, như countedColumns
+    keys = list(cols) if not isinstance(counted, dict) else [k for k in cols if counted.get(k) is not None]
+    n, n_online = len(keys), sum(1 for k in keys if cols[k])
+    dl = pol.get('dropLowest')
+    if pol.get('auto'):
+        w, drop = auto_weights(pol.get('preset', 'L1'), n)
+        if dl != 'auto':
+            drop = _num(dl) or 0
+    else:
+        w = {k: _num((pol.get('weights') or {}).get(k)) or 0 for k in POLICY_COMPONENTS}
+        drop = suggest_drop_lowest(n) if dl == 'auto' else (_num(dl) or 0)
+    errs = []
+    eff = max(0, n - drop)
+    if eff > 0:
+        share = w['bt'] / eff
+        if share > ITEM_MAX_SHARE:
+            errs.append(f'mỗi bài tập chiếm {share:.1f}% điểm môn (tối đa {ITEM_MAX_SHARE}%)')
+        if share < ITEM_MIN_SHARE:
+            errs.append(f'mỗi bài tập chỉ chiếm {share:.1f}% điểm môn (tối thiểu {ITEM_MIN_SHARE}%)')
+    online = (w['bt'] * n_online / n if n else 0) + (w['ck'] if pol.get('ckOnline') else 0)
+    if online > ONLINE_MAX:
+        errs.append(f'đánh giá trực tuyến chiếm {online:.1f}% (tối đa {ONLINE_MAX}%)')
+    return errs
+
+
+def check_grading_columns(id_, doc):
+    """Ghi gradingColumns (giáo viên chọn cột tính điểm): quy chế của môn phải vẫn đúng hai quy tắc theo cột. Sai thì 400 bad-columns."""
+    if not isinstance(doc.get('counted'), dict):
+        raise ApiError(400, 'bad-columns', 'Cột tính điểm phải có dạng {mã cột: hệ số}.')
+    pol = doc_get('gradingPolicies', id_)
+    if pol is None:                    # Phòng Đào tạo chưa đặt quy chế: giao diện dùng mặc định
+        subj = next((s for s in (doc_get('sharedData', 'global') or {}).get('subjects') or []
+                     if isinstance(s, dict) and str(s.get('id')) == str(id_)), {})
+        name = unicodedata.normalize('NFC', str(subj.get('name') or ''))
+        if subj.get('kieuHoc') == 'huong-dan' or (subj.get('kieuHoc') is None and re.search('thực tập|khóa luận|đồ án', name, re.I)):
+            return                     # môn hướng dẫn: không có tỉ lệ bài tập
+        pol = {'preset': 'L1', 'auto': True, 'dropLowest': 'auto', 'ckOnline': False}
+    errs = column_rule_errors(id_, pol, doc)
+    if errs:
+        raise ApiError(400, 'bad-columns', 'Cột tính điểm làm quy chế điểm của môn không hợp lệ: ' + '; '.join(errs) + '.')
 
 
 def check_grading_policy(id_, pol):
@@ -728,6 +845,7 @@ def check_grading_policy(id_, pol):
         t, p = _num(pr.get('theoryCredits')), _num(pr.get('practiceCredits'))
         if not (t and t > 0 and p and p > 0):
             errs.append('môn có thực hành cần số tín chỉ lý thuyết và thực hành lớn hơn 0')
+    errs += column_rule_errors(id_, pol, doc_get('gradingColumns', id_))
     if errs:
         raise ApiError(400, 'bad-policy', 'Quy chế điểm không hợp lệ: ' + '; '.join(errs) + '.')
 
@@ -3196,6 +3314,8 @@ class Handler(BaseHTTPRequestHandler):
                     check_subject_removal(old, merged)
                 if col == 'gradingPolicies':
                     check_grading_policy(id_, merged)
+                if col == 'gradingColumns':
+                    check_grading_columns(id_, merged)
                 if col == 'user':
                     err = teacher_limit_error(id_, old or {}, merged)
                     if err:
@@ -3256,6 +3376,8 @@ class Handler(BaseHTTPRequestHandler):
                     check_subject_removal(old, merged)
                 if col == 'gradingPolicies':
                     check_grading_policy(id_, merged)
+                if col == 'gradingColumns':
+                    check_grading_columns(id_, merged)
                 apply_quiz_ops(quiz_ops, u)
                 doc_put(col, id_, merged)
                 return self.send(200, {'ok': True})
