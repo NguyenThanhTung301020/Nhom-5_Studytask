@@ -33,5 +33,7 @@ Không đổi cách tính điểm, phân quyền hay cách lưu.
 
 ## Giới hạn
 
-- Chưa thử trên web thật và điện thoại thật.
-- Ở khoảng 1440 px, chữ trên nút "Điểm BT" và "Chuyên cần" xuống hai dòng.
+- **Cập nhật 21/12:** đã gộp ([PR145], 10/12) và cài lên máy chủ (có trong bản cài `e888799`, 15/12). Đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec6-tuan-12.md#biên-bản-20-quy-chế-điểm-ô-chọn-môn-pr145) bằng tài khoản Quản trị viên, Phòng Đào tạo, giáo viên, sinh viên: ô chọn môn, tìm không dấu, phím mũi tên, Enter, Esc, bố cục hai khung và khổ hẹp đều đạt. Chưa thử trên điện thoại thật.
+- Ở khoảng 1440 px, chữ trên nút "Điểm BT" và "Chuyên cần" xuống hai dòng. **Kiểm lại 21/12 trên web thật: vẫn còn** ([ảnh](../kiem-thu/anh/web-that-viec6-tuan-12/20-ad-06-nut-1440px.png)).
+
+[PR145]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/145
