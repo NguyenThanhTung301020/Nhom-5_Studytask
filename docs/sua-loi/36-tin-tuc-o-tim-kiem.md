@@ -38,5 +38,7 @@ Không đổi cách đăng, sửa, xóa tin, phân quyền hay dữ liệu trên
 
 ## Giới hạn
 
-- Chưa thử trên web thật và điện thoại thật.
+- **Cập nhật 21/12:** đã gộp ([PR173], 17/12) và cài lên máy chủ (có trong bản cài `ff74a49`, 18/12). Đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec6-tuan-12.md#biên-bản-36-tin-tức-và-thông-báo-ô-tìm-kiếm-pr173) bằng tài khoản Quản trị viên: tìm không dấu, đếm số tin khớp, báo không khớp, giữ từ khóa khi đổi chuyên mục, tab Lưu trữ, khổ hẹp đều đạt. Chưa thử trên điện thoại thật.
 - Ô tìm chỉ tìm trong tin đã tải về trang, không tìm trong nội dung tệp đính kèm.
+
+[PR173]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/173

@@ -34,5 +34,7 @@ Không đổi dữ liệu lịch học, lịch thi, phân quyền hay cách lưu
 
 ## Giới hạn
 
-- Chưa thử trên web thật và điện thoại thật.
+- **Cập nhật 21/12:** đã gộp ([PR172], 17/12) và cài lên máy chủ (có trong bản cài `ff74a49`, 18/12). Đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec6-tuan-12.md#biên-bản-35-lịch-theo-tháng-khung-ngày-cuộn-được-ô-tìm-và-thu-gọn-pr172) bằng tài khoản Quản trị viên: khung ngày cao bằng lưới tháng và cuộn bên trong, tìm không dấu, thu gọn/mở, khổ hẹp đều đạt. Chưa thử trên điện thoại thật.
 - Ô tìm chỉ tìm trong ngày đang chọn.
+
+[PR172]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/172
