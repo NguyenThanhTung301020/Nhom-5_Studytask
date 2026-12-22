@@ -1,6 +1,6 @@
 # 34. Xếp lịch học & Lịch thi: thêm ô tìm theo từ khóa
 
-Việc ngoài kế hoạch tuần (17/12/2026). Nhánh `feat/lich-hoc-tim-kiem`, tách từ `master` sau PR #168. Số 33 đã dùng cho PR #169 (lọc tài khoản theo lớp), nên file này đánh số 34.
+Việc ngoài kế hoạch tuần (17/12/2026). Nhánh `feat/lich-hoc-tim-kiem`, [PR171], tách từ `master` sau PR #168. Số 33 đã dùng cho PR #169 (lọc tài khoản theo lớp), nên file này đánh số 34.
 
 ## Vấn đề
 
@@ -77,9 +77,12 @@ Console không có lỗi mới. Hai lỗi 502 là của lần tải đầu khôn
 
 ## Chưa kiểm được cục bộ
 
-- **Dữ liệu thật** (190 tiết/tuần, 40 lớp, nhiều khóa) và các ô lọc khóa, lớp, học kỳ đặt cạnh ô tìm: dữ liệu demo chỉ có một khóa, một học kỳ nên các ô này không hiện. Khi có máy chủ cần kiểm:
+- **Cập nhật 22/12:** đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec4-tuan-12.md#biên-bản-34) bằng tài khoản Quản trị viên: 3 bước với dữ liệu thật và khổ 375 px ở hai mục dưới đây đều đạt. Chưa thử trên điện thoại thật.
+- ~~**Dữ liệu thật**~~ (190 tiết/tuần, 40 lớp, nhiều khóa) và các ô lọc khóa, lớp, học kỳ đặt cạnh ô tìm: dữ liệu demo chỉ có một khóa, một học kỳ nên các ô này không hiện. Khi có máy chủ cần kiểm:
   1. Chọn "Tất cả lớp" → `CNTT23-08`, gõ `oanh`: chỉ còn tiết của PGS.TS. Vũ Thu Oanh ở lớp đó.
   2. Ở tab Lịch thi, đổi học kỳ khi đang có từ khóa: danh sách đổi theo học kỳ, từ khóa giữ nguyên.
   3. Bấm "Trích lục lịch học" khi đang tìm: file CSV chỉ có các mục khớp.
-- **Màn hình điện thoại 375 px**: ô tìm co giãn (`flex: 1 1 220px`, tối đa 320 px) và hàng lọc tự xuống dòng, nhưng chưa chụp lại ở khổ di động.
-- Chưa gộp và chưa cài lên máy chủ.
+- ~~**Màn hình điện thoại 375 px**~~: ô tìm co giãn (`flex: 1 1 220px`, tối đa 320 px) và hàng lọc tự xuống dòng, nhưng chưa chụp lại ở khổ di động.
+- ~~Chưa gộp và chưa cài lên máy chủ.~~ **Cập nhật 22/12:** đã gộp ([PR171], 17/12 11:35, `bc4f71e`) và cài lên máy chủ ngày 17/12 lúc 11:47 (bản cài `bc4f71e`, xem [cách xác định](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md)).
+
+[PR171]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/171

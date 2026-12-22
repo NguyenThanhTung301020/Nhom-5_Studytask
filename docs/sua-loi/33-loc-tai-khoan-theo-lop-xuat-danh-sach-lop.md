@@ -1,6 +1,6 @@
 # 33. Quản lý tài khoản: lọc theo lớp để xuất danh sách lớp
 
-Việc ngoài kế hoạch tuần (16/12/2026). Nhánh `feat/quan-tri-loc-theo-lop`, PR #169. Tiếp nối phần 3 của [10](10-nhap-diem-theo-lop-xet-tot-nghiep-loc-quan-tri.md) (tìm kiếm, lọc và xuất CSV ở trang quản trị).
+Việc ngoài kế hoạch tuần (16/12/2026). Nhánh `feat/quan-tri-loc-theo-lop`, [PR169]. Tiếp nối phần 3 của [10](10-nhap-diem-theo-lop-xet-tot-nghiep-loc-quan-tri.md) (tìm kiếm, lọc và xuất CSV ở trang quản trị).
 
 ## Vấn đề
 
@@ -61,9 +61,13 @@ Các test lọc và xuất CSV có từ trước (từ khóa, vai trò, trạng 
 
 ## Chưa kiểm được cục bộ
 
-- **Chưa thử trên giao diện thật.** Máy làm việc không có Node.js hay Python cài sẵn: test, eslint và build chạy bằng Node đi kèm VS Code. Chế độ demo (không có API) chỉ có 5 tài khoản mẫu, không tài khoản nào có lớp, nên ô chọn lớp chỉ có "Mọi lớp". Cần kiểm trên máy có API và dữ liệu thật (hoặc sau khi triển khai):
+- ~~**Chưa thử trên giao diện thật.**~~ **Cập nhật 22/12:** đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec4-tuan-12.md#biên-bản-33) bằng tài khoản Quản trị viên, cả 4 bước dưới đây đều đạt: 48 lớp và mục "Chưa có lớp (79)"; lớp CNTT22-06 có 23 tài khoản, xếp theo MSSV; tệp CSV đúng tên, đủ 23 dòng, có cột MSSV, Lớp, Khóa; "Xóa lọc" về đủ 1.261 tài khoản. Riêng việc mở tệp CSV bằng Excel **chưa thử**, mới kiểm nội dung và mã hóa của tệp.
+
+  Ghi chú lúc làm (17/12): máy làm việc không có Node.js hay Python cài sẵn: test, eslint và build chạy bằng Node đi kèm VS Code. Chế độ demo (không có API) chỉ có 5 tài khoản mẫu, không tài khoản nào có lớp, nên ô chọn lớp chỉ có "Mọi lớp". Cần kiểm trên máy có API và dữ liệu thật (hoặc sau khi triển khai):
   1. Vào Bảng quản trị, chọn tab Quản lý tài khoản, mở ô "Mọi lớp": có danh sách lớp kèm số lượng.
   2. Chọn `CNTT22-06`: chỉ còn tài khoản lớp đó, xếp theo MSSV, bộ đếm hiện `n/1.261 tài khoản`.
   3. Bấm "Xuất CSV (đã lọc)": file tên `tai-khoan-CNTT22-06-<ngày>.csv`, mở bằng Excel đúng tiếng Việt, có cột MSSV, Lớp, Khóa, số dòng bằng số trên bộ đếm.
   4. Bấm "Xóa lọc": về "Mọi lớp" và đủ 1.261 tài khoản.
-- Chưa gộp và chưa cài lên máy chủ.
+- ~~Chưa gộp và chưa cài lên máy chủ.~~ **Cập nhật 22/12:** đã gộp ([PR169], 17/12 11:26, `a4ada9c`) và cài lên máy chủ ngày 17/12 lúc 11:47 (có trong bản cài `bc4f71e`, xem [cách xác định](../kiem-thu/bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md)).
+
+[PR169]: https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/169

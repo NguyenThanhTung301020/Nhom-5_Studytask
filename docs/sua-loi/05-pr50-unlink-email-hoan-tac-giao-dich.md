@@ -137,7 +137,7 @@ Không viết trùng: các ca đã có ở `test_email_codes.py` (mã đặt l�
 
 ## 6. Kiểm thử hồi quy
 
-Chạy ngày 19/11/2026 trên máy Windows của Nguyễn Thanh Tùng (Python 3.12.10, Node). Lần chạy đầy đủ dưới đây làm trên nhánh `fix/tuan7-l1-bao-loi-luu-du-lieu-chung` (master + PR L1 chưa gộp) cộng thay đổi của tài liệu này; các tệp bị sửa giống hệt nhau giữa hai nhánh. Sau khi chuyển thay đổi sang nhánh `fix/tuan7-unlink-email-hoan-tac` (tạo từ `origin/master`), đã chạy lại: `test_unlink_email` 50/50, `test_email_codes` 37/37, `test_account` 46/46, `test_admin_reset` 18/18, `test_users` 13/13, `test:logic` 140/140 (master chưa có 7 ca của PR L1), đều đạt. Mỗi bộ dùng thư mục dữ liệu tạm riêng.
+Chạy ngày 19/11/2026 trên máy Windows của Nguyễn Thanh Tùng (Python 3.12.10, Node). Lần chạy đầy đủ dưới đây làm trên nhánh `fix/tuan7-l1-bao-loi-luu-du-lieu-chung` (master + PR L1, lúc chạy chưa gộp; nay là [PR72](https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/72), đã gộp 19/11) cộng thay đổi của tài liệu này; các tệp bị sửa giống hệt nhau giữa hai nhánh. Sau khi chuyển thay đổi sang nhánh `fix/tuan7-unlink-email-hoan-tac` (tạo từ `origin/master`), đã chạy lại: `test_unlink_email` 50/50, `test_email_codes` 37/37, `test_account` 46/46, `test_admin_reset` 18/18, `test_users` 13/13, `test:logic` 140/140 (master chưa có 7 ca của PR L1), đều đạt. Mỗi bộ dùng thư mục dữ liệu tạm riêng.
 
 | Bộ kiểm thử | Liên quan | Kết quả |
 |---|---|---|
@@ -181,6 +181,6 @@ Không chạy `npm run test:rules` / `test:rules:deep` (cần Firebase Emulator 
 ## 8. Chưa kiểm chứng / còn tồn tại
 
 - Chưa thử trên giao diện bằng trình duyệt (thẻ Email cá nhân với hai tab cùng gỡ); thay đổi giao diện chỉ được kiểm tra cú pháp (`node --check`) và rà mã.
-- Chưa triển khai lên máy chủ thật.
+- ~~Chưa triển khai lên máy chủ thật.~~ **Cập nhật 22/12:** đã gộp ([PR73](https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/73), 19/11 20:32, `c0c71e1`) và cài lên máy chủ ngày 22/11 (tệp API ghi lúc 07:48 giờ VN). [Lần kiểm chứng](../van-hanh/bang-chung/2026-11-22/kiem-chung-master-20261122-085538.txt) lúc 15:55 cùng ngày ĐẠT với `master` `d8d0d63`: `studytask_api.py` và `components/AccountCards.js` trên máy chủ trùng bản đã gộp. Phần thử trình duyệt ở dòng trên vẫn chưa làm.
 - Mã trạng thái gỡ email khi chưa liên kết đổi từ `200` sang `409`. Giao diện hiện tại chỉ hiện nút gỡ khi đã liên kết nên không ảnh hưởng luồng thường; nếu có công cụ/kịch bản nào gọi thẳng API và coi gỡ lặp lại là thành công thì cần cập nhật.
 - Lỗi khi đóng kết nối hỏng chỉ được ghi log; trường hợp này cực hiếm và không mô phỏng được bằng SQLite thật, chỉ được kiểm thử bằng kết nối giả lập (`BrokenConn`).
