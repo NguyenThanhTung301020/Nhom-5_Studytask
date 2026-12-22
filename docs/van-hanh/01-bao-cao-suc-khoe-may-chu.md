@@ -816,6 +816,24 @@ Trước khi cài (14/12, cùng nguồn): 80 MB kéo dài và có lúc 109–248
 
 Hạn chế: số người dùng thật ít nên chưa gặp tải cao kéo dài; RSS đo bằng cron mỗi 10 phút nên bỏ sót đỉnh ngắn (đã có VmHWM bù một phần).
 
+### 8.4m. RSS của API, đọc tiếp đến 21/12/2026
+
+Cùng nguồn `~/health-logs/rss.csv`, **893 lần đo** từ 15/12 02:40 đến 21/12 07:20 UTC (khoảng 6 ngày).
+
+| Ngày (UTC) | Số lần đo | Trung vị | Thấp nhất – cao nhất | Số lần vượt 60 MB |
+|---|---|---|---|---|
+| 15/12 | 128 | 48 MB | 38 – 52 MB | 0 |
+| 16/12 | 144 | 51 MB | 46 – 69 MB | 1 |
+| 17/12 | 144 | 53 MB | 46 – 65 MB | 1 |
+| 18/12 | 144 | 51 MB | 50 – 55 MB | 0 |
+| 19/12 | 144 | 51 MB | 38 – 51 MB | 0 |
+| 20/12 | 144 | 53 MB | 48 – 53 MB | 0 |
+| 21/12 (đến 07:20) | 45 | 53 MB | 38 – 53 MB | 0 |
+
+Toàn đợt: trung vị 51 MB, cao nhất 69 MB, 2 lần vượt 60 MB (đều trước 18/12), đỉnh tiến trình (VmHWM) 96 MB; không thấy tăng dần. Máy chủ khởi động lại ngày 21/12 lúc 05:16 UTC, **chưa ghi nhận nguyên nhân**.
+
+Điều kiện 3 vẫn ghi **đạt một phần, đang theo dõi**: mới được khoảng 6 ngày so với 2–3 tuần. Đọc lại khoảng 01/01/2027.
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |

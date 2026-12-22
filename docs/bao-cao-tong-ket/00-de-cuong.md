@@ -48,7 +48,7 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 | 3. Đối tượng và phạm vi | Phần làm và phần không làm | [PV] mục 1.5, 4; [bảng Giữ – Bỏ – Sửa – Thêm](../phan-tich/03-giu-bo-sua-them.md) | Thiếu một phần: thông báo đẩy nhắc deadline đã được GVHD đồng ý dời ra ngoài phạm vi; thông báo đẩy cho tin nhắn Liên hệ ([sửa lỗi 32](../sua-loi/32-web-push-tin-nhan-lien-he.md)) là phần làm thêm, ghi riêng | Trần Đức Tùng |
 | 4. Phương pháp nghiên cứu | Rà soát bản cũ, khảo sát, phát triển theo tuần, kiểm thử, đo tải | [Báo cáo tuần 1](../bao-cao-tuan/tuan-01.md); [báo cáo tuần](../bao-cao-tuan/) | Thiếu một phần: chưa viết thành phương pháp | Trần Đức Tùng |
 | 5. Các giải pháp hiện có và khoảng trống | So sánh StudyTask với Google Classroom, Moodle, Canvas; điểm khác của đề tài: gom deadline nhiều môn trên một màn hình, gắn với nghiệp vụ học vụ của trường | [MT] mục I.2 | Đủ: nguồn là [MT] đã duyệt | Trần Đức Tùng |
-| 6. Kết quả dự kiến và bố cục | Kết quả: website StudyTask chạy thử tại `studytask.io.vn` với chức năng cho 5 vai trò theo [CK] mục A; mã nguồn trên GitHub; tài liệu thiết kế, kiểm thử, vận hành trong repo. Bố cục: mỗi phần, chương tóm tắt 1–2 câu | [CK] mục A; mục lục báo cáo | Đủ: viết sau khi ghép xong các chương | Trần Đức Tùng |
+| 6. Kết quả dự kiến và bố cục | Kết quả: website StudyTask chạy thử tại `sutdytask.io.vn` với chức năng cho 5 vai trò theo [CK] mục A; mã nguồn trên GitHub; tài liệu thiết kế, kiểm thử, vận hành trong repo. Bố cục: mỗi phần, chương tóm tắt 1–2 câu | [CK] mục A; mục lục báo cáo | Đủ: viết sau khi ghép xong các chương | Trần Đức Tùng |
 
 ## 4. Phần 2: Nội dung
 
@@ -164,7 +164,7 @@ Bốn hồ sơ dưới đây đã nộp trên hệ thống Quản lý Đề tài
 |---|---|---|---|
 | A. Phiếu đăng ký đề tài, bảng phân công | [DK]; [kiến trúc tổng quan](../thiet-ke/08-kien-truc-tong-quan-va-phan-cong-module.md) mục 12 | Thiếu một phần: [DK] đã nộp, chờ GVHD duyệt, tải từ hệ thống khi đã duyệt; bảng module trong repo là bản đề xuất (việc 12 tuần 11), phải khớp với bảng phân công được duyệt | Nguyễn Thanh Tùng |
 | B. Sổ theo dõi tiến độ hằng tuần | [Báo cáo tuần](../bao-cao-tuan/) | Đủ, bổ sung các tuần còn lại | Nguyễn Thanh Tùng |
-| C. Bản cam kết và bộ metric | [CK] | Đủ: tải bản GVHD đã xác nhận từ hệ thống khi ghép. [MT], [CK] ghi link bản demo `sutdytask.io.vn` (gõ sai), trong báo cáo dùng `studytask.io.vn` | Trần Đức Tùng |
+| C. Bản cam kết và bộ metric | [CK] | Đủ: tải bản GVHD đã xác nhận từ hệ thống khi ghép. Link bản demo đúng là `sutdytask.io.vn` như [MT], [CK] đã ghi; `studytask.io.vn` không tồn tại trong DNS (kiểm tra 22/12/2026), trong báo cáo dùng `sutdytask.io.vn` | Trần Đức Tùng |
 | D. Liên kết repository, lịch sử commit | [README](../../README.md); lịch sử Git | Đủ, xuất tại ngày chốt | Nguyễn Thanh Tùng |
 | E. Nhật ký sử dụng AI | [Nhật ký AI](../ai-log/) | Đủ, bổ sung các tuần còn lại | Nguyễn Thanh Tùng |
 | F. Tài liệu SRS/SDD | [PV]; [thư mục thiết kế](../thiet-ke/); [sơ đồ](<../so do/>) | Đủ: dùng [PV] đã duyệt, tài liệu thiết kế và sơ đồ trong repo; không lập tệp SRS riêng | Trần Đức Tùng |

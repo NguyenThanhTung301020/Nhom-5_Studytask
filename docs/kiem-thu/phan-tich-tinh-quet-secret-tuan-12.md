@@ -1,6 +1,6 @@
 # Phân tích tĩnh mã nguồn và quét secret (việc 12 tuần 12)
 
-Người thực hiện: Trương Thanh Vui. Ngày: 20/12/2026. Công cụ AI: Claude Code (`claude-sonnet-5-5`). Mã được kiểm tra: `origin/master` (`ad06e2c`).
+Người thực hiện: Trương Thanh Vui. Ngày: 20/12/2026. Công cụ AI: Claude Code (`claude-sonnet-5-5`). Mã được kiểm tra: `origin/master` (`b55d9c7`, sau khi gộp PR 184, 185, 186); chạy lại cùng ngày, thay cho số liệu trước đó ở `ad06e2c`.
 
 ## 1. ESLint
 
@@ -8,13 +8,13 @@ Cấu hình `eslint.config.js` (luật khuyến nghị của ESLint và `react-h
 
 | Phiên bản | Tệp kiểm tra | Lỗi | Cảnh báo | Chỗ tắt luật có chủ ý |
 |---|---|---|---|---|
-| 10.16.0 | 105 | **0** | **0** | 21 |
+| 10.16.0 | 106 | **0** | **0** | 21 |
 
 Lệnh: `npm run lint`. Phạm vi không gồm `reset-worker/`, `docs/`, `dist/`.
 
 ## 2. Python
 
-53 tệp trong `server/`, `scripts/`, `tests/` phân tích cú pháp được. **Chưa chạy công cụ phân tích tĩnh cho Python** (không có `ruff`, `pyflakes` trên máy và CI); đây là hạn chế.
+54 tệp trong `server/`, `scripts/`, `tests/` phân tích cú pháp được. **Chưa chạy công cụ phân tích tĩnh cho Python** (không có `ruff`, `pyflakes` trên máy và CI); đây là hạn chế.
 
 ## 3. Thư viện phụ thuộc (`npm audit`)
 
@@ -23,7 +23,7 @@ Lệnh: `npm run lint`. Phạm vi không gồm `reset-worker/`, `docs/`, `dist/`
 
 ## 4. Quét secret
 
-Công cụ: [`scripts/quet_secret.py`](../../scripts/quet_secret.py) (biểu thức chính quy trên mọi dòng được thêm trong toàn bộ lịch sử, 560 commit ở mọi nhánh trên máy, bỏ `package-lock.json`). Chưa dùng công cụ chuyên dụng như gitleaks, nên có thể sót loại khóa không nằm trong mẫu.
+Công cụ: [`scripts/quet_secret.py`](../../scripts/quet_secret.py) (biểu thức chính quy trên mọi dòng được thêm trong toàn bộ lịch sử, 567 commit ở mọi nhánh trên máy, bỏ `package-lock.json`). Chưa dùng công cụ chuyên dụng như gitleaks, nên có thể sót loại khóa không nằm trong mẫu.
 
 | Loại | Kết quả | Đánh giá |
 |---|---|---|
