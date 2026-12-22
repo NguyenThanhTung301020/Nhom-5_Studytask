@@ -830,9 +830,20 @@ Cùng nguồn `~/health-logs/rss.csv`, **893 lần đo** từ 15/12 02:40 đến
 | 20/12 | 144 | 53 MB | 48 – 53 MB | 0 |
 | 21/12 (đến 07:20) | 45 | 53 MB | 38 – 53 MB | 0 |
 
-Toàn đợt: trung vị 51 MB, cao nhất 69 MB, 2 lần vượt 60 MB (đều trước 18/12), đỉnh tiến trình (VmHWM) 96 MB; không thấy tăng dần. Máy chủ khởi động lại ngày 21/12 lúc 05:16 UTC, **chưa ghi nhận nguyên nhân**.
+Toàn đợt: trung vị 51 MB, cao nhất 69 MB, 2 lần vượt 60 MB (đều trước 18/12), đỉnh tiến trình (VmHWM) 96 MB; không thấy tăng dần. Máy chủ khởi động lại ngày 21/12 do sự cố điện bên ngoài (mục 8.4n).
 
 Điều kiện 3 vẫn ghi **đạt một phần, đang theo dõi**: mới được khoảng 6 ngày so với 2–3 tuần. Đọc lại khoảng 01/01/2027.
+
+### 8.4n. Khởi động lại do sự cố điện ngày 21/12/2026
+
+| Nội dung | Ghi nhận |
+|---|---|
+| Nguyên nhân | Sự cố điện bên ngoài, mất điện chưa đến 1 giây (Trương Thanh Vui ghi nhận) |
+| Thời điểm | Máy khởi động lại lúc 05:15:59 UTC (12:15 giờ Việt Nam), theo `uptime -s` |
+| Gián đoạn | `rss.csv` còn đo được tiến trình cũ lúc 05:10 và đã là tiến trình mới lúc 05:20; không đo chính xác thời gian dừng |
+| Sau khi khởi động | API chạy lại từ 05:16:33 UTC. Lúc 07:28 cùng ngày, trước và sau khi cài `fe5aab4`: kiểm tra toàn vẹn bản sao lưu CSDL đạt, dịch vụ hoạt động |
+
+Đây là khởi động lại ngoài kế hoạch do nguyên nhân bên ngoài, cùng loại với lần cúp điện 22/11. Mất điện vẫn là rủi ro đã chấp nhận, không trang bị UPS (8.7): chỉ một lần mất điện rất ngắn cũng đủ làm máy khởi động lại.
 
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
