@@ -1,4 +1,4 @@
-# 40. LCP di động: tách mã từng trang, tải khi cần
+# 42. LCP di động: tách mã từng trang, tải khi cần
 
 Tiếp việc 4 tuần 11 ([biên bản 30](30-lcp-di-dong-tai-truoc-logo-chart-bootstrap.md)) theo yêu cầu tuần 12. Người thực hiện: Trương Thanh Vui. Ngày 22/12/2026. Công cụ AI: Claude Code.
 
