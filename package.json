@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "serve": "vite",
     "lint": "eslint .",
-    "test:logic": "node --test tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs tests/userdirectory.test.mjs tests/loadchart.test.mjs",
+    "test:logic": "node --test tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs tests/userdirectory.test.mjs tests/loadchart.test.mjs tests/lazypage.test.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -19,6 +19,7 @@ import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
 import { postScopes } from './utils/notices.js'
 import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
 
+import { lazyPage } from './utils/lazyPage.js'
 import Login          from './components/Login.js'
 import Navbar         from './components/Navbar.js'
 import ChatNotifier   from './components/ChatNotifier.jsx'
@@ -29,33 +30,36 @@ import { dueReminders, reminderMessage, pruneSent, showSystemNotification, CHECK
 import Sidebar        from './components/Sidebar.jsx'
 import SettingsDrawer from './components/SettingsDrawer.js'
 
-import Dashboard  from './pages/Dashboard.js'
-import Subjects   from './pages/Subjects.js'
-import Deadlines  from './pages/Deadlines.js'
-import Statistics from './pages/Statistics.js'
-import Library    from './pages/Library.jsx'
-import Contact    from './pages/Contact.js'
 import { openContact } from './components/ContactButton.js'
-import Profile    from './pages/Profile.js'
-import Admin      from './pages/Admin.js'
-import Quiz       from './pages/Quiz.js'
-import Tools      from './pages/Tools.js'
 import QuickNote  from './components/QuickNote.js'
 import { ownerOf, adoptLegacy, NOTE_KEY } from './utils/quickNote.js'
-import Reports    from './pages/Reports.js'
-import Schedule   from './pages/Schedule.js'
-import News       from './pages/News.js'
-import Forms      from './pages/Forms.js'
-import Directory  from './pages/Directory.js'
-import MonthCalendar from './pages/MonthCalendar.js'
-import Tuition       from './pages/Tuition.js'
-import GradingPolicy from './pages/GradingPolicy.js'
-import Curriculum    from './pages/Curriculum.js'
-import Graduation    from './pages/Graduation.js'
-import Transcript    from './pages/Transcript.js'
-import Theses        from './pages/Theses.js'
 
-const { useState, useEffect, useRef, useCallback, useMemo, createElement: h } = window.React
+const { useState, useEffect, useRef, useCallback, useMemo, Suspense, createElement: h } = window.React
+
+// Mỗi trang là một tệp riêng, tải khi mở; sau khi đăng nhập thì tải trước lúc rảnh.
+const Dashboard     = lazyPage(() => import('./pages/Dashboard.js'))
+const Subjects      = lazyPage(() => import('./pages/Subjects.js'))
+const Deadlines     = lazyPage(() => import('./pages/Deadlines.js'))
+const Statistics    = lazyPage(() => import('./pages/Statistics.js'))
+const Library       = lazyPage(() => import('./pages/Library.jsx'))
+const Contact       = lazyPage(() => import('./pages/Contact.js'))
+const Profile       = lazyPage(() => import('./pages/Profile.js'))
+const Admin         = lazyPage(() => import('./pages/Admin.js'))
+const Quiz          = lazyPage(() => import('./pages/Quiz.js'))
+const Tools         = lazyPage(() => import('./pages/Tools.js'))
+const Reports       = lazyPage(() => import('./pages/Reports.js'))
+const Schedule      = lazyPage(() => import('./pages/Schedule.js'))
+const News          = lazyPage(() => import('./pages/News.js'))
+const Forms         = lazyPage(() => import('./pages/Forms.js'))
+const Directory     = lazyPage(() => import('./pages/Directory.js'))
+const MonthCalendar = lazyPage(() => import('./pages/MonthCalendar.js'))
+const Tuition       = lazyPage(() => import('./pages/Tuition.js'))
+const GradingPolicy = lazyPage(() => import('./pages/GradingPolicy.js'))
+const Curriculum    = lazyPage(() => import('./pages/Curriculum.js'))
+const Graduation    = lazyPage(() => import('./pages/Graduation.js'))
+const Transcript    = lazyPage(() => import('./pages/Transcript.js'))
+const Theses        = lazyPage(() => import('./pages/Theses.js'))
+const PAGE_LIST = [Dashboard, Subjects, Deadlines, Statistics, Library, Contact, Profile, Admin, Quiz, Tools, Reports, Schedule, News, Forms, Directory, MonthCalendar, Tuition, GradingPolicy, Curriculum, Graduation, Transcript, Theses]
 
 const FIREBASE_OK = initFirebase()
 dropOldUserCache(localStorage)   // bản trước lưu danh sách tài khoản trong trình duyệt
@@ -724,6 +728,14 @@ function App() {
   }, [])
   const handleAvatarChange = useCallback((url) => setUser(u => u ? { ...u, avatar: url } : u), [])
 
+  // Tải trước mã các trang sau khi đăng nhập, để chuyển trang không phải chờ
+  const signedIn = !!user
+  useEffect(() => {
+    if (!signedIn) return
+    const t = setTimeout(() => PAGE_LIST.forEach(p => p.preload()), 2000)
+    return () => clearTimeout(t)
+  }, [signedIn])
+
   if (!authChecked) {
     return h('div', { className: 'login-page' },
       h('div', { className: 'text-center' },
@@ -747,28 +759,30 @@ function App() {
               : h(window.React.Fragment, null, h('i', { className: 'bi bi-exclamation-triangle-fill' }),
                   h('span', { className: 'flex-grow-1' }, 'Chưa tải được danh sách tài khoản nên số liệu trên trang có thể thiếu.'),
                   h('button', { className: 'btn btn-sm btn-outline-danger', onClick: () => userList.current.load() }, 'Tải lại'))),
-        page === 'dashboard'  && h(Dashboard,  { user, subjects: mySubjects, allSubjects: subjects, deadlines: myDeadlines, homeworks: myHomeworks, schedule: mySchedule, exams: myExams, quizzes: myQuizzes, submissions, news, allUsers, chatUnread, onNavigate: navigate, hidden: hiddenPages }),
-        page === 'subjects'   && h(Subjects,   { subjects: mySubjects, setSubjects, deadlines: myDeadlines, homeworks: myHomeworks, setHomeworks, materials: myMaterials, setMaterials, role: user.role, subjectTeacherMap, user, quizzes: myQuizzes, submissions, setSubmissions, exams: myExams, onNavigate: navigate, onActivity: trackActivity, onSubmitHomework: handleHomeworkSubmit, onUndoHomework: handleHomeworkUndo, usageData: { schedule, exams, deadlines, homeworks, materials, quizzes, users: allUsers }, displayYears }),
-        page === 'deadlines'  && h(Deadlines,  { subjects: mySubjects, deadlines: myDeadlines, setDeadlines, filterPreset: dlFilter, role: user.role, displayYears }),
-        page === 'statistics' && h(Statistics, { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks }),
-        page === 'profile'    && h(Profile,    { profile, setProfile, onSave: handleProfileSave, subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks, user, onAvatarChange: handleAvatarChange }),
-        page === 'library'    && h(Library),
-        page === 'contact'    && h(Contact,    { key: contactIntent?._ts || 0, user, subjects, intent: contactIntent }),
-        page === 'quiz'       && h(Quiz,       { quizzes: myQuizzes, setQuizzes, submissions, setSubmissions, subjects: mySubjects, user, role: user.role, onActivity: trackActivity, exams: myExams, onNavigate: navigate }),
-        page === 'schedule'   && h(Schedule,   { schedule: mySchedule, setSchedule, exams: myExams, setExams, subjects: mySubjects, subjectTeacherMap, role: user.role, user, allUsers, quizzes: myQuizzes, submissions, setSubmissions, displayYears }),
-        page === 'tools'      && h(Tools,      { user, deadlines: myDeadlines, exams: myExams, subjects: mySubjects, materials: myMaterials, quizzes: myQuizzes, homeworks: myHomeworks, submissions }),
-        page === 'news'       && h(News,       { news, setNews, user }),
-        page === 'forms'      && h(Forms,      { forms, setForms, user }),
-        page === 'calendar'   && h(MonthCalendar, { schedule: mySchedule, exams: myExams, subjects: mySubjects, onNavigate: navigate, role: user.role }),
-        page === 'tuition'    && ['student', 'finance', 'admin'].includes(user.role) && h(Tuition, { user, allUsers, subjects }),
-        page === 'grading'    && h(GradingPolicy, { user, subjects: mySubjects, quizzes: myQuizzes, homeworks }),
-        page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
-        page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects, onNavigate: navigate }),
-        page === 'theses'     && !hiddenPages.includes('theses') && h(Theses, { user, allUsers }),
-        page === 'transcript' && user.role === 'student' && h(Transcript, { user, profile, subjects, mySubjects }),
-        page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
-        page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),
-        page === 'admin'      && user.role === 'admin' && h(Admin, { subjects, deadlines, homeworks: homeworksView, onUpdateUserSubjects: handleUpdateUserSubjects, allUsers, quizzes, fetchActivities, schedule, exams, materials, displayYears, onDisplayYears: setDisplayYears }),
+        h(Suspense, { fallback: h('div', { className: 'text-center p-5', role: 'status' }, h('div', { className: 'spinner-border text-primary' })) },
+          page === 'dashboard'  && h(Dashboard,  { user, subjects: mySubjects, allSubjects: subjects, deadlines: myDeadlines, homeworks: myHomeworks, schedule: mySchedule, exams: myExams, quizzes: myQuizzes, submissions, news, allUsers, chatUnread, onNavigate: navigate, hidden: hiddenPages }),
+          page === 'subjects'   && h(Subjects,   { subjects: mySubjects, setSubjects, deadlines: myDeadlines, homeworks: myHomeworks, setHomeworks, materials: myMaterials, setMaterials, role: user.role, subjectTeacherMap, user, quizzes: myQuizzes, submissions, setSubmissions, exams: myExams, onNavigate: navigate, onActivity: trackActivity, onSubmitHomework: handleHomeworkSubmit, onUndoHomework: handleHomeworkUndo, usageData: { schedule, exams, deadlines, homeworks, materials, quizzes, users: allUsers }, displayYears }),
+          page === 'deadlines'  && h(Deadlines,  { subjects: mySubjects, deadlines: myDeadlines, setDeadlines, filterPreset: dlFilter, role: user.role, displayYears }),
+          page === 'statistics' && h(Statistics, { subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks }),
+          page === 'profile'    && h(Profile,    { profile, setProfile, onSave: handleProfileSave, subjects: mySubjects, deadlines: myDeadlines, homeworks: myHomeworks, user, onAvatarChange: handleAvatarChange }),
+          page === 'library'    && h(Library),
+          page === 'contact'    && h(Contact,    { key: contactIntent?._ts || 0, user, subjects, intent: contactIntent }),
+          page === 'quiz'       && h(Quiz,       { quizzes: myQuizzes, setQuizzes, submissions, setSubmissions, subjects: mySubjects, user, role: user.role, onActivity: trackActivity, exams: myExams, onNavigate: navigate }),
+          page === 'schedule'   && h(Schedule,   { schedule: mySchedule, setSchedule, exams: myExams, setExams, subjects: mySubjects, subjectTeacherMap, role: user.role, user, allUsers, quizzes: myQuizzes, submissions, setSubmissions, displayYears }),
+          page === 'tools'      && h(Tools,      { user, deadlines: myDeadlines, exams: myExams, subjects: mySubjects, materials: myMaterials, quizzes: myQuizzes, homeworks: myHomeworks, submissions }),
+          page === 'news'       && h(News,       { news, setNews, user }),
+          page === 'forms'      && h(Forms,      { forms, setForms, user }),
+          page === 'calendar'   && h(MonthCalendar, { schedule: mySchedule, exams: myExams, subjects: mySubjects, onNavigate: navigate, role: user.role }),
+          page === 'tuition'    && ['student', 'finance', 'admin'].includes(user.role) && h(Tuition, { user, allUsers, subjects }),
+          page === 'grading'    && h(GradingPolicy, { user, subjects: mySubjects, quizzes: myQuizzes, homeworks }),
+          page === 'curriculum' && ['training', 'admin'].includes(user.role) && h(Curriculum, { subjects, setSubjects, schedule, exams, deadlines, homeworks, materials, quizzes, allUsers }),
+          page === 'graduation' && ['student', 'training', 'admin'].includes(user.role) && h(Graduation, { user, profile, subjects, onNavigate: navigate }),
+          page === 'theses'     && !hiddenPages.includes('theses') && h(Theses, { user, allUsers }),
+          page === 'transcript' && user.role === 'student' && h(Transcript, { user, profile, subjects, mySubjects }),
+          page === 'directory'  && ['teacher', 'training', 'finance'].includes(user.role) && h(Directory, { allUsers, subjects, role: user.role, user }),
+          page === 'reports'    && (user.role === 'admin' || user.role === 'teacher') && h(Reports, { subjects: mySubjects, quizzes: myQuizzes, materials: myMaterials, homeworks, allUsers, user, fetchActivities }),
+          page === 'admin'      && user.role === 'admin' && h(Admin, { subjects, deadlines, homeworks: homeworksView, onUpdateUserSubjects: handleUpdateUserSubjects, allUsers, quizzes, fetchActivities, schedule, exams, materials, displayYears, onDisplayYears: setDisplayYears }),
+        ),
       )
     ),
     syncError && h('div', { className: 'alert alert-danger alert-dismissible shadow small position-fixed start-50 translate-middle-x mb-0', role: 'alert',
