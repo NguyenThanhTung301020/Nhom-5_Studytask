@@ -82,7 +82,8 @@ Số việc theo Phần 5 báo cáo tuần 11 (`docs/bao-cao-tuan/tuan-11.md`). 
 
 ### Nguyễn Thanh Tùng
 
-1. **Việc 9, script xuất Excel lỗi (23/12).** Script báo lỗi vài lần khi ghi bảng; sau đó bảng theo tuần sai công thức do trùng tên biến. AI phát hiện khi kiểm tra tệp, sửa và xuất lại trước khi giao; số liệu theo thành viên không bị ảnh hưởng.
+1. **Việc 4, báo "đã xong" quá sớm (22/12).** AI báo "Việc 4 đã xong" khi các thay đổi mới nằm trên máy, chưa commit và push. Thanh Tùng hỏi lại còn việc nào chưa làm; AI đối chiếu với kết quả cần đạt và xác nhận việc 4 chưa hoàn tất trên GitHub, sau đó commit và push `1e32aaa` khi được yêu cầu.
+2. **Việc 4, ảnh chụp lần đầu khó đọc (22/12).** Ảnh chụp trang quản trị ở khổ 1440 px bị thu nhỏ nên khó đọc. AI tự phát hiện khi xem lại ảnh và chụp lại ở khổ 507 px.
 
 ### Trương Thanh Vui
 
