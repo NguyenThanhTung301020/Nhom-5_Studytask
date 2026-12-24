@@ -845,6 +845,18 @@ Toàn đợt: trung vị 51 MB, cao nhất 69 MB, 2 lần vượt 60 MB (đều 
 
 Đây là khởi động lại ngoài kế hoạch do nguyên nhân bên ngoài, cùng loại với lần cúp điện 22/11. Mất điện vẫn là rủi ro đã chấp nhận, không trang bị UPS (8.7): chỉ một lần mất điện rất ngắn cũng đủ làm máy khởi động lại.
 
+### 8.4o. RSS của API, đọc tiếp đến 24/12/2026
+
+Cùng nguồn `~/health-logs/rss.csv`, **1.294 lần đo** từ 15/12 02:40 đến 24/12 02:10 UTC (khoảng 9 ngày).
+
+| Ngày (UTC) | Số lần đo | Trung vị | Thấp nhất – cao nhất | Số lần vượt 60 MB |
+|---|---|---|---|---|
+| 22/12 | 144 | 52 MB | 49 – 79 MB | 1 |
+| 23/12 | 144 | 55 MB | 50 – 55 MB | 0 |
+| 24/12 (đến 02:10) | 14 | 55 MB | 39 – 55 MB | 0 |
+
+Toàn đợt: trung vị 51 MB, cao nhất 79 MB (22/12 14:30), 3 lần vượt 60 MB, đỉnh tiến trình (VmHWM) 96 MB. Trung vị ngày 23–24/12 (55 MB) cao hơn các ngày đầu, cần theo dõi tiếp. Điều kiện 3 vẫn ghi **đạt một phần, đang theo dõi**: đủ 2 tuần khoảng 29/12, đủ 3 tuần khoảng 05/01/2027.
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |

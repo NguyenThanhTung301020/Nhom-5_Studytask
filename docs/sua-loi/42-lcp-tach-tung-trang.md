@@ -43,3 +43,15 @@ Chưa mở thử bằng vai trò Phòng Đào tạo và Phòng Tài chính.
 - Trang đầu sau khi đăng nhập phải tải thêm một tệp nhỏ, có thể thấy vòng quay trong chốc lát.
 - Sau đăng nhập, tổng dung lượng tải gần như cũ (các trang được tải trước lúc rảnh).
 - 3 tệp CSS vẫn chặn hiển thị.
+
+## Cài lên máy chủ và kiểm tra trên trang thật (24/12/2026)
+
+PR 193 gộp ngày 22/12; cài `c639256` lên máy chủ lúc 01:55 UTC ngày 24/12, kiểm tra sau cài đạt (tệp khớp gói đã gửi, ba dịch vụ chạy).
+
+| Kiểm tra trên https://sutdytask.io.vn | Kết quả |
+|---|---|
+| Gói JS chính đang phục vụ | 256,40 kB (trước khi cài: 770,63 kB); 35 tệp `.js` đều tải được |
+| Mở lần lượt 19 trang bằng tài khoản quản trị (chỉ xem) | Trang nào cũng hiện, không ghi nhận lỗi JavaScript |
+| LCP trang đăng nhập, giả lập bằng Playwright (412×823, độ trễ 150 ms, 1,6 Mbps, CPU chậm 4 lần), 9 lượt | Trung vị **1,78 s** (1,73 – 1,86 s); FCP 1,56 s; tải 156 KB |
+
+**Số 1,78 s không phải Lighthouse** nên không so trực tiếp với 2,96 s (18/12). Chưa ghi đạt mốc 2,9 s cho đến khi đo lại bằng Lighthouse. Chưa thử các vai trò khác trên trang thật.
