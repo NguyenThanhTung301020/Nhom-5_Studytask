@@ -25,7 +25,7 @@ Tài liệu đi kèm:
 
 - **minh chứng:** [kết quả khảo sát ngày 17/12/2026](ket-qua-khao-sat-thu-nghiem-17-12.md), toàn bộ 15 phiếu, ẩn danh KS01–KS15;
 - [hướng dẫn 9 nhiệm vụ](huong-dan-thu-nghiem-nhom-sinh-vien.md) (tuần 10, giữ nguyên);
-- [kịch bản, biểu mẫu và cách tính KPI tuần 11](kich-ban-thu-nghiem-tuan-11.md);
+- [kịch bản, biểu mẫu và cách tính KPI tuần 11](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11);
 - công cụ tổng hợp `scripts/kiem-thu/tong-hop-thu-nghiem.py`.
 
 Mọi số trong biên bản chạy lại được bằng công cụ này trên tệp Google Form (giữ ngoài repo).
@@ -69,15 +69,15 @@ Không ai bỏ dở phiếu. Theo thỏa thuận ẩn danh, nhóm không thu th�
 
 ## 4. Phương pháp thực hiện
 
-- Theo [hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) Phần B (9 nhiệm vụ): mỗi người làm N1–N9 trên **tài khoản riêng** (mục 2), rồi điền phiếu phản hồi Google Form ([kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 4). Chia 2 đợt (mục 2).
-- Trạng thái từng nhiệm vụ do **người tham gia tự khai** trên phiếu, theo mã ở [kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 3.3:
+- Theo [hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) Phần B (9 nhiệm vụ): mỗi người làm N1–N9 trên **tài khoản riêng** (mục 2), rồi điền phiếu phản hồi Google Form ([kịch bản](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11) mục 4). Chia 2 đợt (mục 2).
+- Trạng thái từng nhiệm vụ do **người tham gia tự khai** trên phiếu, theo mã ở [kịch bản](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11) mục 3.3:
   - 1 = Tự làm được ngay;
   - 2 = Làm được nhưng phải mò;
   - 3 = Làm được khi có người hỗ trợ;
   - 4 = Không làm được;
   - 5 = Không được giao / bỏ qua.
 - **Không bấm giờ từng nhiệm vụ**, không ghi số thao tác sai; giờ bắt đầu từng người không có minh chứng (mục 2).
-- Tổng hợp bằng `scripts/kiem-thu/tong-hop-thu-nghiem.py` theo công thức ở [kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 5. Lượt được giao là các lượt mã 1–4; mã 5 không tính vào mẫu số.
+- Tổng hợp bằng `scripts/kiem-thu/tong-hop-thu-nghiem.py` theo công thức ở [kịch bản](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11) mục 5. Lượt được giao là các lượt mã 1–4; mã 5 không tính vào mẫu số.
 - Thời gian tối đa trước khi trợ giúp: **không ghi lại** trước buổi thử; không có trên web hay phiếu.
 
 **Dữ liệu dùng cho nhiệm vụ** (môn nêu cho N3, N6, bài tập N4, đề N7, đáp án N2, N5, N8): **không ghi lại** trước buổi thử và không tra lại trên 15 tài khoản thử; dừng ở phạm vi hiện tại.
@@ -255,7 +255,7 @@ Trích nguyên văn ngắn, mã KSxx theo thứ tự gửi phiếu. Toàn bộ c
 | 1 | Trạng thái nhiệm vụ do người tham gia tự khai | K4, B1 chưa được người quan sát xác nhận | Người điều phối ghi trạng thái trên phiếu ghi nhận |
 | 2 | 5 người "tự làm, không có người quan sát" khai 19/45 lượt "có người hỗ trợ" | Chưa rõ ai hỗ trợ (bạn bè, người điều phối qua tin nhắn…); số "có hỗ trợ" của nhóm này kém tin cậy | Ghi rõ hình thức hỗ trợ; tách nhóm tự làm khi báo cáo |
 | 3 | **Sai sót của nhóm:** N9 (cài lên điện thoại) có 13 người khai đã làm, trong đó 7 người dùng máy tính; một số người chỉ thử trên máy tính, không chuyển sang điện thoại (Nguyễn Thanh Tùng xác nhận ngày 18/12/2026) | Kết quả N9 (10/13 lượt cần hỗ trợ; 5 người chọn là nhiệm vụ khó nhất) phản ánh cả việc thử sai thiết bị, không chỉ độ khó của chức năng; không dùng N9 để kết luận về chức năng cài lên màn hình | Ghi nhận |
-| 4 | Mã 5 gộp "không được giao" và "bỏ qua" | Không tách được nhiệm vụ bị bỏ qua | Tách lựa chọn ([kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 3.3) |
+| 4 | Mã 5 gộp "không được giao" và "bỏ qua" | Không tách được nhiệm vụ bị bỏ qua | Tách lựa chọn ([kịch bản](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11) mục 3.3) |
 | 5 | Nhiều câu trả lời mở trùng nguyên văn giữa các phiếu (vd "Có nhắc lịch thi rất tiện" 4 phiếu, "Chưa rõ giáo viên có cập nhật đều không" 3 phiếu) | Có thể do người tham gia trao đổi với nhau, hoặc chép câu của nhau; giảm độ độc lập của phản hồi | Ghi nhận; đợt sau cho điền phiếu riêng từng người |
 | 6 | Trước buổi thử không ghi phiên bản web, môn và đáp án dùng cho nhiệm vụ, thời gian tối đa trước khi trợ giúp | Phiên bản đã xác định lại được (mục 2); các mục còn lại không khôi phục được | Ghi nhận |
 
@@ -295,7 +295,7 @@ Nhóm dừng Việc 10 ở mức hiện tại: không tổ chức đợt thử b
 
 - Hai lỗi người dùng báo L1, L2 (mục 9.1) chưa tái hiện.
 - Các điểm khó dùng: chuông (phân loại thông báo), nút cài lên màn hình, nút nộp và xem điểm trắc nghiệm.
-- Nếu sau này thử lại: dùng phiếu ghi nhận có bấm giờ và thêm ô mã người tham gia vào Google Form ([kịch bản](kich-ban-thu-nghiem-tuan-11.md) mục 3, 4).
+- Nếu sau này thử lại: dùng phiếu ghi nhận có bấm giờ và thêm ô mã người tham gia vào Google Form ([kịch bản](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11) mục 3, 4).
 
 [Bảng 2]: ../phan-tich/01-nhan-xet-gvhd-gvpb.md
 [D3]: ../phan-tich/03-giu-bo-sua-them.md

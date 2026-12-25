@@ -6,7 +6,7 @@ Việc 10 tuần 11. Người tổng hợp: Nguyễn Thanh Tùng (24TX810027). N
 
 - Biểu mẫu không hỏi họ tên, MSSV, email, số điện thoại. Tệp tải về cũng không có các cột này.
 - Tệp gốc giữ **ngoài repo**. Tài liệu này chép lại toàn bộ câu trả lời, ẩn danh, mã KS01–KS15 theo thứ tự gửi phiếu.
-- Số liệu tổng hợp và nhận xét ở [biên bản tuần 11](bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md). Cách tính ở [kịch bản tuần 11](kich-ban-thu-nghiem-tuan-11.md) mục 5.
+- Số liệu tổng hợp và nhận xét ở [biên bản tuần 11](bien-ban-thu-nghiem-nhom-sinh-vien-tuan-11.md). Cách tính ở [kịch bản tuần 11](thu-nghiem-nguoi-dung.md#kich-ban-thu-nghiem-tuan-11) mục 5.
 
 ## 1. Thông tin chung
 

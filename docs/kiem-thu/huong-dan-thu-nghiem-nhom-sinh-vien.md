@@ -32,7 +32,7 @@ Hệ quả khi dùng chung một tài khoản (đã đối chiếu mã `server/s
 
 1. Xác nhận với Trương Thanh Vui: máy chủ đang chạy commit nào (lấy từ biên bản triển khai gần nhất hoặc hỏi trực tiếp). Ghi vào biên bản mục 1 ("Phiên bản ứng dụng").
 2. Đăng nhập `sv2610019`, chọn và **ghi vào biên bản mục 4** (bảng "Dữ liệu dùng cho nhiệm vụ"):
-   - một bài tập **còn hạn, có bật nộp bài**, nhận tệp PDF (cho N4); dùng bài "[Thử nghiệm] Bài nộp thử tuần 10" của Giải tích 1, hạn 19/12/2026 ([kết quả mô phỏng](mo-phong-nhiem-vu-thu-nghiem-tuan-10.md) mục 6); thử sau ngày đó thì nhờ giáo viên dời hạn;
+   - một bài tập **còn hạn, có bật nộp bài**, nhận tệp PDF (cho N4); dùng bài "[Thử nghiệm] Bài nộp thử tuần 10" của Giải tích 1, hạn 19/12/2026 ([kết quả mô phỏng](thu-nghiem-nguoi-dung.md#mo-phong-nhiem-vu-thu-nghiem-tuan-10) mục 6); thử sau ngày đó thì nhờ giáo viên dời hạn;
    - một môn có tài liệu **và thông báo của giáo viên** (cho N3): dùng Giải tích 1;
    - đáp án đúng cho N2 (số việc sắp đến hạn hiện trên Dashboard ngày thử), N5 (deadline gần nhất: tên, hạn), N6 (môn, ngày, giờ, phòng thi), N8 (một thông báo cụ thể trong chuông). Đáp án có thể đổi theo ngày, nên ghi lại **đúng ngày thử**;
    - nếu làm N7: tên đề riêng của từng người.

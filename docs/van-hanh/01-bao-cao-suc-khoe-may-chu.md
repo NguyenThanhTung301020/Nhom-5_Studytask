@@ -267,7 +267,7 @@ Mục đích: xác nhận máy chủ **tiếp tục ổn định theo thời gia
 | **T0** (báo cáo này) | Thứ Sáu 06/11/2026 | từ 03/11 | Thanh Vui | Tài liệu này + `~/health-logs/2026-11-06.txt` |
 | **T+7 ngày** (hơn 1 tuần) | Thứ Sáu 13/11/2026 (làm trong 13–16/11) | `"-7 days"` | Thanh Vui | `~/health-logs/<ngày>.txt` + mục 8.4 |
 | **T+15 ngày** | Thứ Bảy 21/11/2026 | `"-15 days"` | Thanh Vui | `~/health-logs/<ngày>.txt` + mục 8.4 + kết luận chung |
-| **T+30 ngày** | Khoảng 04/12/2026 theo [quy ước 02](../quy-uoc/02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan.md) (đo thực tế 03/12/2026) | `"-30 days"` | Thanh Vui | [bang-chung/2026-12-03-t30](bang-chung/2026-12-03-t30/) + mục 8.4, 8.4h + kết luận mốc T+30 ở 8.6 |
+| **T+30 ngày** | Khoảng 04/12/2026 theo [quy ước 02](../quy-uoc/quy-uoc.md#02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan) (đo thực tế 03/12/2026) | `"-30 days"` | Thanh Vui | [bang-chung/2026-12-03-t30](bang-chung/2026-12-03-t30/) + mục 8.4, 8.4h + kết luận mốc T+30 ở 8.6 |
 
 Nên đo vào **cùng khung giờ** (khoảng 09:30 giờ Việt Nam) để so sánh công bằng. Ngoài lịch cố định, đo thêm ngay sau mọi sự kiện: mất điện, khởi động lại, thay đổi router/mạng, cập nhật hệ điều hành, triển khai phiên bản mới.
 
@@ -370,9 +370,9 @@ Kiểm tra thêm bằng tay ở mỗi mốc: đọc SMART (`sudo smartctl -H -A 
 
 ### 8.4b Cập nhật ngày 17/11/2026 (đối chiếu sau mốc T+7)
 
-Số liệu ở mục 8.4 và 8.4a giữ nguyên làm bản ghi của ngày 13/11. Đo lại ngày 17/11 qua SSH chỉ đọc, chi tiết ở [biên bản 12](12-doi-chieu-may-chu-2026-11-17.md), cho thấy các điểm sau thay đổi:
+Số liệu ở mục 8.4 và 8.4a giữ nguyên làm bản ghi của ngày 13/11. Đo lại ngày 17/11 qua SSH chỉ đọc, chi tiết ở [biên bản 12](trien-khai-may-chu.md#12-doi-chieu-may-chu-2026-11-17), cho thấy các điểm sau thay đổi:
 
-- **Máy chủ chạy đúng `master` từ 14/11** (API khởi động 14/11 02:51 UTC; hash `studytask_api.py` và các tệp chính trùng `b9e2663`), nên dòng "Máy chủ không chạy đúng `master`" không còn đúng từ ngày đó. Lúc đo còn thiếu [PR58] và bốn tệp giao diện ảnh đại diện chưa có trên GitHub. **Cập nhật cuối ngày 17/11:** máy chủ được cài lại từ nhánh của [PR61] (có [PR58] và ảnh đại diện), hash các tệp chính trùng `68e0d47`; từ lúc đó máy chủ **không trùng `master`** cho đến khi gộp [PR61] ([biên bản 12](12-doi-chieu-may-chu-2026-11-17.md) mục 2b).
+- **Máy chủ chạy đúng `master` từ 14/11** (API khởi động 14/11 02:51 UTC; hash `studytask_api.py` và các tệp chính trùng `b9e2663`), nên dòng "Máy chủ không chạy đúng `master`" không còn đúng từ ngày đó. Lúc đo còn thiếu [PR58] và bốn tệp giao diện ảnh đại diện chưa có trên GitHub. **Cập nhật cuối ngày 17/11:** máy chủ được cài lại từ nhánh của [PR61] (có [PR58] và ảnh đại diện), hash các tệp chính trùng `68e0d47`; từ lúc đó máy chủ **không trùng `master`** cho đến khi gộp [PR61] ([biên bản 12](trien-khai-may-chu.md#12-doi-chieu-may-chu-2026-11-17) mục 2b).
 - **Đã cập nhật gói và khởi động lại** ngày 13/11 01:43–01:49 UTC (sau khi đo T+7): còn 5 gói chờ, không cần khởi động lại.
 - **17 mã 403 đã điều tra:** 14 do một tab trình duyệt mất phiên ngày 09/11, 3 do script kiểm thử `smoke_live.py`; 403 ở `/uploads/` là lỗi quyền thư mục 750 (đã sửa 12/11) và các yêu cầu dò `/uploads/.env` từ bên ngoài. Không phải sự cố.
 - **Đính chính:** "CSDL 126 MB" ở mục 8.4a là dung lượng cả thư mục dữ liệu (chủ yếu `uploads`). Cơ sở dữ liệu cùng WAL khoảng 10 MB (`db+wal: 9975 KB` trong tệp bằng chứng T+7), nay `studytask.db` 4,1 MB.
@@ -464,7 +464,7 @@ Nhật ký chọn lọc ghi đoạn `705217–770752` ở trạng thái `Complet
 
 Đây là lần khởi động lại ngoài kế hoạch đầu tiên kể từ T0, do nguyên nhân bên ngoài. Mất điện đột ngột cũng là rủi ro cho ổ đĩa đang có vùng lỗi (8.4c); máy chưa có UPS. Ở mốc T+30, điều kiện 1 của 8.6 ghi "không đạt, nguyên nhân bên ngoài (cúp điện bảo trì 22/11)".
 
-**Cập nhật gói và khởi động lại có kế hoạch ngày 23/11/2026** (việc 11 tuần 8, chi tiết ở [biên bản 12](12-doi-chieu-may-chu-2026-11-17.md) mục 3): `apt full-upgrade` 03:18–03:21 UTC, khởi động lại 03:22 UTC, nhân `7.0.0-44`, **0 gói chờ**; dịch vụ `active`, site 200.
+**Cập nhật gói và khởi động lại có kế hoạch ngày 23/11/2026** (việc 11 tuần 8, chi tiết ở [biên bản 12](trien-khai-may-chu.md#12-doi-chieu-may-chu-2026-11-17) mục 3): `apt full-upgrade` 03:18–03:21 UTC, khởi động lại 03:22 UTC, nhân `7.0.0-44`, **0 gói chờ**; dịch vụ `active`, site 200.
 
 **Sao lưu có PDF kho sách từ 23/11/2026** (việc 6 tuần 8, [PR80](https://github.com/NguyenThanhTung301020/Nhom-5_Studytask/pull/80)). Trương Thanh Vui cài script mới từ `master` `4841cec` (SHA256 `studytask-backup.sh` `667a6edf…d101`, `studytask-restore-test.sh` `15fa7f07…753f`, khớp repo), chạy sao lưu thủ công và thử khôi phục. Kiểm tra lại bằng SSH chỉ đọc:
 
@@ -481,7 +481,7 @@ Kết luận phần sao lưu của việc 6 tuần 8: **đạt** (bản sao lưu
 
 ### 8.4f. Kiểm tra định kỳ ngày 30/11/2026 (trước mốc T+30)
 
-Đo lúc **30/11/2026 02:24 UTC** (09:24 giờ Việt Nam), cửa sổ nhật ký `"-15 days"`, sau khi cập nhật máy chủ và xóa sách đã gỡ ([biên bản 16](16-bien-ban-viec-1-tuan-9.md)). Đây là đợt kiểm tra theo [quy ước 02](../quy-uoc/02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan.md) (S1, S2, S3, B1, B2, U3), **không thay cho mốc T+30**: cột T+30 và kết luận mốc đó vẫn đo khoảng 04/12. Claude Code (AI) chạy lệnh qua SSH theo yêu cầu của Trương Thanh Vui; phần cần `sudo` (SMART, tường lửa) do Trương Thanh Vui chạy. Minh chứng ở [bang-chung/2026-11-30](bang-chung/2026-11-30/) (có `SHA256SUMS`).
+Đo lúc **30/11/2026 02:24 UTC** (09:24 giờ Việt Nam), cửa sổ nhật ký `"-15 days"`, sau khi cập nhật máy chủ và xóa sách đã gỡ ([biên bản 16](trien-khai-may-chu.md#16-bien-ban-viec-1-tuan-9)). Đây là đợt kiểm tra theo [quy ước 02](../quy-uoc/quy-uoc.md#02-quy-uoc-viec-dinh-ky-khong-bao-cao-tuan) (S1, S2, S3, B1, B2, U3), **không thay cho mốc T+30**: cột T+30 và kết luận mốc đó vẫn đo khoảng 04/12. Claude Code (AI) chạy lệnh qua SSH theo yêu cầu của Trương Thanh Vui; phần cần `sudo` (SMART, tường lửa) do Trương Thanh Vui chạy. Minh chứng ở [bang-chung/2026-11-30](bang-chung/2026-11-30/) (có `SHA256SUMS`).
 
 | Chỉ số | T+15 (20/11) | 30/11 | Nhận xét |
 |---|---|---|---|
