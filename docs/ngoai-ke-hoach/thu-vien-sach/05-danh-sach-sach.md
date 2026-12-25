@@ -1,7 +1,7 @@
 # 05. Danh sách 262 sách hiện có
 > **NGOÀI KẾ HOẠCH CỦA NHÓM – KHÔNG THUỘC TUẦN NÀO.** Phần việc do Trương Thanh Vui làm riêng ngày 21/11/2026, sau khi nhóm đã hoàn tất báo cáo tuần. Không thuộc kế hoạch tuần 5, 6, 7, không tính vào khối lượng của nhóm và **không cần đưa vào báo cáo tuần** (việc phụ, mức độ quan trọng thấp). Tài liệu chỉ để lưu vết.
 
-Cập nhật sau rà soát lần 3 (xem [06](06-ra-soat-sach-doc-duoc.md)).
+Cập nhật sau rà soát lần 3 (xem [06](thu-vien-sach.md#06-ra-soat-sach-doc-duoc)).
 
 | # | Tên sách | Tác giả | Năm | Thể loại | Nguồn | Giấy phép / căn cứ |
 |---|---|---|---|---|---|---|

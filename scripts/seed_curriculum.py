@@ -19,7 +19,7 @@ Ví dụ:
   python scripts/seed_curriculum.py --data-dir ./du-lieu-thu --purge            # xóa đúng dữ liệu do script này tạo
 
 Chỉ dùng thư viện chuẩn. Dữ liệu nhận biết bằng nhãn `seed: "curriculum-v1"` nên --purge không đụng tới dữ liệu thật.
-CẢNH BÁO: mật khẩu mặc định đoán được. Không nạp vào CSDL đang chạy công khai (xem docs/van-hanh/10-*.md).
+CẢNH BÁO: mật khẩu mặc định đoán được. Không nạp vào CSDL đang chạy công khai (xem docs/van-hanh/10-du-lieu-kiem-tai-tu-khung-dao-tao.md).
 """
 import argparse, csv, hashlib, json, math, os, random, secrets, sys, time, unicodedata
 from concurrent.futures import ProcessPoolExecutor

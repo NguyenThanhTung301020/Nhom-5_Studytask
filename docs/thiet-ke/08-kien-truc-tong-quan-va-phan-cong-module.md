@@ -254,7 +254,7 @@ sequenceDiagram
 
 **Khác nhau giữa mã và bản đang chạy:** quy tắc "sinh viên chỉ đọc được hồ sơ của mình và tên giáo viên dạy mình" (hàm `user_list()`, PR #148) **đã có trên `master` nhưng chưa triển khai**. Trên web hiện nay, sinh viên đăng nhập vẫn lấy được toàn bộ danh sách tài khoản.
 
-Tệp `firestore.rules` là đặc tả phân quyền cũ thời Firebase, đã xóa ở PR #137 sau khi đối chiếu đủ sang kiểm thử máy chủ ([biên bản](../kiem-thu/kiem-thu-bo-rules-firestore-tuan-10.md)). Một số chú thích trong mã còn nhắc tên tệp này.
+Tệp `firestore.rules` là đặc tả phân quyền cũ thời Firebase, đã xóa ở PR #137 sau khi đối chiếu đủ sang kiểm thử máy chủ ([biên bản](../kiem-thu/kiem-thu-tu-dong-cong-cu.md#kiem-thu-bo-rules-firestore-tuan-10)). Một số chú thích trong mã còn nhắc tên tệp này.
 
 Ma trận quyền theo trang: [Thiết kế 03](03-phan-quyen-chuc-nang-moi.md).
 
@@ -309,7 +309,7 @@ Dữ liệu phần lớn ở dạng JSON vì khi chuyển từ Firebase, nhóm g
 | 1 | Máy cá nhân | Chạy [`scripts/van-hanh/trien-khai-tu-may-ca-nhan.ps1`](../../scripts/van-hanh/trien-khai-tu-may-ca-nhan.ps1): dựng giao diện (`npm ci`, `npm run build`), đóng gói, chép qua SSH |
 | 2 | Máy chủ | Chạy `sudo bash deploy/deploy.sh --prebuilt` ([tệp](../../deploy/deploy.sh)): cài API, khởi động lại dịch vụ, thay giao diện, nạp lại nginx |
 | 3 | Máy cá nhân | So mã băm SHA256 giữa máy chủ và bản vừa dựng |
-| 4 | Repo | Ghi biên bản vào [`docs/van-hanh/`](../van-hanh/), ví dụ [biên bản 18](../van-hanh/18-bien-ban-trien-khai-5d1208c-03-12.md) |
+| 4 | Repo | Ghi biên bản vào [`docs/van-hanh/`](../van-hanh/), ví dụ [biên bản 18](../van-hanh/trien-khai-may-chu.md#18-bien-ban-trien-khai-5d1208c-03-12) |
 
 **Quay về bản trước:** giao diện cũ giữ ở `/var/www/studytask.prev`.
 

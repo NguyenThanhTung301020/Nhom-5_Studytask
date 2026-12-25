@@ -1,6 +1,6 @@
 # 12 – Bảng điểm toàn khóa nhất quán với xét tốt nghiệp, trang Bảng điểm, khóa đã học xong
 
-Việc ngoài kế hoạch tuần 9 (27/11 – 02/12/2026). Đây là sửa lỗi dữ liệu giả lập học kỳ 1 (`scripts/seed_semester.py`, tài liệu [10-gia-lap-so-lieu-hoc-ky-1](../ngoai-ke-hoach/du-lieu-lop-hoc/10-gia-lap-so-lieu-hoc-ky-1.md)) cùng các lỗi tính toán trên trang web mà dữ liệu đó làm lộ ra. Có bốn lỗi, sửa theo thứ tự người dùng phát hiện.
+Việc ngoài kế hoạch tuần 9 (27/11 – 02/12/2026). Đây là sửa lỗi dữ liệu giả lập học kỳ 1 (`scripts/seed_semester.py`, tài liệu [10-gia-lap-so-lieu-hoc-ky-1](../ngoai-ke-hoach/du-lieu-lop-hoc/du-lieu-lop-hoc.md#10-gia-lap-so-lieu-hoc-ky-1)) cùng các lỗi tính toán trên trang web mà dữ liệu đó làm lộ ra. Có bốn lỗi, sửa theo thứ tự người dùng phát hiện.
 
 ## 1. Có điểm cuối kỳ trước ngày thi (27/11)
 

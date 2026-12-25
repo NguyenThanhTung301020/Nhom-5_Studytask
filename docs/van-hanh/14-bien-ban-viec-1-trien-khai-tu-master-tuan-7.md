@@ -51,13 +51,13 @@ Sau [PR56], `master` còn nhận thêm PR58 đến [PR63] (58, 59, 60, 61, 62, 6
 
 ## 3. Các lần cài mã lên máy chủ
 
-Đọc từ máy chủ và từ biên bản triển khai trong phần ngoài kế hoạch ([biên bản 08](../ngoai-ke-hoach/du-lieu-lop-hoc/08-bien-ban-trien-khai-14-11-va-17-11.md)):
+Đọc từ máy chủ và từ biên bản triển khai trong phần ngoài kế hoạch ([biên bản 08](../ngoai-ke-hoach/du-lieu-lop-hoc/du-lieu-lop-hoc.md#08-bien-ban-trien-khai-14-11-va-17-11)):
 
 | Thời điểm (UTC) | Nội dung | Ghi chú |
 |---|---|---|
-| 14/11 02:51 | Cài từ `b9e2663` (gộp [PR56]) **kèm 4 tệp ảnh đại diện chưa commit** | Đo ngày 17/11: API, `app.js`, `GradeBook.js`, `Quiz.js` trùng `b9e2663`, nhưng `Reports.js`, `Admin.js`, `Directory.js`, `AccountManager.js` **không trùng** ([biên bản 12](12-doi-chieu-may-chu-2026-11-17.md) mục 2). Lần này không thuần `master` |
-| 17/11 (phiên bản giao diện `v202611170853`) | Cài từ nhánh của [PR61], lúc đó chưa gộp | Hash trùng `68e0d47` ([biên bản 12](12-doi-chieu-may-chu-2026-11-17.md) mục 2b) |
-| **18/11 09:11:41** (phiên bản `v202611180911`) | **Lần cài hiện tại**, từ nhánh `feat/ngoai-ke-hoach-lich-theo-vai-tro-thi-truc-tuyen` bằng `git archive HEAD` ([biên bản 08](../ngoai-ke-hoach/du-lieu-lop-hoc/08-bien-ban-trien-khai-14-11-va-17-11.md) mục 4b). Dịch vụ `studytask-api` khởi động lại lúc này | Trùng `master` tại `56c0bb4` (đo hôm nay) |
+| 14/11 02:51 | Cài từ `b9e2663` (gộp [PR56]) **kèm 4 tệp ảnh đại diện chưa commit** | Đo ngày 17/11: API, `app.js`, `GradeBook.js`, `Quiz.js` trùng `b9e2663`, nhưng `Reports.js`, `Admin.js`, `Directory.js`, `AccountManager.js` **không trùng** ([biên bản 12](trien-khai-may-chu.md#12-doi-chieu-may-chu-2026-11-17) mục 2). Lần này không thuần `master` |
+| 17/11 (phiên bản giao diện `v202611170853`) | Cài từ nhánh của [PR61], lúc đó chưa gộp | Hash trùng `68e0d47` ([biên bản 12](trien-khai-may-chu.md#12-doi-chieu-may-chu-2026-11-17) mục 2b) |
+| **18/11 09:11:41** (phiên bản `v202611180911`) | **Lần cài hiện tại**, từ nhánh `feat/ngoai-ke-hoach-lich-theo-vai-tro-thi-truc-tuyen` bằng `git archive HEAD` ([biên bản 08](../ngoai-ke-hoach/du-lieu-lop-hoc/du-lieu-lop-hoc.md#08-bien-ban-trien-khai-14-11-va-17-11) mục 4b). Dịch vụ `studytask-api` khởi động lại lúc này | Trùng `master` tại `56c0bb4` (đo hôm nay) |
 
 Lần cài ngày 18/11 diễn ra trước khi [PR63] được gộp vào `master` (gộp lúc 18:49 giờ Việt Nam), tức là **cài từ nhánh PR, không từ `master`**. Nội dung `master` sau khi gộp trùng nội dung đã cài (từ commit mã cuối `643aea8` của nhánh đến `56c0bb4`, `git diff` trên `server/`, `deploy/`, `app.js`, `style.css`, `index.html`, `components/`, `pages/`, `utils/` rỗng), nên hash vẫn khớp.
 
@@ -186,7 +186,7 @@ Từ giờ các tệp này không chạy trực tiếp được (`./deploy.sh` b
 | Bổ sung `~/deploy-log.txt` cho các lần 12/11, 14/11, 17/11, 18/11 | Trương Thanh Vui | Mục 6 |
 | ~~Gỡ quyền thực thi ba script cũ trong `~/migration`~~ **Đã làm 18/11 12:34 UTC** | Trương Thanh Vui (Claude Code chạy lệnh) | Mục 5 |
 | Đưa biên bản này vào kho GitHub (nhánh riêng, PR, review) để thỏa "có biên bản trong `docs/van-hanh/`" | Nguyễn Thanh Tùng | Đã ở nhánh cục bộ `docs/tuan7-trien-khai-master-18-11`; còn đẩy lên, mở PR, review |
-| Cập nhật [báo cáo 13](13-bao-cao-cap-nhat-may-chu-tuan-7.md) việc 1 và [biên bản 12](12-doi-chieu-may-chu-2026-11-17.md): hai tài liệu này vẫn ghi "máy chủ không trùng `master`" (đúng ngày 17/11, đã đổi từ 18/11) | Trương Thanh Vui | |
+| Cập nhật [báo cáo 13](trien-khai-may-chu.md#13-bao-cao-cap-nhat-may-chu-tuan-7) việc 1 và [biên bản 12](trien-khai-may-chu.md#12-doi-chieu-may-chu-2026-11-17): hai tài liệu này vẫn ghi "máy chủ không trùng `master`" (đúng ngày 17/11, đã đổi từ 18/11) | Trương Thanh Vui | |
 
 ## 8. Lệnh để đo lại
 

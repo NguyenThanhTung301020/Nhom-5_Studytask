@@ -96,7 +96,7 @@ Ghi chú cách thử: khung trình duyệt dùng để thử không có chế đ
 
 ## 4. Dọn bài nộp thử và thử lại T1–T7 (03/12/2026)
 
-Máy chủ đã cài `master` `5d1208c` (có bản sửa "Hủy nộp" của [PR119], xem [biên bản 18](../van-hanh/18-bien-ban-trien-khai-5d1208c-03-12.md)). Trương Thanh Vui thử trên https://sutdytask.io.vn thay Nguyễn Thanh Tùng (không kết nối được máy chủ); thao tác trong khung trình duyệt của ứng dụng Claude Code (AI chạy thao tác, Trương Thanh Vui tự đăng nhập từng tài khoản).
+Máy chủ đã cài `master` `5d1208c` (có bản sửa "Hủy nộp" của [PR119], xem [biên bản 18](../van-hanh/trien-khai-may-chu.md#18-bien-ban-trien-khai-5d1208c-03-12)). Trương Thanh Vui thử trên https://sutdytask.io.vn thay Nguyễn Thanh Tùng (không kết nối được máy chủ); thao tác trong khung trình duyệt của ứng dụng Claude Code (AI chạy thao tác, Trương Thanh Vui tự đăng nhập từng tài khoản).
 
 ### 4.1. Dọn bài nộp thử của lần thử 01/12
 

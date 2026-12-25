@@ -148,7 +148,7 @@ Phiếu gốc (giấy hoặc Google Form) giữ ngoài repo. Nơi lưu: ________
 
 ### 6.4. Khảo sát ngày 26/11/2026 (đã có số liệu)
 
-Khảo sát bằng Google Form, làm trước việc 8 và không theo các nhiệm vụ N1–N9. Chi tiết: [kết quả khảo sát](ket-qua-khao-sat-nguoi-dung-26-11.md).
+Khảo sát bằng Google Form, làm trước việc 8 và không theo các nhiệm vụ N1–N9. Chi tiết: [kết quả khảo sát](thu-nghiem-nguoi-dung.md#ket-qua-khao-sat-nguoi-dung-26-11).
 
 | Nội dung | Kết quả |
 |---|---|
@@ -164,7 +164,7 @@ Mục 7 chỉ lấy K1–K3, B5 và B6 từ khảo sát này; khảo sát này k
 
 ### 6.5. Mô phỏng kỹ thuật (không phải người tham gia)
 
-Nhóm chạy thử các nhiệm vụ để kiểm tra web trước khi mời sinh viên, ghi ở [kết quả mô phỏng](mo-phong-nhiem-vu-thu-nghiem-tuan-10.md) ngày 10/12/2026: N1–N6 và N8 đều làm được (N3, N4 đạt sau khi bổ sung dữ liệu; bài nộp thử đã hủy); N9 đạt; N7 đạt một phần (xem điểm được, không còn đề để làm); phát hiện 4 lỗi hoặc điểm khó dùng, đã sửa ở [PR144], chưa triển khai. **Không tính vào K1–K7, B1–B6.**
+Nhóm chạy thử các nhiệm vụ để kiểm tra web trước khi mời sinh viên, ghi ở [kết quả mô phỏng](thu-nghiem-nguoi-dung.md#mo-phong-nhiem-vu-thu-nghiem-tuan-10) ngày 10/12/2026: N1–N6 và N8 đều làm được (N3, N4 đạt sau khi bổ sung dữ liệu; bài nộp thử đã hủy); N9 đạt; N7 đạt một phần (xem điểm được, không còn đề để làm); phát hiện 4 lỗi hoặc điểm khó dùng, đã sửa ở [PR144], chưa triển khai. **Không tính vào K1–K7, B1–B6.**
 
 ### 6.6. Thành viên nhóm chạy thử ngày 10/12/2026 (có ảnh)
 
@@ -255,7 +255,7 @@ Lấy từ khảo sát ngày 26/11/2026, mã KS01–KS12 theo thứ tự gửi p
 
 | # | Thời điểm | Vấn đề | Do website / do tổ chức / do người dùng | Xử lý |
 |---|---|---|---|---|
-| 1 | 26/11/2026, khảo sát | Một số câu trả lời không khớp với cách tổ chức: 10/11 sinh viên ghi biết qua giảng viên hoặc lớp học, 4 phiếu ghi dùng tài khoản của chính mình | Tổ chức | Giữ nguyên câu trả lời, chỉ để tham khảo ([khảo sát](ket-qua-khao-sat-nguoi-dung-26-11.md) mục 2) |
+| 1 | 26/11/2026, khảo sát | Một số câu trả lời không khớp với cách tổ chức: 10/11 sinh viên ghi biết qua giảng viên hoặc lớp học, 4 phiếu ghi dùng tài khoản của chính mình | Tổ chức | Giữ nguyên câu trả lời, chỉ để tham khảo ([khảo sát](thu-nghiem-nguoi-dung.md#ket-qua-khao-sat-nguoi-dung-26-11) mục 2) |
 | 2 | 26/11/2026, khảo sát | Chỉ 2/11 sinh viên thử trang Deadline, là chức năng lõi của đề tài | Tổ chức | Đưa trang Deadline vào phiếu khảo sát vận hành |
 | 3 | 10/12/2026, mô phỏng | 4 lỗi hoặc điểm khó dùng ở Dashboard, Deadline, Trắc nghiệm | Website | Đã sửa ở [PR144], chờ gộp và triển khai |
 | 4 | 10/12/2026, mô phỏng | 5 đề trắc nghiệm của tài khoản thử đều hết hạn; đề mới mở thì không xóa được | Tổ chức | Bỏ N7, hoặc nhóm chấp nhận giữ lại đề thử (hướng dẫn mục A1) |
@@ -300,7 +300,7 @@ Phản hồi bước đầu là tích cực, dùng được làm **minh chứng 
 |---|---|---|
 | Biên bản ghi rõ số người | 12 lượt trả lời khảo sát: 11 sinh viên, 1 giảng viên (theo tự khai) | Mục 6.4 |
 | Biên bản ghi rõ thời gian | 26/11/2026, 14:57–15:19 | Mục 6.4 |
-| Biên bản ghi rõ phản hồi | Điểm đánh giá và ý kiến của người tham gia | Mục 8, [khảo sát](ket-qua-khao-sat-nguoi-dung-26-11.md) |
+| Biên bản ghi rõ phản hồi | Điểm đánh giá và ý kiến của người tham gia | Mục 8, [khảo sát](thu-nghiem-nguoi-dung.md#ket-qua-khao-sat-nguoi-dung-26-11) |
 | Đo KPI | Có K1–K3; K4–K7 chưa đo | Mục 7 |
 | [D3] mục 18 dẫn link biên bản | Đã cập nhật | [D3] mục 18 |
 | Làm thêm: hướng dẫn thử nghiệm | 9 nhiệm vụ và phiếu khảo sát | [Hướng dẫn](huong-dan-thu-nghiem-nhom-sinh-vien.md) |
