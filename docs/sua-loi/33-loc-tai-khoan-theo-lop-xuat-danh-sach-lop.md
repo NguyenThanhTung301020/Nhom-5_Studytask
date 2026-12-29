@@ -63,6 +63,8 @@ Các test lọc và xuất CSV có từ trước (từ khóa, vai trò, trạng 
 
 - ~~**Chưa thử trên giao diện thật.**~~ **Cập nhật 22/12:** đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec4-tuan-12.md#biên-bản-33) bằng tài khoản Quản trị viên, cả 4 bước dưới đây đều đạt: 48 lớp và mục "Chưa có lớp (79)"; lớp CNTT22-06 có 23 tài khoản, xếp theo MSSV; tệp CSV đúng tên, đủ 23 dòng, có cột MSSV, Lớp, Khóa; "Xóa lọc" về đủ 1.261 tài khoản. Riêng việc mở tệp CSV bằng Excel **chưa thử**, mới kiểm nội dung và mã hóa của tệp.
 
+  **Cập nhật 29/12:** đã [thử lại trên điện thoại thật](../kiem-thu/kiem-thu-web-that-viec4-tuan-12.md#thử-trên-điện-thoại-android-thật-việc-5-tuần-13) (Samsung Galaxy A55, Android 17, Chrome 159), đạt, có ảnh: lọc CNTT22-06 ra 23 tài khoản, "Chưa có lớp" ra 79, tải được tệp CSV trên điện thoại, mở bằng Excel trên máy tính đúng tiếng Việt và đủ số dòng, "Xóa lọc" về đủ 1.261; bảng cuộn ngang trong khung, trang không trượt ngang. Bước kết hợp Sinh viên + Còn hạn không có ảnh.
+
   Ghi chú lúc làm (17/12): máy làm việc không có Node.js hay Python cài sẵn: test, eslint và build chạy bằng Node đi kèm VS Code. Chế độ demo (không có API) chỉ có 5 tài khoản mẫu, không tài khoản nào có lớp, nên ô chọn lớp chỉ có "Mọi lớp". Cần kiểm trên máy có API và dữ liệu thật (hoặc sau khi triển khai):
   1. Vào Bảng quản trị, chọn tab Quản lý tài khoản, mở ô "Mọi lớp": có danh sách lớp kèm số lượng.
   2. Chọn `CNTT22-06`: chỉ còn tài khoản lớp đó, xếp theo MSSV, bộ đếm hiện `n/1.261 tài khoản`.

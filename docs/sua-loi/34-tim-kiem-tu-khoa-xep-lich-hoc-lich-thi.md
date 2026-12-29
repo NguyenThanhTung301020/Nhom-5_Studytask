@@ -78,6 +78,7 @@ Console không có lỗi mới. Hai lỗi 502 là của lần tải đầu khôn
 ## Chưa kiểm được cục bộ
 
 - **Cập nhật 22/12:** đã [thử trên web thật](../kiem-thu/kiem-thu-web-that-viec4-tuan-12.md#biên-bản-34) bằng tài khoản Quản trị viên: 3 bước với dữ liệu thật và khổ 375 px ở hai mục dưới đây đều đạt. Chưa thử trên điện thoại thật.
+- **Cập nhật 29/12:** đã [thử lại trên điện thoại thật](../kiem-thu/kiem-thu-web-that-viec4-tuan-12.md#thử-trên-điện-thoại-android-thật-việc-5-tuần-13) (Samsung Galaxy A55, Android 17, Chrome 159), đạt, có ảnh: lớp `CNTT23-08` tìm `oanh` còn 1 tiết; tab Lịch thi giữ từ khóa, đổi học kỳ từ 13 còn 3 lịch thi; hai tệp trích lục mỗi tệp 1 dòng; ô tìm và các ô lọc nằm gọn trong màn hình. "Xóa từ khóa" và "Về học kỳ hiện tại" chạy đúng.
 - ~~**Dữ liệu thật**~~ (190 tiết/tuần, 40 lớp, nhiều khóa) và các ô lọc khóa, lớp, học kỳ đặt cạnh ô tìm: dữ liệu demo chỉ có một khóa, một học kỳ nên các ô này không hiện. Khi có máy chủ cần kiểm:
   1. Chọn "Tất cả lớp" → `CNTT23-08`, gõ `oanh`: chỉ còn tiết của PGS.TS. Vũ Thu Oanh ở lớp đó.
   2. Ở tab Lịch thi, đổi học kỳ khi đang có từ khóa: danh sách đổi theo học kỳ, từ khóa giữ nguyên.
