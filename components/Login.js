@@ -1,6 +1,7 @@
 // components/Login.js
 import { DEMO_ACCOUNTS, ROLES } from '../utils/constants.js'
 import { isFirebaseReady, fbLogin, getUserProfile, setUserProfile, forgotPassword, resetPassword } from '../utils/firebase.js'
+import { sessionUser } from '../utils/sessionUser.js'
 
 const { useState, createElement: h } = window.React
 
@@ -65,8 +66,7 @@ export default function Login({ onLogin }) {
           await setUserProfile(uid, profile)
         }
 
-        // Truyền cả subjectIds, lớp (classId/sections) và avatar: thiếu thì app coi như 'xem tất cả môn' và mất ảnh đại diện cho tới khi tải lại trang
-        onLogin({ uid, username: cred.user.username, name: profile.name, role: profile.role, subjectIds: profile.subjectIds !== undefined ? profile.subjectIds : null, sections: profile.sections, classId: profile.classId, className: profile.className, avatar: profile.avatar || '' })
+        onLogin(sessionUser({ uid, username: cred.user.username }, profile))
         return
       } catch (err) {
         // auth/wrong-password, auth/user-not-found …
