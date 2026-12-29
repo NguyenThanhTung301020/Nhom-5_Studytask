@@ -148,10 +148,10 @@ function StatsPanel({ role, subjects, deadlines, homeworks, transcript }) {
   const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : null
 
   const studentStats = [
-    { label: 'Môn đang học', value: subjects.length, icon: 'book', color: 'primary' },
+    { label: 'Môn đang học', value: transcript ? transcript.inProgressCount : '…', icon: 'book', color: 'primary' },
     // Tín chỉ tích lũy = học phần đã đạt trong bảng điểm (không phải tổng tín chỉ các môn đang học)
     { label: 'TC tích lũy', value: transcript ? transcript.earnedCredits : '…', icon: 'award', color: 'success' },
-    { label: 'TC đang học', value: credits, icon: 'hourglass-split', color: 'info' },
+    { label: 'TC đang học', value: transcript ? transcript.inProgressCredits : '…', icon: 'hourglass-split', color: 'info' },
     { label: 'Deadline', value: `${doneDl}/${totalDl}`, icon: 'check-circle', color: 'success' },
     { label: 'Quá hạn', value: overDl, icon: 'exclamation-triangle', color: 'danger' },
     { label: 'Bài tập', value: `${doneHw}/${totalHw}`, icon: 'journal-check', color: 'primary' },

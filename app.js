@@ -15,7 +15,7 @@ import { initFirebase, isFirebaseReady, onAuth, checkAuth, fbLogout,
          logActivity, loadAllActivities, loadMyQuizResults, loadAllQuizResults,
          cancelHomeworkSubmission, pruneHomeworkFiles } from './utils/firebase.js'
 import { loadOfficialActivities } from './utils/quizScores.js'
-import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
+import { echoGuard, recoverFromSaveError, refreshShared } from './utils/sharedSync.js'
 import { postScopes } from './utils/notices.js'
 import { sessionUser } from './utils/sessionUser.js'
 import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
@@ -597,6 +597,25 @@ function App() {
     if (!dataReady.current) return
     persistShared('forms', forms)
   }, [forms, persistShared])
+
+  // L36: chuông chỉ có deadline, lịch thi đọc lúc mở trang. Đọc lại mỗi 60 giây và khi quay lại tab để thấy mục mới mà không phải tải lại trang
+  const sharedNow = useRef({})
+  sharedNow.current = { deadlines, exams }
+  useEffect(() => {
+    if (!user?.uid || !isFirebaseReady()) return
+    let alive = true, busy = false
+    const tick = () => {
+      if (busy || document.hidden || !dataReady.current) return
+      busy = true
+      refreshShared(['deadlines', 'exams'], {
+        loadShared: () => loadSharedData().then(d => (alive ? d : null)),   // đã đăng xuất hoặc đổi tài khoản thì bỏ kết quả
+        current: () => sharedNow.current, setters: sharedSetters, echo: echo.current, store: (k, v) => save(`st_${k}`, v),
+      }).catch(e => console.warn('[Server] đọc lại dữ liệu chung:', e?.message)).finally(() => { busy = false })
+    }
+    const poll = setInterval(tick, 60000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { alive = false; clearInterval(poll); document.removeEventListener('visibilitychange', tick) }
+  }, [user?.uid])   // eslint-disable-line react-hooks/exhaustive-deps -- sharedSetters chỉ gồm hàm set của useState, không đổi giữa các lần render
 
   // Dữ liệu CÁ NHÂN → userData/{uid}
   useEffect(() => {
