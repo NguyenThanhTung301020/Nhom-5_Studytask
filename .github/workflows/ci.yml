@@ -114,10 +114,42 @@ jobs:
         run: python3 tests/server/test_client_gone.py
       - name: Liên hệ phòng ban, giáo viên; quyền đọc/ghi và tệp đính kèm riêng tư
         run: python3 tests/server/test_contact.py
+      - name: Thông báo đẩy (Web Push) - mã hóa RFC 8291, chữ ký VAPID, gửi đúng người nhận, dọn đăng ký chết (việc 4 tuần 13)
+        run: python3 tests/server/test_webpush.py
       - name: Nộp bài theo định dạng giáo viên chọn
         run: bash tests/server/test_submit.sh
       - name: Sao lưu có PDF kho sách, không có sách đã gỡ; thử khôi phục bắt được bản thiếu hoặc hỏng PDF
         run: bash tests/server/test_backup_library.sh
+
+  # Đo độ phủ mỗi lần chạy CI (việc 4 tuần 13). Kết quả ở trang tóm tắt của lần chạy và tệp tải về `do-phu`.
+  # Chạy lại trên máy: xem docs/sua-loi/43-do-phu-tai-hien-duoc.md. Mức sàn chặn độ phủ tụt hoặc phép đo hỏng.
+  do-phu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: python -m pip install -r tests/server/do_phu/requirements.txt
+      - name: Độ phủ logic giao diện (sàn 75% dòng)
+        shell: bash          # bật pipefail: kiểm thử hỏng thì bước này hỏng, không bị `tee` che
+        run: |
+          mkdir -p do-phu
+          npm run test:coverage 2>&1 | tee do-phu/logic.txt
+          { echo '## Độ phủ logic giao diện'; echo '```'; grep -E 'line %|all files' do-phu/logic.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Độ phủ API máy chủ, đo cả tiến trình con (sàn 85% dòng)
+        run: python tests/server/do_phu.py --fail-under 85
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: do-phu
+          path: do-phu/
 
   # Kiểm thử đầu-cuối: bản dựng thật + API Python tạm, chạy 3 luồng chính trên Chromium
   e2e:

@@ -110,6 +110,6 @@ check "hủy lần nữa (không còn gì) vẫn trả 200" 200 "$(req s DELETE 
 check "SV đánh dấu hoàn thành bài 8" 200 "$(req s PUT "/doc/userData/$SV1" '{"data":{"homeworkSubs":{"8":{"status":"completed","url":"","fileName":"","note":"","at":"2026-12-01"}}},"merge":true}')"
 check "SV bỏ đánh dấu bài 8" 200 "$(req s DELETE /homework/8/submission)"
 check "GET userData sau khi bỏ đánh dấu không còn khóa 8" False "$(subs_has 8)"
-kill $PID; rm -rf /tmp/hdr $STUDYTASK_DATA /tmp/ck_* /tmp/ok.pdf /tmp/fake.pdf /tmp/a.txt /tmp/a.exe /tmp/resp
+kill $PID; wait $PID 2>/dev/null; rm -rf /tmp/hdr $STUDYTASK_DATA /tmp/ck_* /tmp/ok.pdf /tmp/fake.pdf /tmp/a.txt /tmp/a.exe /tmp/resp
 [ $fail = 0 ] && echo "KẾT QUẢ: ĐẠT" || echo "KẾT QUẢ: CÓ LỖI"
 exit $fail

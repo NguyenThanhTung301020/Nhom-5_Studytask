@@ -69,6 +69,14 @@ npm run test:logic          # tính điểm, học phí, chương trình đào t
 npm run test:e2e            # Playwright: tự bật API tạm + vite preview, chạy 3 luồng chính trên Chromium (cần build trước)
 ```
 
+Đo độ phủ (cách đo, kết quả: [docs/sua-loi/43-do-phu-tai-hien-duoc.md](docs/sua-loi/43-do-phu-tai-hien-duoc.md)):
+
+```bash
+npm run test:coverage                                              # logic giao diện
+python -m pip install -r tests/server/do_phu/requirements.txt      # một lần, nên dùng venv
+python tests/server/do_phu.py                                      # API máy chủ, kết quả ở do-phu/
+```
+
 #### Kiểm thử tự động trên GitHub (CI)
 
 Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên GitHub Actions mỗi khi mở hoặc cập nhật Pull Request vào `master` và khi gộp vào `master`:
@@ -80,6 +88,8 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên Git
 5. `npm run build`
 
 Job `server-tests` chạy song song: cài Python 3.12 rồi chạy lần lượt các bộ kiểm thử máy chủ trong `tests/server/` (phân quyền, tài khoản, nộp bài, trắc nghiệm…), mỗi bộ tự tạo cơ sở dữ liệu tạm.
+
+Job `do-phu` chạy song song: đo độ phủ logic giao diện và API máy chủ, ghi kết quả vào trang tóm tắt của lần chạy, kèm tệp tải về `do-phu`. Lỗi khi logic dưới 75% hoặc API dưới 85%.
 
 Job `e2e` chạy song song: cài Node.js 24, Python 3.12 và Chromium (`npx playwright install --with-deps chromium`), rồi `npm run build` và `npm run test:e2e`. Lần đầu chạy trên máy cần `npx playwright install chromium`.
 
