@@ -42,12 +42,12 @@ API tạm (`server/studytask_api.py serve`, thư mục dữ liệu tạm) và gi
 | # | Thao tác | Kết quả | Ảnh |
 |---|---|---|---|
 | 1 | Phòng Đào tạo nhập 2 sinh viên (`2401001`, `2401002`, lớp `CNTT24-01`) bằng **Nhập danh sách lớp** | Tạo 2 tài khoản `sv2401001`, `sv2401002`, không lỗi | [01](../kiem-thu/anh/xuat-csv-viec1-tuan-13/01-nhap-danh-sach-lop.jpg) |
-| 2 | Hồ sơ sinh viên → **Xuất CSV**, mở bằng Excel (L46) | Cột MSSV có `2401001`, `2401002` | [05](../kiem-thu/anh/xuat-csv-viec1-tuan-13/05-excel-ho-so-sinh-vien-lan-1.png) |
-| 3 | Quản trị: thêm số điện thoại `0901234567` cho `sv2401001`; **Xuất CSV (đã lọc)**, mở bằng Excel (L47) | Ô số điện thoại hiện `0901234567`, căn trái (văn bản) | [06](../kiem-thu/anh/xuat-csv-viec1-tuan-13/06-excel-quan-tri.png) |
-| 4 | Cùng dữ liệu bước 3, ghi theo cách cũ (không có `excelText`), mở bằng Excel | Ô hiện `901234567`, mất số 0 đầu | [00](../kiem-thu/anh/xuat-csv-viec1-tuan-13/00-truoc-sua-quan-tri-so-dien-thoai.png) |
-| 5 | Hồ sơ sinh viên → **Xuất CSV** lần 2, mở bằng Excel | Đủ MSSV và số điện thoại `0901234567` | [07](../kiem-thu/anh/xuat-csv-viec1-tuan-13/07-excel-ho-so-sinh-vien-lan-2.png) |
+| 2 | Hồ sơ sinh viên → **Xuất CSV**, mở bằng Excel (L46) | Cột MSSV có `2401001`, `2401002` | [02](../kiem-thu/anh/xuat-csv-viec1-tuan-13/02-excel-ho-so-sinh-vien-co-mssv.png) |
+| 3 | Quản trị: thêm số điện thoại `0901234567` cho `sv2401001`; **Xuất CSV (đã lọc)**, mở bằng Excel (L47) | Ô số điện thoại hiện `0901234567`, căn trái (văn bản) | [03](../kiem-thu/anh/xuat-csv-viec1-tuan-13/03-excel-quan-tri-giu-so-0.png) |
+| 4 | Cùng dữ liệu bước 3, ghi theo cách cũ (không có `excelText`), mở bằng Excel | Ô hiện `901234567`, mất số 0 đầu | [04](../kiem-thu/anh/xuat-csv-viec1-tuan-13/04-excel-cach-cu-mat-so-0.png) |
+| 5 | Hồ sơ sinh viên → **Xuất CSV** lần 2, mở bằng Excel | Đủ MSSV và số điện thoại `0901234567` | [05](../kiem-thu/anh/xuat-csv-viec1-tuan-13/05-excel-ho-so-sinh-vien-du-mssv-sdt.png) |
 
-Ảnh 05–07 chụp cửa sổ Excel khi mở các tệp CSV tải về từ giao diện. Ảnh 00 là vùng ô Excel của tệp ghi theo cách cũ, xuất thành ảnh. Ở ảnh 06 cột H hẹp nên ô hiện thiếu chữ số cuối; giãn cột thì đủ `0901234567`.
+Ảnh 02, 03, 05 chụp cửa sổ Excel khi mở các tệp CSV tải về từ giao diện. Ảnh 04 là vùng ô Excel của tệp ghi theo cách cũ, xuất thành ảnh. Ở ảnh 03 cột H hẹp nên ô hiện thiếu chữ số cuối; giãn cột thì đủ `0901234567`.
 
 ## Giới hạn
 
