@@ -14,9 +14,10 @@ let _user  = null            // { uid, username } của phiên hiện tại
 const _listeners = new Set()
 
 let _resolved = false        // đã biết trạng thái đăng nhập ban đầu chưa
+let _authError = null        // lỗi khi hỏi phiên đăng nhập: khác với "chưa đăng nhập" (_user = null, không lỗi)
 const emitAuth = () => {
   _resolved = true
-  _listeners.forEach(cb => { try { cb(_user) } catch (e) { console.error(e) } })
+  _listeners.forEach(cb => { try { cb(_user, _authError) } catch (e) { console.error(e) } })
 }
 
 // Gọi API; lỗi ném ra có .code giống Firebase để giữ nguyên các chỗ xử lý lỗi cũ
@@ -47,34 +48,36 @@ export function initFirebase() {
     return false
   }
   _ready = true
-  // Khôi phục phiên đăng nhập (cookie) rồi báo cho các onAuth đang chờ
-  api('GET', '/auth/me')
-    .then(r => { _user = r.user })
-    .catch(e => { console.warn('[Server] auth/me:', e.message); _user = null })
-    .finally(emitAuth)
+  checkAuth()
   console.info('[Server] Kết nối API ✅')
   return true
 }
 
 export const isFirebaseReady = () => _ready
 
+// Khôi phục phiên đăng nhập (cookie) rồi báo cho các onAuth đang chờ; gọi lại khi người dùng bấm "Thử lại"
+export const checkAuth = () => api('GET', '/auth/me')
+  .then(r => { _user = r.user; _authError = null })
+  .catch(e => { console.warn('[Server] auth/me:', e.message); _user = null; _authError = e })
+  .finally(emitAuth)
+
 // ── Đăng nhập / Đăng xuất ──────────────────────────────────────
 export const fbLogin = async (username, pw) => {
   const r = await api('POST', '/auth/login', { username, password: pw })
-  _user = r.user
+  _user = r.user; _authError = null
   emitAuth()   // như onAuthStateChanged: app.js tải dữ liệu khi nhận được sự kiện này
   return { user: { uid: _user.uid, username: _user.username, displayName: null } }
 }
 
 export const fbLogout = async () => {
-  try { await api('POST', '/auth/logout', {}) } finally { _user = null; emitAuth() }
+  try { await api('POST', '/auth/logout', {}) } finally { _user = null; _authError = null; emitAuth() }
 }
 
 // Lắng nghe trạng thái đăng nhập (giữ đăng nhập qua cookie phiên)
 export const onAuth = (callback) => {
   _listeners.add(callback)
   // Nếu /auth/me đã trả lời trước khi đăng ký thì báo ngay; chưa thì emitAuth sẽ gọi sau.
-  if (_resolved) callback(_user)
+  if (_resolved) callback(_user, _authError)
   return () => _listeners.delete(callback)
 }
 

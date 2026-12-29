@@ -29,6 +29,7 @@ import { recentFrom, itemStartYear, isOldItem, splitTermChoices, clampDisplayYea
 import { buildPdf, fitToPage, scaleDown, outputName, sizeText as fileSize, moveItem } from '../utils/fileTools.js'
 import { toLetter, neededFinal, secondsLeft, openDeadlines, pomoStats, upcomingExams, parseTopics, buildStudyPlan, replan, planProgress, dayLabel, GOAL_TARGETS, LETTER_SCALE, suggestTarget, myEvaluation, goalParts, manualScore, mergeScores, goalAnalysis, subjectGroups, studyItems, planTopics, topicDates, migratePlans } from '../utils/studyTools.js'
 import { ownerOf, readNote, writeNote, readPanel, writePanel, adoptLegacy, noteFileText, noteFileName, clampPos, defaultPos } from '../utils/quickNote.js'
+import { sessionUser } from '../utils/sessionUser.js'
 import { remindLevel, reminderKey, dueReminders, reminderMessage, pruneSent } from '../utils/pwa.js'
 const w = (p) => ({ cc: p.cc, bt: p.bt, gk: p.gk, ck: p.ck })
 const sum = (o) => o.cc + o.bt + o.gk + o.ck
@@ -868,12 +869,15 @@ describe('Lưu dữ liệu chung bị máy chủ từ chối (L1)', () => {
     assert.match(saveErrorText('news', new TypeError('Failed to fetch')), /tin tức.*kiểm tra kết nối/)
   })
 
-  test('echoGuard: chỉ bỏ qua đúng giá trị đã đánh dấu, một lần', () => {
-    const g = echoGuard(); const v = [1]
+  test('echoGuard: bỏ qua bản vừa đọc và bản vừa gửi dù useEffect chạy lại nhiều lần; bản khác thì gửi', () => {
+    const g = echoGuard(); const v = [1], moi = [1]
     g.mark('subjects', v)
-    assert.equal(g.skip('subjects', [1]), false)   // khác tham chiếu
     assert.equal(g.skip('subjects', v), true)
-    assert.equal(g.skip('subjects', v), false)
+    assert.equal(g.skip('subjects', v), true)      // quyền hoặc người dùng đổi làm useEffect chạy lại
+    assert.equal(g.skip('news', v), false)         // khóa khác, chưa đọc lần nào
+    assert.equal(g.skip('subjects', moi), false)   // khác tham chiếu: người dùng vừa sửa
+    assert.equal(g.skip('subjects', moi), true)    // đã gửi rồi
+    assert.equal(g.skip('subjects', v), false)     // quay lại bản cũ cũng là một thay đổi, phải gửi
   })
 
   // Mô phỏng đúng tình huống trên web thật: trang chưa biết tài liệu của môn D (người khác vừa thêm), xóa D, rồi sửa môn A.
@@ -921,6 +925,25 @@ describe('Lưu dữ liệu chung bị máy chủ từ chối (L1)', () => {
       loadShared: async () => { loaded = true; return {} }, setters: { subjects: v => set.push(v) }, echo: echoGuard(),
     })
     assert.equal(loaded, false); assert.equal(set.length, 0); assert.match(t, /kiểm tra kết nối/)
+  })
+})
+
+describe('Người dùng của phiên (utils/sessionUser.js, biên bản 45)', () => {
+  const tk = { uid: 'u1', username: 'gv01' }
+  test('giữ đủ trường phân quyền trong hồ sơ, gồm postScopes', () => {
+    const hs = { name: 'Cô A', role: 'teacher', subjectIds: [], sections: [{ classId: 'K1', subjectId: 3 }], postScopes: ['training'],
+      classId: 'K1', className: 'Lớp K1', avatar: '/a.jpg' }
+    assert.deepEqual(sessionUser(tk, hs), { ...tk, ...hs })
+  })
+  test('chưa có hồ sơ: sinh viên, tên là tên đăng nhập, không giới hạn môn', () => {
+    const u = sessionUser(tk, null)
+    assert.equal(u.name, 'gv01'); assert.equal(u.role, 'student'); assert.equal(u.subjectIds, null); assert.equal(u.avatar, '')
+  })
+  test('app.js và Login.js cùng dùng hàm này, không tự dựng đối tượng', () => {
+    for (const f of ['app.js', 'components/Login.js']) {
+      const src = readFileSync(new URL('../' + f, import.meta.url), 'utf8')
+      assert.match(src, /sessionUser\(/); assert.doesNotMatch(src, /subjectIds:\s*(profile|userDoc)/)
+    }
   })
 })
 

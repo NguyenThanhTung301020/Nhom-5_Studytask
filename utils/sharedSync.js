@@ -55,14 +55,16 @@ export async function recoverFromSaveError(key, e, { loadShared, setters, echo, 
   return saveErrorText(key, e)
 }
 
-// Giá trị vừa nạp lại từ máy chủ không được gửi ngược lên (useEffect lưu sẽ chạy lại khi đặt state).
-// So theo tham chiếu: chỉ đúng giá trị đã đánh dấu mới được bỏ qua, và chỉ một lần.
+// Chỉ gửi lên máy chủ khi giá trị thực sự đổi. useEffect lưu còn chạy lại khi vừa đặt state bằng dữ liệu đọc về, khi đối tượng
+// người dùng hoặc quyền đổi; gửi ở những lần đó sẽ ghi đè thay đổi người khác vừa lưu (biên bản 45).
+// Nhớ bản cuối của từng khóa (vừa đọc về hoặc vừa gửi đi), so theo tham chiếu: mọi trang đều tạo mảng mới khi sửa.
 export function echoGuard() {
-  const pending = new Map()
+  const known = new Map()
   return {
-    mark(key, value) { pending.set(key, value) },
-    skip(key, value) {
-      if (pending.has(key) && pending.get(key) === value) { pending.delete(key); return true }
+    mark(key, value) { known.set(key, value) },     // vừa đọc từ máy chủ
+    skip(key, value) {                              // true: không cần gửi; false: phải gửi, và ghi nhớ là đã gửi
+      if (known.has(key) && known.get(key) === value) return true
+      known.set(key, value)
       return false
     },
   }

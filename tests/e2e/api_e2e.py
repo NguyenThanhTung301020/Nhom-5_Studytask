@@ -6,7 +6,9 @@ API = os.path.join(HERE, '..', '..', 'server', 'studytask_api.py')
 D = tempfile.mkdtemp(prefix='st-e2e-')
 ENV = dict(os.environ, STUDYTASK_DATA=D, STUDYTASK_PORT='8787', PYTHONIOENCODING='utf-8')
 subprocess.run([sys.executable, API, 'create-user', 'ad01', 'adminpass1', 'admin', 'Admin E2E'], env=ENV, check=True, capture_output=True)
-srv = subprocess.Popen([sys.executable, API, 'serve'], env=ENV)
+# Hàng đợi kết nối mặc định của socketserver là 5: trên Windows, nhiều trang cùng mở thì kết nối thứ 6 bị từ chối (502). Chỉ nới cho API tạm này.
+CHAY = "import runpy, socketserver, sys; socketserver.TCPServer.request_queue_size = 128; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+srv = subprocess.Popen([sys.executable, '-c', CHAY, API, 'serve'], env=ENV)
 
 
 def req(m, p, b=None, ck=''):
