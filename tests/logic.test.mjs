@@ -14,7 +14,7 @@ import { tuitionSummary, tuitionReminder, tuitionLines } from '../utils/tuition.
 import { thesisMembers, thesisNames, isThesisMember, memberFields, isThesisCompleted } from '../utils/theses.js'
 import { buildTranscript, summarize as transcriptSummary } from '../utils/transcript.js'
 import { checkCurriculum, missingCourses, subjectUsage, subjectUsageDetail, addCourseToModule } from '../utils/curriculum.js'
-import { isHttpUrl, csvCell, toCSV } from '../utils/sanitize.js'
+import { isHttpUrl, csvCell, toCSV, excelText } from '../utils/sanitize.js'
 import { summarizeSystem } from '../utils/systemStats.js'
 import { applyQuizResults, resultToEvent, loadOfficialActivities, isMissingEndpoint, quizDuePassed, countSubmissionsByQuiz } from '../utils/quizScores.js'
 import { TIET, SESSIONS, sessionOfTiet, blockFits, blockTime, blockStarts, tietRangeOf, tietLabel, mondayOf, weekDates, addDays, tkbDay, classOnDate, termWeekNumber, weekRangeLabel, monthEvents, monthGrid } from '../utils/periods.js'
@@ -292,6 +292,17 @@ describe('Xuất CSV và link an toàn', () => {
     assert.equal(csvCell('Nguyễn A'), '"Nguyễn A"')
     assert.equal(csvCell(null), '""')
     assert.equal(csvCell(0), '"0"')
+  })
+  test('excelText giữ số 0 đầu khi mở bằng Excel (L47)', () => {
+    assert.equal(csvCell(excelText('0901234567')), '"=""0901234567"""')
+    assert.equal(csvCell(excelText(' 0901234567 ')), '"=""0901234567"""')
+    assert.equal(csvCell(excelText('')), '""')
+    assert.equal(csvCell(excelText(null)), '""')
+    assert.equal(csvCell(excelText(undefined)), '""')
+    assert.equal(csvCell(excelText('+84901234567')), '"+84901234567"')
+    assert.equal(csvCell(excelText('901234567')), '"901234567"')
+    assert.equal(csvCell(excelText('=HYPERLINK("http://x/")')), `"'=HYPERLINK(""http://x/"")"`)
+    assert.equal(csvCell(excelText('0=1+1')), '"0=1+1"')
   })
   test('toCSV nối hàng bằng CRLF', () => {
     assert.equal(toCSV([['a', 1], ['@b', 2]]), `"a","1"\r\n"'@b","2"`)
@@ -1645,6 +1656,12 @@ describe('tìm kiếm, lọc và xuất CSV trang quản trị (adminFilter)', (
     const lines = usersToCSV(filterUsers(sv, { cls: 'CNTT22-02' }), [], '2026-12-02').split('\r\n')
     assert.match(lines[0], /"MSSV","Lớp","Khóa"/)
     assert.match(lines[1], /"2206002","CNTT22-02"/)
+  })
+  test('usersToCSV giữ số 0 đầu của số điện thoại khi mở bằng Excel (L47)', () => {
+    const row = usersToCSV([{ name: 'A', username: 'sv2401001', role: 'student', studentId: '2401001', phone: '0901234567' }], [], '2026-12-29').split('\r\n')[1]
+    assert.ok(row.includes('"=""0901234567"""'), row)
+    assert.ok(row.includes('"2401001"'), row)
+    assert.ok(usersToCSV([{ name: 'B', role: 'student' }], [], '2026-12-29').split('\r\n')[1].split(',')[7] === '""')
   })
   test('isExpiredUser', () => { assert.equal(isExpiredUser({ expiresAt: '2020-01-01' }, '2026-01-01'), true); assert.equal(isExpiredUser({}, '2026-01-01'), false) })
   test('CSV người dùng đã lọc: tiêu đề, học phần, không có mật khẩu, chống công thức', () => {

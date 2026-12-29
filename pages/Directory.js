@@ -10,7 +10,7 @@ import { openContact } from '../components/ContactButton.js'
 import SortControl, { useSort } from '../components/SortControl.js'
 import { personSorts, applySort } from '../utils/sortList.js'
 import { downloadText } from '../utils/adminFilter.js'
-import { toCSV } from '../utils/sanitize.js'
+import { toCSV, excelText } from '../utils/sanitize.js'
 
 const { useState, useMemo, useEffect, createElement: h } = window.React
 
@@ -56,7 +56,7 @@ export default function Directory({ allUsers = [], subjects = [], role = 'teache
   const exportCSV = () => {
     const head = ['STT', 'MSSV', 'Họ tên', 'Tên đăng nhập', 'Lớp', 'Khóa', 'Khoa', 'Ngành', 'Email', 'Số điện thoại']
     const rows = list.map((u, i) => { const c = contacts[u.uid] || {}
-      return [i + 1, c.studentId || '', u.name || '', u.username || '', u.className || '', u.cohort || '', c.faculty || '', c.major || '', c.email || '', c.phone || u.phone || ''] })
+      return [i + 1, c.studentId || '', u.name || '', u.username || '', u.className || '', u.cohort || '', c.faculty || '', c.major || '', c.email || '', excelText(c.phone || u.phone)] })
     downloadText(`ho-so-sinh-vien-${new Date().toISOString().slice(0, 10)}.csv`, toCSV([head, ...rows]))
   }
 

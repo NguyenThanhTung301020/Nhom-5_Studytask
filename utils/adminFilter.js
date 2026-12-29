@@ -1,7 +1,7 @@
 // utils/adminFilter.js – Tìm kiếm, lọc và trích xuất CSV cho các mục của trang quản trị (thuần logic)
 import { foldText } from './library.js'
 import { ROLES } from './constants.js'
-import { toCSV } from './sanitize.js'
+import { toCSV, excelText } from './sanitize.js'
 
 const today = (d = new Date()) => d.toISOString().split('T')[0]
 export const isExpiredUser = (u, now = today()) => !!u.expiresAt && u.expiresAt < now
@@ -54,7 +54,7 @@ const subjectName = (subjects, id) => subjects.find(s => s.id === id)?.name || S
 // CSV người dùng đã lọc (không có mật khẩu hay mã nhạy cảm). Cột "Học phần" liệt kê tên các học phần được phân.
 export function usersToCSV(users, subjects = [], now = today()) {
   const head = ['Họ tên', 'Tên đăng nhập', 'Vai trò', 'MSSV', 'Lớp', 'Khóa', 'Email', 'Số điện thoại', 'Số học phần', 'Học phần', 'Hết hạn', 'Trạng thái']
-  const rows = users.map(u => [u.name || '', u.username || '', ROLES[u.role]?.label || u.role || '', u.studentId || '', classOf(u), u.cohort || '', u.email || '', u.phone || '',
+  const rows = users.map(u => [u.name || '', u.username || '', ROLES[u.role]?.label || u.role || '', u.studentId || '', classOf(u), u.cohort || '', u.email || '', excelText(u.phone),
     (u.subjectIds || []).length, (u.subjectIds || []).map(id => subjectName(subjects, id)).join('; '),
     u.expiresAt || '', isExpiredUser(u, now) ? 'Quá hạn' : 'Còn hạn'])
   return toCSV([head, ...rows])

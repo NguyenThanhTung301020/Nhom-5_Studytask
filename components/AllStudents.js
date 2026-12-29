@@ -2,7 +2,7 @@
 import { studentInScope } from '../utils/scope.js'
 import { matchesText, downloadText } from '../utils/adminFilter.js'
 import { personSorts, applySort } from '../utils/sortList.js'
-import { toCSV } from '../utils/sanitize.js'
+import { toCSV, excelText } from '../utils/sanitize.js'
 import SortControl, { useSort } from './SortControl.js'
 import { fetchStudentContacts } from '../utils/firebase.js'
 import UserAvatar from './UserAvatar.js'
@@ -43,7 +43,7 @@ export default function AllStudents({ user, allUsers = [], subjects = [] }) {
   const exportCSV = () => {
     const head = ['STT', 'MSSV', 'Họ tên', 'Tên đăng nhập', 'Lớp', 'Khóa', 'Khoa', 'Ngành', 'Email', 'Số điện thoại', 'Số học phần']
     const rows = shown.map((u, i) => { const c = contacts[u.uid] || {}
-      return [i + 1, c.studentId || '', u.name || '', u.username || '', classOf(u), u.cohort || '', c.faculty || '', c.major || '', c.email || '', c.phone || u.phone || '', (u.subjectIds || []).length] })
+      return [i + 1, c.studentId || '', u.name || '', u.username || '', classOf(u), u.cohort || '', c.faculty || '', c.major || '', c.email || '', excelText(c.phone || u.phone), (u.subjectIds || []).length] })
     const tag = [cls && 'lop-' + cls, cohort && 'khoa-' + cohort].filter(Boolean).join('-').replace(/[^\w.-]+/g, '_')
     downloadText(`sinh-vien${tag ? '-' + tag : ''}-${new Date().toISOString().slice(0, 10)}.csv`, toCSV([head, ...rows]))
   }

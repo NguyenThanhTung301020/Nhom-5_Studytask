@@ -3,6 +3,7 @@
 - Giáo viên nhận sinh viên thuộc lớp học phần mình dạy; sinh viên lớp khác không có trong kết quả.
 - Admin, Đào tạo, Tài chính nhận mọi sinh viên; sinh viên và người chưa đăng nhập bị từ chối.
 - Email lấy từ hồ sơ (profile.email), không có thì lấy email đã xác thực; số điện thoại lấy từ hồ sơ, không có thì từ tài khoản.
+- Mã số lấy từ hồ sơ, không có thì từ tài khoản: tài khoản tạo bằng nhập danh sách lớp chỉ có MSSV ở tài khoản (L46).
 - Không trả dữ liệu riêng khác (GPA, học kỳ…) và không trả giáo viên."""
 import http.client, json, os, shutil, sqlite3, subprocess, sys, tempfile, time
 API = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'server', 'studytask_api.py')
@@ -47,7 +48,7 @@ try:
         con.execute("UPDATE docs SET data=? WHERE col='user' AND id=?", (json.dumps(d), uid[name]))
     patch('gva', subjectIds=[1], sections=[{'classId': 'a1', 'subjectId': 1}])
     patch('gvb', subjectIds=[1], sections=[{'classId': 'c1', 'subjectId': 1}])
-    patch('sva', subjectIds=[1], classId='a1', className='A1', phone='0900000000')
+    patch('sva', subjectIds=[1], classId='a1', className='A1', phone='0900000000', studentId='2300000')
     patch('svb', subjectIds=[1], classId='a1', className='A1')
     patch('svc', subjectIds=[1], classId='c1', className='C1')
     # sva: hồ sơ đầy đủ (email tự nhập, số điện thoại trong hồ sơ khác số trên tài khoản → ưu tiên hồ sơ)
@@ -86,6 +87,16 @@ try:
     chk('Sinh viên chưa có thông tin nào: trả đối tượng rỗng, không báo lỗi', contacts('gvb')[uid['svc']] == {})
     blob = json.dumps(contacts('ad01'))
     chk('Không lộ email của giáo viên', 'gva@example.com' not in blob)
+
+    # L46: sinh viên tạo bằng nhập danh sách lớp chỉ có MSSV trên tài khoản (user), chưa có hồ sơ userData
+    c = http.client.HTTPConnection('127.0.0.1', PORT, timeout=8)
+    c.request('POST', '/api/admin/import-students', json.dumps({'rows': [{'mssv': '2401002', 'name': 'Sinh Vien Nhap', 'classId': 'CNTT24-01'}]}),
+              {'Content-Type': 'application/json', 'Cookie': ck['dt01']})
+    r = c.getresponse(); res = json.loads(r.read() or b'{}').get('results') or [{}]
+    chk('Đào tạo nhập danh sách lớp tạo được tài khoản', r.status == 200 and res[0].get('status') == 'created')
+    imp = contacts('dt01').get(res[0].get('uid'), {})
+    chk('L46: tài khoản nhập từ danh sách lớp có mã số trong danh bạ', imp.get('studentId') == '2401002')
+    chk('Hồ sơ có mã số thì vẫn ưu tiên mã số trong hồ sơ', contacts('ad01')[uid['sva']].get('studentId') == '2301001')
 finally:
     if srv: srv.terminate(); srv.wait(5)
     shutil.rmtree(D, ignore_errors=True)
