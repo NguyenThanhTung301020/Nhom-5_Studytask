@@ -7,7 +7,6 @@ data_file = ${STUDYTASK_COV_DATA-.coverage}
 parallel = true
 # kiểm thử tắt API bằng SIGTERM; không có dòng này thì số liệu của API mất hết, độ phủ chỉ còn khoảng 25%
 sigterm = true
-relative_files = true
 
 [report]
 precision = 2

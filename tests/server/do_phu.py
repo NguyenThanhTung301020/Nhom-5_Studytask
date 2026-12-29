@@ -98,6 +98,7 @@ t0 = time.time()
 with concurrent.futures.ThreadPoolExecutor(max(1, args.jobs)) as ex: list(ex.map(run, todo))
 
 os.makedirs(OUT, exist_ok=True)
+os.chdir(ROOT)      # số liệu ghi đường dẫn tuyệt đối (test_submit.sh chạy API từ server/); báo cáo hiện tên tính từ gốc kho mã
 cov = coverage.Coverage(config_file=RC)
 cov.combine([tmp]); cov.save()
 with open(os.path.join(OUT, 'api.txt'), 'w', encoding='utf-8') as f: total = cov.report(file=f)
