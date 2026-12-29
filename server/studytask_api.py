@@ -2983,7 +2983,7 @@ class Handler(BaseHTTPRequestHandler):
                 prof = (doc_get('userData', uid) or {}).get('profile') or {}
                 row = {'email': prof.get('email') or verified.get(uid) or '',
                        'phone': prof.get('phone') or acct.get('phone') or '',
-                       'studentId': prof.get('studentId') or '', 'faculty': prof.get('faculty') or '',
+                       'studentId': prof.get('studentId') or acct.get('studentId') or '', 'faculty': prof.get('faculty') or '',
                        'major': prof.get('major') or ''}
                 contacts[uid] = {k: str(v) for k, v in row.items() if v}
             return self.send(200, {'contacts': contacts})
