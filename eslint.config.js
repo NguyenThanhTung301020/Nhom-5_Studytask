@@ -5,7 +5,7 @@ import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default [
-   { ignores: ['node_modules/', 'dist/', 'reset-worker/', 'du-lieu-thu/', 'docs/', '.claude/', 'playwright-report/', 'test-results/'] },
+   { ignores: ['do-phu/', '.venv/', 'node_modules/', 'dist/', 'reset-worker/', 'du-lieu-thu/', 'docs/', '.claude/', 'playwright-report/', 'test-results/'] },
 
   js.configs.recommended,
 

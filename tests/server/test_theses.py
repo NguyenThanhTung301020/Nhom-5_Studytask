@@ -35,13 +35,13 @@ class C:
         data = json.dumps(body).encode() if isinstance(body, dict) else body
         try:
             c.request(method, path, body=data, headers={'Cookie': self.cookie, 'Origin': 'http://127.0.0.1:8796'})
-            r = c.getresponse()
+            r = c.getresponse(); body = r.read()
         except ConnectionError:        # máy chủ ngắt kết nối khi tệp vượt giới hạn
             return 413, b''
         sc = r.getheader('Set-Cookie')
         if sc and 'st_session=' in sc:
             self.cookie = sc.split(';')[0]
-        return r.status, r.read()
+        return r.status, body
 
     def upload(self, name, data=b'%PDF-1.4 minh chung'):
         st, body = self.req('POST', f'/api/upload?purpose=thesis&filename={name}', data)

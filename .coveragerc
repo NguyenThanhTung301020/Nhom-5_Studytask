@@ -1,0 +1,13 @@
+# Cấu hình đo độ phủ dòng của API máy chủ (thư mục server/). Chạy bằng MỘT lệnh:  python tests/server/do_phu.py
+# STUDYTASK_ROOT do do_phu.py đặt: API được kiểm thử chạy ở tiến trình con, có khi ở thư mục khác, nên đường dẫn phải là tuyệt đối.
+[run]
+source = ${STUDYTASK_ROOT-.}/server
+data_file = ${STUDYTASK_COV_DATA-.coverage}
+# mỗi tiến trình ghi một tệp số liệu riêng, sau đó gộp lại
+parallel = true
+# kiểm thử tắt API bằng SIGTERM; không có dòng này thì số liệu của API mất hết, độ phủ chỉ còn khoảng 25%
+sigterm = true
+
+[report]
+precision = 2
+show_missing = false

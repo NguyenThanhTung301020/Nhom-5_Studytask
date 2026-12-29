@@ -16,7 +16,13 @@ du-lieu-thu/
 # Python
 __pycache__/
 *.pyc
+.venv/
 
 # Playwright
 test-results/
 playwright-report/
+
+# Kết quả đo độ phủ (tests/server/do_phu.py, npm run test:coverage)
+do-phu/
+.coverage
+.coverage.*
