@@ -1,6 +1,6 @@
 // Luồng giáo viên (việc 3 tuần 11, [D3] mục 13): giáo viên giao bài tập, nhập điểm cả lớp, sinh viên xem được điểm.
 // Dùng môn 2 "Lý E2E" và sinh viên sv02 riêng (api_e2e.py), không đụng dữ liệu của các ca sinh viên ở môn 1.
-import { test, expect } from '@playwright/test'
+import { test, expect } from './do-phu.mjs'
 
 async function dangNhap(page, user, pass) {
   await page.goto('/')

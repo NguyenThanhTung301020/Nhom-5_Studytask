@@ -4,7 +4,7 @@ export default async function globalSetup() {
   for (let i = 0; i < 150; i++) {
     try {
       const r = await fetch(`${B}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'sv01', password: 'matkhau123' }) })
+        body: JSON.stringify({ username: 'sv03', password: 'matkhau123' }) })
       if (r.ok) {
         const ck = (r.headers.get('set-cookie') || '').split(';')[0]
         const d = await (await fetch(`${B}/api/doc/sharedData/global`, { headers: { Cookie: ck } })).json()
