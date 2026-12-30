@@ -181,7 +181,7 @@ body {
 .app-main {
   flex: 1 1 auto; min-width: 0;
   min-height: calc(100vh - var(--nav-h));
-  padding-bottom: 72px;
+  padding-bottom: 96px; /* L40: nút tròn cài đặt cao 52px, cách đáy 24px – chừa đủ chỗ để nội dung cuối trang không bị che */
 }
 
 /* Nhóm trong sidebar */

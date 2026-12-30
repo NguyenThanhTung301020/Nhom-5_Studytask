@@ -117,6 +117,16 @@ export function studyYear(cohort, namHoc) {
 // Vị trí trong khung (1..8) mà sinh viên đang học: năm thứ và học kỳ 1/2 → 2(năm-1)+học kỳ
 export const khungPosition = (namThu, hocKy) => (namThu >= 1 && (hocKy === 1 || hocKy === 2) ? (namThu - 1) * 2 + hocKy : 0)
 
+// Dòng phụ của ô chọn môn (L38): mã · tín chỉ. Môn trùng tên và mã thì thêm học kỳ; vẫn trùng học kỳ thì thêm mã nội bộ #id
+export function subjectNote(s, all = []) {
+  const base = `${s.code || ''} · ${s.credits || 0} TC`
+  const twins = all.filter(x => x.name === s.name && (x.code || '') === (s.code || ''))
+  if (twins.length < 2) return base
+  const hk = semesterLabel(s)
+  const sameHk = twins.filter(x => semesterLabel(x) === hk).length > 1
+  return [base, hk, sameHk || !hk ? '#' + s.id : ''].filter(Boolean).join(' · ')
+}
+
 // Nhãn học kỳ của học phần: có năm học → "HK1 · 2025-2026" (học phần mở theo năm); dữ liệu cũ → "Năm 2 · HK1"; chưa gắn → rỗng
 export const semesterLabel = (subject) => (subject?.namHoc && subject?.ky ? `HK${subject.ky} · ${subject.namHoc}`
   : subject?.hocKy ? `Năm ${yearOfStudy(subject.hocKy)} · HK${termOfYear(subject.hocKy)}` : '')

@@ -164,7 +164,7 @@ export default function GradingPolicy({ user, subjects: allSubjects = [], quizze
         h('div', { className: 'row g-3 align-items-start' },
 
         // Phòng Đào tạo: chỉnh tỉ lệ
-        canPolicy && h('div', { className: 'col-12 col-xxl-6' }, h('div', { className: 'card border-0 shadow-sm' },
+        canPolicy && h('div', { className: 'col-12' }, h('div', { className: 'card border-0 shadow-sm' },
           h('div', { className: 'card-header bg-transparent border-0 pt-3 px-4 fw-bold' }, h('i', { className: 'bi bi-sliders me-2 text-primary' }), 'Tỉ lệ điểm (Phòng Đào tạo)'),
           h('div', { className: 'card-body pt-0 px-4' },
             h('div', { className: 'row g-3' },
@@ -223,7 +223,7 @@ export default function GradingPolicy({ user, subjects: allSubjects = [], quizze
         )),
 
         // Giáo viên: chọn cột tính điểm
-        h('div', { className: `col-12${canPolicy ? ' col-xxl-6' : ''}${canPolicy && canColumnsFor(subject.id) ? ' order-first order-xxl-last' : ''}` }, h('div', { className: 'card border-0 shadow-sm' },
+        h('div', { className: `col-12${canPolicy && canColumnsFor(subject.id) ? ' order-first' : ''}` }, h('div', { className: 'card border-0 shadow-sm' },
           h('div', { className: 'card-header bg-transparent border-0 pt-3 px-4 d-flex justify-content-between align-items-center' },
             h('span', { className: 'fw-bold' }, h('i', { className: 'bi bi-table me-2 text-success' }), 'Cột bài tập tính điểm'),
             !canColumnsFor(subject.id) && h('span', { className: 'small text-muted' }, 'Giáo viên dạy môn quyết định')),
@@ -238,8 +238,8 @@ export default function GradingPolicy({ user, subjects: allSubjects = [], quizze
                     h('td', { className: 'small fw-semibold' }, c.title),
                     h('td', { className: 'small' }, c.kind === 'quiz' ? 'Trắc nghiệm' : 'Bài tập', c.online && h('span', { className: 'badge bg-info-subtle text-info ms-1' }, 'trực tuyến')),
                     h('td', null, h('div', { className: 'btn-group btn-group-sm' },
-                      h('button', { className: `btn ${on ? 'btn-primary' : 'btn-outline-primary'}`, disabled: !editable, onClick: () => !on && toggleCol(c.key) }, 'Điểm BT'),
-                      h('button', { className: `btn ${!on ? 'btn-info text-white' : 'btn-outline-info'}`, disabled: !editable, onClick: () => on && toggleCol(c.key) }, 'Chuyên cần'))),
+                      h('button', { className: `btn text-nowrap ${on ? 'btn-primary' : 'btn-outline-primary'}`, disabled: !editable, onClick: () => !on && toggleCol(c.key) }, 'Điểm BT'),
+                      h('button', { className: `btn text-nowrap ${!on ? 'btn-info text-white' : 'btn-outline-info'}`, disabled: !editable, onClick: () => on && toggleCol(c.key) }, 'Chuyên cần'))),
                     h('td', { style: { width: 90 } }, on ? numInput(colDraft[c.key], v => setK(c.key, v), !editable, { min: 1, max: 5 }) : h('span', { className: 'text-muted small' }, '—'))
                   )
                 })

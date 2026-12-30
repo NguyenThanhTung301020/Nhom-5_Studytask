@@ -19,12 +19,12 @@ import { summarizeSystem } from '../utils/systemStats.js'
 import { applyQuizResults, resultToEvent, loadOfficialActivities, isMissingEndpoint, quizDuePassed, countSubmissionsByQuiz } from '../utils/quizScores.js'
 import { TIET, SESSIONS, sessionOfTiet, blockFits, blockTime, blockStarts, tietRangeOf, tietLabel, mondayOf, weekDates, addDays, tkbDay, classOnDate, termWeekNumber, weekRangeLabel, monthEvents, monthGrid } from '../utils/periods.js'
 import { scheduleText, navLabel } from '../utils/roleText.js'
-import { serverRejected, keysToReload, saveErrorText, echoGuard, recoverFromSaveError, USAGE_KEYS } from '../utils/sharedSync.js'
+import { serverRejected, keysToReload, saveErrorText, echoGuard, recoverFromSaveError, USAGE_KEYS, refreshShared } from '../utils/sharedSync.js'
 import { GENRES, genreOf, foldText, filterBooks, sortBooks, genreCounts, formatSize, bookFileUrl, sourceLine, safeSourceUrl } from '../utils/library.js'
 import { hasRoomQuiz, canUseRoomQuiz, examWindow, examPhase, quizzesForExam, formatCountdown, validAccessCode, examErrorText, isExamQuiz, quizOver } from '../utils/exams.js'
 import { teacherSections, scopeBySubject, scopeByClass, studentInScope, classCatalog, classOptionsForSubject, classesInItems, semestersOf, visibleTeachers, sortBySemester, scopeSubjects, termLabel, semesterLabel, yearOfStudy, termOfYear, studyYear, khungPosition, currentTerm, termKey, offeringTitle, inTerm, inKhoa, khoaChoices, termChoices, defaultTermSel, groupOfferings, groupTitle, semesterLabel as semLabel2, isUpcoming, openedSubjects } from '../utils/scope.js'
 import { parseClassList, validateRow, usernameOf, MAX_ROWS } from '../utils/classImport.js'
-import { recentFrom, itemStartYear, isOldItem, splitTermChoices, clampDisplayYears, TERM_RECENT, TERM_OLD, namHocFrom } from '../utils/scope.js'
+import { recentFrom, itemStartYear, isOldItem, splitTermChoices, clampDisplayYears, TERM_RECENT, TERM_OLD, namHocFrom, subjectNote } from '../utils/scope.js'
 
 import { buildPdf, fitToPage, scaleDown, outputName, sizeText as fileSize, moveItem } from '../utils/fileTools.js'
 import { toLetter, neededFinal, secondsLeft, openDeadlines, pomoStats, upcomingExams, parseTopics, buildStudyPlan, replan, planProgress, dayLabel, GOAL_TARGETS, LETTER_SCALE, suggestTarget, myEvaluation, goalParts, manualScore, mergeScores, goalAnalysis, subjectGroups, studyItems, planTopics, topicDates, migratePlans } from '../utils/studyTools.js'
@@ -1820,13 +1820,18 @@ describe('Bảng điểm toàn khóa (utils/transcript.js)', () => {
     assert.deepEqual(t.failed, ['MTH101'])
     assert.equal(t.inProgressCredits, 3)
   })
+  test('L48: môn đang học chỉ đếm môn chưa có điểm đạt, không đếm mọi môn được gán', () => {
+    assert.equal(subjects.length, 5)            // 5 môn được gán (cách đếm cũ của trang Hồ sơ)
+    assert.equal(t.inProgressCount, 1)          // chỉ IT401 đang học
+    assert.equal(t.inProgressCredits, 3)
+  })
   test('GPA hệ 4 trọng số tín chỉ trên môn đã đạt, 2 chữ số', () => {
     assert.equal(t.gpa, ((4 * 3 + 3 * 4) / 7).toFixed(2))      // 3.43
   })
   test('nhóm theo học kỳ, chưa có môn hoàn thành thì GPA rỗng', () => {
     assert.deepEqual(t.terms.map(x => x.key), ['2024-2025|1', '2024-2025|2', '2026-2027|1'])
     assert.equal(t.terms[2].gpa, null)
-    assert.deepEqual(transcriptSummary([]), { earnedCredits: 0, gpa: null, inProgressCredits: 0, failed: [] })
+    assert.deepEqual(transcriptSummary([]), { earnedCredits: 0, gpa: null, inProgressCredits: 0, inProgressCount: 0, failed: [] })
   })
   test('môn trong bảng điểm nhưng không còn trong danh sách học phần thì bỏ qua', () => {
     const x = buildTranscript({ subjects, cells: { 99: { ck: 9 } }, policies })
@@ -2330,4 +2335,57 @@ describe('bộ sắp xếp danh sách lớn (sortList)', async () => {
     assert.deepEqual(applySort(apps, GRAD_SORTS, 'gpa').map(a => a.id), [3, 1, 2])
     assert.deepEqual(applySort(apps, GRAD_SORTS, 'submitted').map(a => a.id), [2, 1, 3])
   })
+})
+
+test('L38: ô chọn môn phân biệt các môn trùng tên và mã', () => {
+  const a = { id: 1, name: 'Triết học Mác - Lênin', code: 'GEN101', credits: 3, namHoc: '2025-2026', ky: 1 }
+  const b = { id: 2, name: 'Triết học Mác - Lênin', code: 'GEN101', credits: 3, namHoc: '2026-2027', ky: 1 }
+  const c = { id: 3, name: 'Triết học Mác - Lênin', code: 'GEN101', credits: 3, namHoc: '2026-2027', ky: 1 }
+  const d = { id: 4, name: 'Pháp luật đại cương', code: 'GEN103', credits: 2 }
+  // không trùng: giữ như cũ
+  assert.equal(subjectNote(d, [a, d]), 'GEN103 · 2 TC')
+  // trùng tên và mã, khác học kỳ: thêm học kỳ
+  assert.equal(subjectNote(a, [a, b]), 'GEN101 · 3 TC · HK1 · 2025-2026')
+  assert.equal(subjectNote(b, [a, b]), 'GEN101 · 3 TC · HK1 · 2026-2027')
+  // trùng cả học kỳ: thêm mã nội bộ, mọi dòng đều khác nhau
+  const all = [a, b, c, d]
+  const labels = all.map(s => subjectNote(s, all))
+  assert.equal(new Set(labels).size, all.length)
+  assert.equal(subjectNote(c, all), 'GEN101 · 3 TC · HK1 · 2026-2027 · #3')
+})
+
+test('L36: đọc lại dữ liệu chung: deadline mới hiện ngay, không gửi ngược, không ghi đè bản đang sửa', async () => {
+  let state = { deadlines: [{ id: 1, title: 'Cũ' }], exams: [] }
+  const set = (k) => (v) => { state = { ...state, [k]: v } }
+  const setters = { deadlines: set('deadlines'), exams: set('exams') }
+  const stored = {}
+  const echo = echoGuard()
+  const deps = (fresh) => ({ loadShared: async () => fresh, current: () => state, setters, echo, store: (k, v) => { stored[k] = v } })
+
+  // giáo viên vừa thêm deadline: bản mới vào state, lưu vào máy, và useEffect lưu không gửi ngược
+  const fresh = { deadlines: [{ id: 1, title: 'Cũ' }, { id: 2, title: 'Mới' }], exams: [] }
+  assert.deepEqual(await refreshShared(['deadlines', 'exams'], deps(fresh)), ['deadlines'])
+  assert.equal(state.deadlines.length, 2)
+  assert.equal(stored.deadlines, fresh.deadlines)
+  assert.equal(echo.skip('deadlines', state.deadlines), true)
+
+  // không có gì mới: không đặt lại state (cùng nội dung, khác tham chiếu)
+  const keep = state.deadlines
+  assert.deepEqual(await refreshShared(['deadlines'], deps({ deadlines: [...keep] })), [])
+  assert.equal(state.deadlines, keep)
+
+  // người dùng sửa trong lúc chờ máy chủ trả lời: giữ bản đang sửa
+  const edited = [{ id: 3, title: 'Đang sửa' }]
+  const slow = { loadShared: async () => { state = { ...state, deadlines: edited }; return { deadlines: [] } }, current: () => state, setters, echo }
+  assert.deepEqual(await refreshShared(['deadlines'], slow), [])
+  assert.equal(state.deadlines, edited)
+
+  // máy chủ trả rỗng hoặc thiếu khóa: không đổi gì
+  assert.deepEqual(await refreshShared(['deadlines'], deps(null)), [])
+  assert.deepEqual(await refreshShared(['exams'], deps({ deadlines: [] })), [])
+  assert.equal(state.deadlines, edited)
+
+  // đọc lỗi: ném ra cho nơi gọi, dữ liệu đang có giữ nguyên (biên bản 45)
+  await assert.rejects(refreshShared(['deadlines'], { ...deps(), loadShared: async () => { throw new Error('502') } }), /502/)
+  assert.equal(state.deadlines, edited)
 })
