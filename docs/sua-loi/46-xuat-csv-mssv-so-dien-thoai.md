@@ -56,4 +56,4 @@ API tạm (`server/studytask_api.py serve`, thư mục dữ liệu tạm) và gi
 - Hàm `exportCSV` trong `pages/Directory.js` và `components/AllStudents.js` nằm trong component nên chưa có ca kiểm thử riêng; phần L46 ở hai nơi này được kiểm bằng kiểm thử máy chủ (`/api/directory`) và thử tay.
 - Phát hiện khi thử tay, chưa sửa: hộp **Sửa tài khoản** ở trang Quản trị để trống ô "Mã số sinh viên" trong phần Hồ sơ học vụ với tài khoản nhập từ danh sách lớp, vì hộp này chỉ đọc MSSV ở hồ sơ (cùng nguyên nhân với L46). Thẻ sinh viên và các tệp CSV vẫn hiện đúng MSSV.
 - Bản sửa không thêm MSSV vào hồ sơ `userData` của tài khoản đã nhập trước đây; máy chủ chỉ lấy MSSV từ tài khoản khi trả danh bạ.
-- Chưa cài lên máy chủ.
+- Đã cài lên máy chủ ngày 30/12/2026 (commit `235850b`, 02:24 UTC): tệp khớp mã băm, `smoke_live.py` đạt. Chưa thử tay lại trên web thật sau khi cài.
