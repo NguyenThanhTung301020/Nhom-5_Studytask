@@ -58,7 +58,9 @@ export function summarize(rows = []) {
   const half = passed.reduce((s, r) => s + Math.round(r.gpa4 * 2) * r.credits, 0)
   const gpa = earnedCredits ? (half / (2 * earnedCredits)).toFixed(2) : null
   const passedCodes = new Set(passed.map(r => norm(r.code) || String(r.id)))
-  const inProgressCredits = rows.filter(r => r.status === 'dang-hoc' && !passedCodes.has(norm(r.code) || String(r.id))).reduce((s, r) => s + r.credits, 0)
+  const inProgress = rows.filter(r => r.status === 'dang-hoc' && !passedCodes.has(norm(r.code) || String(r.id)))
+  const inProgressCredits = inProgress.reduce((s, r) => s + r.credits, 0)
+  const inProgressCount = inProgress.length
   const failed = [...best.values()].filter(r => r.final < PASS_SCORE && !passedCodes.has(norm(r.code))).map(r => r.code).sort()
-  return { earnedCredits, gpa, inProgressCredits, failed }
+  return { earnedCredits, gpa, inProgressCredits, inProgressCount, failed }
 }

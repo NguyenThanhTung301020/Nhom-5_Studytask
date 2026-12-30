@@ -49,7 +49,9 @@ Nhánh `feat/tuan13-tang-do-phu`, cắt từ `origin/master` `edfbcce` (sau PR #
 - Chromium bỏ số đo của lần tải trước khi trang tải lại. Nay chốt số đo trước mỗi lần tải lại.
 - Đối chứng: trước khi có ca đăng xuất, `handleLogout` (`app.js` 261–275) nằm trong danh sách chưa chạy; thêm ca đó thì ra khỏi danh sách.
 
-## Lỗi có sẵn phát hiện được, chưa sửa ở nhánh này
+## Lỗi có sẵn phát hiện được khi viết kiểm thử
+
+Cập nhật 30/12/2026: lỗi 1–3 đã sửa ở PR #203 ([biên bản 45](45-khong-ghi-de-du-lieu-khi-tai-trang.md)), đã gộp vào nhánh này và cài lên máy chủ cùng ngày. Lỗi 4 chưa sửa, ghi nhận là hạn chế.
 
 1. **Có thể mất dữ liệu cá nhân.** `loadAppData` trong `app.js`: nếu lần đọc `userData/{uid}` lỗi (đã giả lập 502), trang coi như tài khoản chưa có dữ liệu và ghi giá trị mặc định lên máy chủ. Trong phép thử, thư viện và danh bạ của tài khoản về rỗng, hồ sơ và bài nộp bị ghi đè.
 2. **Ghi ngược dữ liệu dùng chung khi đăng nhập.** Admin vừa đăng nhập, trang gửi lại cả 9 danh sách vừa đọc. Nếu người khác vừa sửa thì có thể bị ghi đè; mới thấy các yêu cầu ghi, chưa tái hiện được mất dữ liệu.

@@ -55,15 +55,39 @@ export async function recoverFromSaveError(key, e, { loadShared, setters, echo, 
   return saveErrorText(key, e)
 }
 
-// Giá trị vừa nạp lại từ máy chủ không được gửi ngược lên (useEffect lưu sẽ chạy lại khi đặt state).
-// So theo tham chiếu: chỉ đúng giá trị đã đánh dấu mới được bỏ qua, và chỉ một lần.
+// Chỉ gửi lên máy chủ khi giá trị thực sự đổi. useEffect lưu còn chạy lại khi vừa đặt state bằng dữ liệu đọc về, khi đối tượng
+// người dùng hoặc quyền đổi; gửi ở những lần đó sẽ ghi đè thay đổi người khác vừa lưu (biên bản 45).
+// Nhớ bản cuối của từng khóa (vừa đọc về hoặc vừa gửi đi), so theo tham chiếu: mọi trang đều tạo mảng mới khi sửa.
 export function echoGuard() {
-  const pending = new Map()
+  const known = new Map()
   return {
-    mark(key, value) { pending.set(key, value) },
-    skip(key, value) {
-      if (pending.has(key) && pending.get(key) === value) { pending.delete(key); return true }
+    mark(key, value) { known.set(key, value) },     // vừa đọc từ máy chủ
+    skip(key, value) {                              // true: không cần gửi; false: phải gửi, và ghi nhớ là đã gửi
+      if (known.has(key) && known.get(key) === value) return true
+      known.set(key, value)
       return false
     },
   }
+}
+
+// L36: đọc lại dữ liệu chung khi trang đang mở, để chuông thấy deadline, lịch thi mới mà không phải tải lại trang.
+// Chỉ đặt lại khóa có trong bản đọc về và khác với bản đang có. Người dùng vừa sửa khóa đó trong lúc chờ thì giữ bản đang sửa.
+// Đánh dấu echo trước khi đặt state để useEffect lưu không gửi ngược bản vừa đọc. Đọc lỗi thì ném ra, nơi gọi giữ dữ liệu cũ.
+// deps: { loadShared, current: () => { key: giá trị đang có }, setters, echo, store? }. Trả danh sách khóa đã đặt lại.
+export async function refreshShared(keys, { loadShared, current, setters, echo, store } = {}) {
+  const before = current()
+  const fresh = await loadShared()
+  if (!fresh) return []
+  const now = current()
+  const changed = []
+  for (const k of keys) {
+    if (!(k in fresh) || !setters?.[k]) continue
+    if (now[k] !== before[k]) continue                                  // vừa sửa trong lúc chờ: không ghi đè
+    if (JSON.stringify(fresh[k]) === JSON.stringify(now[k])) continue   // không có gì mới
+    echo.mark(k, fresh[k])
+    store?.(k, fresh[k])
+    setters[k](fresh[k])
+    changed.push(k)
+  }
+  return changed
 }

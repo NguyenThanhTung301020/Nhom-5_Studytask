@@ -101,6 +101,27 @@ test('Sinh viên của học phần: đang học theo subjectIds, học phần �
   assert.deepEqual(ids(1100, gv), ['a2'])                                   // giáo viên chỉ thấy lớp mình dạy
 })
 
+test('L37: sinh viên chưa có môn không bị tính vào danh sách học phần (Bảng điểm = Theo dõi hoạt động)', () => {
+  const gen101 = { id: 2101, name: 'Triết học Mác - Lênin', code: 'GEN101', khoa: '2026-2030', namHoc: CUR.namHoc, ky: CUR.ky, trangThai: 'dang-hoc' }
+  const users = [
+    { uid: 'hoc',      role: 'student', classId: 'CNTT26-01', cohort: '2026-2030', subjectIds: [2101] },
+    { uid: 'rong',     role: 'student', cohort: '2021-2025', subjectIds: [] },        // như sv2199xxx trên web thật: 0 môn
+    { uid: 'khongco',  role: 'student' },                                             // như tài khoản "student": chưa có subjectIds
+    { uid: 'monkhac',  role: 'student', cohort: '2025-2029', subjectIds: [9999] },
+  ]
+  const ids = (user) => offeringRoster(user, users, gen101).map(u => u.uid).sort()
+  assert.deepEqual(ids({ role: 'admin' }), ['hoc'])                                  // trước khi sửa, Bảng điểm có cả 'rong', 'khongco'
+  const gv = { role: 'teacher', subjectIds: [2101], sections: [{ classId: 'CNTT26-01', subjectId: 2101 }] }
+  assert.deepEqual(ids(gv), ['hoc'])
+})
+
+test('L37: Bảng điểm theo lớp lấy sinh viên bằng offeringRoster', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../components/GradeBook.js', import.meta.url), 'utf8')
+  assert.match(src, /const rows = offeringRoster\(user, allUsers, gridSub\)/)
+  assert.doesNotMatch(src, /s\.subjectIds\.length === 0 \|\| s\.subjectIds\.includes\(gridSub\.id\)/)
+})
+
 test('Trang Quản lý lớp học: sĩ số theo lớp thật, có danh sách lớp để lọc', () => {
   acts = []
   firstState = true

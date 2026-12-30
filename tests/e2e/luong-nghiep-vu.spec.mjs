@@ -432,7 +432,6 @@ test('admin phân công học phần, lớp và quyền đăng tin cho giáo vi�
   expect(ho.data.subjectIds).toEqual([3])
   expect(ho.data.sections).toEqual([{ classId: 'K1', subjectId: 3 }])
   expect(ho.data.postScopes).toEqual(['training'])
-  await gv.reload()      // lỗi có sẵn (biên bản 44): ngay sau khi đăng nhập, Login.js chưa truyền postScopes nên phải tải lại mới thấy nút
   await mo(gv, 'Tin tức')
   await expect(nut(gv, /Đăng tin/).first()).toBeVisible()
   expect([...ad.loi, ...gv.loi]).toEqual([])

@@ -6,7 +6,7 @@ import { load, save } from '../utils/helpers.js'
 import { listDocuments } from '../utils/store.js'
 import { COMPONENT_LABEL, defaultPolicy, subjectColumns, countedColumns, evaluateStudentSubject, round1, isGuidedSubject } from '../utils/grading.js'
 import { toCSV } from '../utils/sanitize.js'
-import { studentInScope, defaultOfferingId, offeringTitle, openedSubjects } from '../utils/scope.js'
+import { studentInScope, defaultOfferingId, offeringTitle, openedSubjects, offeringRoster } from '../utils/scope.js'
 import GradeGrid from './GradeGrid.js'
 import { gridColumns } from '../utils/gradeGrid.js'
 import { quizScoresErrorText } from '../utils/quizScores.js'
@@ -171,7 +171,8 @@ export default function GradeBook({ subjects: allSubjects = [], allUsers = [], q
   const gridSub = subjects.find(x => x.id === gridSubId) || subjects.find(x => x.id === defaultOfferingId(subjects)) || subjects[0] || null
   let classGrid = null
   if (gridSub) {
-    const rows = students.filter(s => !Array.isArray(s.subjectIds) || s.subjectIds.length === 0 || s.subjectIds.includes(gridSub.id))
+    // L37: cùng danh sách với tab Theo dõi hoạt động (offeringRoster); sinh viên chưa có môn không còn bị tính vào mọi môn
+    const rows = offeringRoster(user, allUsers, gridSub)
     const sQuizzes = quizzes.filter(q => q.subjectId === gridSub.id), sHws = homeworks.filter(x => x.subjectId === gridSub.id)
     const eff = (rows[0] ? evalOf(rows[0].uid, gridSub) : { eff: { ...policyOf(gridSub), weights: policyOf(gridSub).weights } }).eff
     const cols = gridColumns({ guided: isGuidedSubject(gridSub), quizzes: sQuizzes, homeworks: sHws, eff })

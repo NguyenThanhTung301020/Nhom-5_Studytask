@@ -1,6 +1,7 @@
 // components/SubjectPicker.js – Ô chọn môn học: bấm để mở danh sách, tìm theo tên hoặc mã môn (gõ không dấu cũng được)
 //   statusOf(subject) → { ok }: hiện tích xanh / cảnh báo vàng cạnh từng môn
 import { matchesText } from '../utils/adminFilter.js'
+import { subjectNote } from '../utils/scope.js'
 
 const { useState, useEffect, useRef, createElement: h } = window.React
 
@@ -9,11 +10,11 @@ function StatusIcon({ ok }) {
   return h('i', { className: `bi bi-${ok ? 'check-circle-fill' : 'exclamation-triangle-fill'} flex-shrink-0`, role: 'img', 'aria-label': label, title: label, style: { color: ok ? '#1cc88a' : '#f6c23e' } })
 }
 
-function SubjectLine({ subject, ok }) {
+function SubjectLine({ subject, ok, subjects }) {
   return [
     h('span', { key: 'dot', className: 'mcal-dot me-0', style: { background: subject.color } }),
     h('span', { key: 'name', className: 'subject-picker-name' }, subject.name,
-      h('span', { className: 'd-block small text-muted' }, `${subject.code || ''} · ${subject.credits || 0} TC`)),
+      h('span', { className: 'd-block small text-muted' }, subjectNote(subject, subjects))),
     h(StatusIcon, { key: 'st', ok }),
   ]
 }
@@ -58,7 +59,7 @@ export default function SubjectPicker({ subjects, value, onChange, statusOf }) {
 
   return h('div', { className: 'subject-picker', ref: boxRef },
     h('button', { type: 'button', ref: toggleRef, className: 'subject-picker-toggle', 'aria-haspopup': 'listbox', 'aria-expanded': open, onClick: () => open ? close() : show() },
-      current ? h(SubjectLine, { subject: current, ok: statusOf(current).ok }) : h('span', { className: 'subject-picker-name text-muted' }, 'Chọn môn học'),
+      current ? h(SubjectLine, { subject: current, ok: statusOf(current).ok, subjects }) : h('span', { className: 'subject-picker-name text-muted' }, 'Chọn môn học'),
       h('i', { className: `bi bi-chevron-${open ? 'up' : 'down'} flex-shrink-0`, 'aria-hidden': true })),
 
     open && h('div', { className: 'subject-picker-panel' },
@@ -70,7 +71,7 @@ export default function SubjectPicker({ subjects, value, onChange, statusOf }) {
       h('div', { className: 'subject-picker-list', id: 'subject-picker-list', role: 'listbox', 'aria-label': 'Danh sách môn học', ref: listRef },
         found.map((s, i) => h('div', { key: s.id, id: `subject-picker-${i}`, role: 'option', 'aria-selected': s.id === value,
           className: `subject-picker-option${i === active ? ' active' : ''}${s.id === value ? ' selected' : ''}`, onClick: () => pick(s) },
-          h(SubjectLine, { subject: s, ok: statusOf(s).ok })))),
+          h(SubjectLine, { subject: s, ok: statusOf(s).ok, subjects })))),
       h('div', { className: 'px-3 py-2 border-top small text-muted', role: 'status' }, found.length ? `${found.length} / ${subjects.length} môn` : 'Không tìm thấy môn phù hợp.'))
   )
 }

@@ -8,19 +8,21 @@ import { scopeSubjects, scopeBySubject, scopeByClass, DISPLAY_YEARS_DEFAULT, cla
 import { scheduleText } from './utils/roleText.js'
 import { getDocument, hasOwnThesis } from './utils/store.js'
 import { DEFAULT_FINANCE_CONFIG, tuitionSummary, tuitionReminder } from './utils/tuition.js'
-import { initFirebase, isFirebaseReady, onAuth, fbLogout,
+import { initFirebase, isFirebaseReady, onAuth, checkAuth, fbLogout,
          loadSharedData, saveSharedKey,
          loadUserData, saveUserKey,
          getUserProfile, setUserProfile, fetchAllUsers,
          logActivity, loadAllActivities, loadMyQuizResults, loadAllQuizResults,
          cancelHomeworkSubmission, pruneHomeworkFiles } from './utils/firebase.js'
 import { loadOfficialActivities } from './utils/quizScores.js'
-import { echoGuard, recoverFromSaveError } from './utils/sharedSync.js'
+import { echoGuard, recoverFromSaveError, refreshShared } from './utils/sharedSync.js'
 import { postScopes } from './utils/notices.js'
+import { sessionUser } from './utils/sessionUser.js'
 import { createUserList, dropOldUserCache } from './utils/userDirectory.js'
 
 import { lazyPage } from './utils/lazyPage.js'
 import Login          from './components/Login.js'
+import LoadError      from './components/LoadError.js'
 import Navbar         from './components/Navbar.js'
 import ChatNotifier   from './components/ChatNotifier.jsx'
 import { startRealtime, stopRealtime, subscribe as subscribeChat, chatStatus, chatBoxes, chatThreads, desktopNotify, beep } from './utils/chat.js'
@@ -105,24 +107,28 @@ function App() {
   const [dlFilter,     setDlFilter]     = useState({})
   const [syncError,    setSyncError]    = useState(null)   // câu báo lỗi khi máy chủ không nhận một lần lưu dữ liệu chung (L1)
 
-  // Flag ngăn useEffect ghi Firestore trước khi load xong
+  const [loadError,    setLoadError]    = useState(null)   // { message } khi chưa đọc được phiên, tài khoản hoặc dữ liệu: hiện màn hình báo lỗi thay cho trang
+  const [retrying,     setRetrying]     = useState(false)
+
+  // Flag ngăn useEffect ghi Firestore trước khi load xong; đọc lỗi thì giữ false nên không có lệnh ghi nào
   const dataReady = useRef(false)
+  // Bản cuối đã đọc/đã gửi của từng khóa, để useEffect lưu không gửi ngược dữ liệu vừa đọc (utils/sharedSync.js)
+  const echo = useRef(null)
+  if (!echo.current) echo.current = echoGuard()
 
   // ── Tải dữ liệu (Firestore → localStorage → mặc định) ─────────
   // sharedData/global : subjects, deadlines, quizzes, materials  (dùng chung)
   // userData/{uid}    : profile, homeworks, submissions, library  (cá nhân)
-  const loadAppData = useCallback(async (uid, fbUser) => {
+  const loadAppData = useCallback(async (uid, fbUser, stillCurrent = () => true) => {
     dataReady.current = false
     setSyncError(null)
 
-    let shared = null
-    let personal = null
-    if (isFirebaseReady()) {
-      try { shared   = await loadSharedData()     } catch (e) { console.warn('[Firebase] loadSharedData:', e.message) }
-      if (uid) {
-        try { personal = await loadUserData(uid)  } catch (e) { console.warn('[Firebase] loadUserData:', e.message) }
-      }
-    }
+    // null = máy chủ trả lời là chưa có dữ liệu. Đọc lỗi thì ném ra cho nơi gọi, không đi tiếp: trước đây một lần 502 bị coi là
+    // "chưa có dữ liệu", trang ghi giá trị mặc định đè lên dữ liệu thật (biên bản 45).
+    const [shared, personal] = isFirebaseReady()
+      ? await Promise.all([loadSharedData(), uid ? loadUserData(uid) : null])
+      : [null, null]
+    if (!stillCurrent()) return   // trong lúc chờ đã đăng xuất hoặc đổi tài khoản
 
     const ss = shared   || {}
     const ps = personal || {}
@@ -169,6 +175,7 @@ function App() {
       contacts:     ps.contacts     ?? loadMine('st_contacts',    []),
     }
 
+    Object.entries({ ...dShared, ...dPersonal }).forEach(([k, v]) => echo.current.mark(k, v))
     setSubjects    (dShared.subjects)
     setDeadlines   (dShared.deadlines)
     setQuizzes     (dShared.quizzes)
@@ -216,32 +223,35 @@ function App() {
   // ── Persistent login via Firebase onAuthStateChanged ──────────
   useEffect(() => {
     if (!FIREBASE_OK) { setAuthChecked(true); return }
-    const unsub = onAuth(async (fbUser) => {
-      if (fbUser) {
-        const userDoc = await getUserProfile(fbUser.uid).catch(() => null)
-        const u = {
-          uid:        fbUser.uid,
-          username:   fbUser.username,
-          name:       userDoc?.name  || fbUser.username,
-          role:       userDoc?.role  || 'student',
-          subjectIds: userDoc?.subjectIds !== undefined ? userDoc.subjectIds : null,
-          sections:   userDoc?.sections,                 // giáo viên: lớp học phần đang dạy [{ classId, subjectId }]
-          postScopes: userDoc?.postScopes,               // giáo viên được phân công đăng tin, biểu mẫu (utils/notices.js)
-          classId:    userDoc?.classId,                  // sinh viên: lớp
-          className:  userDoc?.className,
-          avatar:     userDoc?.avatar || '',
+    let latest = 0
+    const unsub = onAuth(async (fbUser, authError) => {
+      const turn = ++latest
+      const stillCurrent = () => turn === latest
+      try {
+        if (fbUser) {
+          const u = sessionUser(fbUser, await getUserProfile(fbUser.uid))
+          if (!stillCurrent()) return
+          setUser(u)
+          userList.current.load()   // tải song song, không chờ dữ liệu khác; luôn hỏi máy chủ
+          await loadAppData(fbUser.uid, u, stillCurrent)
+          if (!stillCurrent()) return
+        } else {
+          // Chưa đăng nhập hoặc phiên hết hạn: về trang đăng nhập. Giữ dataReady = false để các useEffect không ghi gì
+          // trước khi loadAppData tải xong dữ liệu thật của tài khoản.
+          dataReady.current = false
+          userList.current.reset()
+          // Không hỏi được phiên mà trình duyệt này đang có người đăng nhập: báo lỗi, không coi là đã đăng xuất
+          if (authError && load('st_user', null)) throw authError
+          setUser(null)
         }
-        setUser(u)
-        userList.current.load()   // tải song song, không chờ dữ liệu khác; luôn hỏi máy chủ
-        await loadAppData(fbUser.uid, u)
-      } else {
-        userList.current.reset()
-        const cached = load('st_user', null)
-        if (cached) { setUser(cached); await loadAppData(null, cached) }
-        // Chưa đăng nhập: giữ dataReady = false để các useEffect không ghi dữ liệu mẫu lên Firestore
-        // ngay lúc vừa đăng nhập (trước khi loadAppData tải xong dữ liệu thật của tài khoản).
-        else         { setUser(null);  dataReady.current = false }
+        setLoadError(null)
+      } catch (e) {
+        if (!stillCurrent()) return
+        console.warn('[Server] tải dữ liệu:', e.message)
+        dataReady.current = false
+        setLoadError({ message: e.message })
       }
+      setRetrying(false)
       setAuthChecked(true)
     })
     return unsub
@@ -257,8 +267,11 @@ function App() {
     }
   }
 
+  const handleRetry = () => { setRetrying(true); checkAuth() }   // hỏi lại phiên rồi đọc lại từ đầu qua onAuth ở trên
+
   const handleLogout = () => {
     dataReady.current = false
+    setLoadError(null)
     // Đăng xuất cả phiên Firebase (trước đây chỉ xóa state → tải lại trang là tự đăng nhập lại tài khoản cũ)
     if (isFirebaseReady()) fbLogout().catch(e => console.warn('[Firebase] signOut:', e.message))
     setUser(null)
@@ -527,8 +540,6 @@ function App() {
   const mayPost = postScopes(user).length > 0
   const sharedSetters = { subjects: setSubjects, deadlines: setDeadlines, quizzes: setQuizzes, materials: setMaterials,
     homeworks: setHomeworks, schedule: setSchedule, exams: setExams, news: setNews, forms: setForms }
-  const echo = useRef(null)
-  if (!echo.current) echo.current = echoGuard()
   const persistShared = useCallback((key, value) => {
     save(`st_${key}`, value)
     // tin và biểu mẫu: theo quyền đăng (Phòng Tài chính, giáo viên được phân công); các khóa khác theo vai trò
@@ -587,29 +598,48 @@ function App() {
     persistShared('forms', forms)
   }, [forms, persistShared])
 
+  // L36: chuông chỉ có deadline, lịch thi đọc lúc mở trang. Đọc lại mỗi 60 giây và khi quay lại tab để thấy mục mới mà không phải tải lại trang
+  const sharedNow = useRef({})
+  sharedNow.current = { deadlines, exams }
+  useEffect(() => {
+    if (!user?.uid || !isFirebaseReady()) return
+    let alive = true, busy = false
+    const tick = () => {
+      if (busy || document.hidden || !dataReady.current) return
+      busy = true
+      refreshShared(['deadlines', 'exams'], {
+        loadShared: () => loadSharedData().then(d => (alive ? d : null)),   // đã đăng xuất hoặc đổi tài khoản thì bỏ kết quả
+        current: () => sharedNow.current, setters: sharedSetters, echo: echo.current, store: (k, v) => save(`st_${k}`, v),
+      }).catch(e => console.warn('[Server] đọc lại dữ liệu chung:', e?.message)).finally(() => { busy = false })
+    }
+    const poll = setInterval(tick, 60000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { alive = false; clearInterval(poll); document.removeEventListener('visibilitychange', tick) }
+  }, [user?.uid])   // eslint-disable-line react-hooks/exhaustive-deps -- sharedSetters chỉ gồm hàm set của useState, không đổi giữa các lần render
+
   // Dữ liệu CÁ NHÂN → userData/{uid}
   useEffect(() => {
     if (!dataReady.current) return
     save('st_homeworkSubs', homeworkSubs)
-    if (uid) saveUserKey(uid, 'homeworkSubs', homeworkSubs)
+    if (uid && !echo.current.skip('homeworkSubs', homeworkSubs)) saveUserKey(uid, 'homeworkSubs', homeworkSubs)
   }, [homeworkSubs, uid])
 
   useEffect(() => {
     if (!dataReady.current) return
     save('st_submissions', submissions)
-    if (uid) saveUserKey(uid, 'submissions', submissions)
+    if (uid && !echo.current.skip('submissions', submissions)) saveUserKey(uid, 'submissions', submissions)
   }, [submissions, uid])
 
   useEffect(() => {
     if (!dataReady.current) return
     save('st_library', library)
-    if (uid) saveUserKey(uid, 'library', library)
+    if (uid && !echo.current.skip('library', library)) saveUserKey(uid, 'library', library)
   }, [library, uid])
 
   useEffect(() => {
     if (!dataReady.current) return
     save('st_contacts', contacts)
-    if (uid) saveUserKey(uid, 'contacts', contacts)
+    if (uid && !echo.current.skip('contacts', contacts)) saveUserKey(uid, 'contacts', contacts)
   }, [contacts, uid])
 
   useEffect(() => { save('st_settings', settings); applySettings(settings) }, [settings])
@@ -745,6 +775,7 @@ function App() {
     )
   }
 
+  if (loadError) return h(LoadError, { message: loadError.message, busy: retrying, onRetry: handleRetry, onLogout: handleLogout })
   if (!user) return h(Login, { onLogin: handleLogin })
 
   return h(window.React.Fragment, null,
