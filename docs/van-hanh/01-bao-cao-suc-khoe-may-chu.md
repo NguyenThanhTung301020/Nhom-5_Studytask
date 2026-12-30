@@ -857,6 +857,33 @@ Cùng nguồn `~/health-logs/rss.csv`, **1.294 lần đo** từ 15/12 02:40 đ�
 
 Toàn đợt: trung vị 51 MB, cao nhất 79 MB (22/12 14:30), 3 lần vượt 60 MB, đỉnh tiến trình (VmHWM) 96 MB. Trung vị ngày 23–24/12 (55 MB) cao hơn các ngày đầu, cần theo dõi tiếp. Điều kiện 3 vẫn ghi **đạt một phần, đang theo dõi**: đủ 2 tuần khoảng 29/12, đủ 3 tuần khoảng 05/01/2027.
 
+### 8.4p. RSS của API và kết luận điều kiện 3 (30/12/2026, việc 6 tuần 13)
+
+Cùng nguồn `~/health-logs/rss.csv`, **2.159 lần đo**, mỗi 10 phút, từ 15/12 02:40 đến 30/12 02:20 UTC (15 ngày, đủ mốc 2 tuần). Claude Code (AI) đọc tệp qua SSH, chỉ đọc. Kế hoạch ghi theo dõi đến 31/12; **nhóm chốt số liệu ngày 30/12** vì các thành viên bận vào những ngày cuối năm và đầu năm mới, nên không đọc thêm số của ngày 31/12.
+
+| Ngày (UTC) | Số lần đo | Trung vị | Thấp nhất – cao nhất | Số lần vượt 60 MB |
+|---|---|---|---|---|
+| 24/12 | 144 | 54 MB | 39 – 70 MB | 1 |
+| 25/12 | 144 | 39 MB | 39 – 58 MB | 0 |
+| 26/12 | 144 | 39 MB | 39 – 39 MB | 0 |
+| 27/12 | 144 | 39 MB | 39 – 49 MB | 0 |
+| 28/12 | 144 | 49 MB | 49 – 49 MB | 0 |
+| 29/12 | 144 | 52 MB | 39 – 53 MB | 0 |
+| 30/12 (đến 02:20) | 15 | 53 MB | 53 – 53 MB | 0 |
+
+Toàn đợt: trung vị 51 MB, cao nhất 79 MB, đỉnh tiến trình (VmHWM) 98 MB. **4 lần vượt 60 MB trên 2.159 lần đo (0,19%)**:
+
+| Lúc (UTC) | RSS | Lần đo kế tiếp (10 phút sau) |
+|---|---|---|
+| 16/12 05:30 | 69 MB | đã về dưới 60 MB |
+| 17/12 02:00 | 65 MB | đã về dưới 60 MB |
+| 22/12 14:30 | 79 MB | đã về dưới 60 MB |
+| 24/12 03:10 | 70 MB | đã về dưới 60 MB |
+
+Về xu hướng: không thấy tăng dần qua các ngày. Tiến trình chạy lâu nhất trong đợt này (25/12 06:28 đến 29/12 03:11 UTC, 557 lần đo) không lần nào vượt 51 MB. Trung vị 55 MB của ngày 23/12 ở mục 8.4o không tiếp tục tăng. Máy chủ cài `235850b` lúc 30/12 02:24 UTC, số liệu trong mục này đều đo trước lần cài đó.
+
+**Kết luận điều kiện 3 của mốc T+30: đạt một phần.** Mức thường ngày dưới 60 MB và không tăng dần trong 15 ngày. Chưa ghi "đạt" vì RSS vẫn có 4 lần vượt 60 MB thoáng qua, và đỉnh tiến trình khi nhiều yêu cầu cùng lúc (98 MB) cao hơn ngưỡng. Muốn đạt đủ thì phải sửa thêm mã để hạ đỉnh bộ nhớ, rồi theo dõi lại. Nhóm đã thảo luận và không thực hiện: nhóm kết thúc việc viết mã và chỉnh sửa từ tuần này (tuần 13) để chuẩn bị ra hội đồng ngày 09/01/2027. Trong các số đo không thấy dấu hiệu rò rỉ bộ nhớ; phần chưa đạt ghi nhận là hạn chế của đề tài.
+
 ### 8.5. Cần làm gì khi vượt ngưỡng
 
 | Dấu hiệu | Kiểm tra trước | Hướng xử lý |

@@ -1,5 +1,5 @@
 // Luồng chính trên bản dựng thật + API tạm: đăng nhập, nộp bài, làm trắc nghiệm
-import { test, expect } from '@playwright/test'
+import { test, expect } from './do-phu.mjs'
 
 async function dangNhap(page, user, pass) {
   await page.goto('/')

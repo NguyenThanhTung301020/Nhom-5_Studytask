@@ -66,13 +66,14 @@ npm run preview             # xem thử dist/ tại http://127.0.0.1:4173
 ```bash
 npm run lint                # ESLint (cấu hình: eslint.config.js); lỗi thì CI đỏ, cảnh báo thì không
 npm run test:logic          # tính điểm, học phí, chương trình đào tạo
-npm run test:e2e            # Playwright: tự bật API tạm + vite preview, chạy 3 luồng chính trên Chromium (cần build trước)
+npm run test:e2e            # Playwright: tự bật API tạm + vite preview, chạy các luồng của 5 vai trò và mở mọi trang trên Chromium (cần build trước)
 ```
 
-Đo độ phủ (cách đo, kết quả: [docs/sua-loi/43-do-phu-tai-hien-duoc.md](docs/sua-loi/43-do-phu-tai-hien-duoc.md)):
+Đo độ phủ (cách đo, kết quả: [43-do-phu-tai-hien-duoc.md](docs/sua-loi/43-do-phu-tai-hien-duoc.md), [44-tang-do-phu-kiem-thu-tu-dong.md](docs/sua-loi/44-tang-do-phu-kiem-thu-tu-dong.md)):
 
 ```bash
 npm run test:coverage                                              # logic giao diện
+npm run test:coverage:ui                                           # toàn bộ giao diện: gộp logic và Playwright, kết quả ở do-phu/giao-dien.txt
 python -m pip install -r tests/server/do_phu/requirements.txt      # một lần, nên dùng venv
 python tests/server/do_phu.py                                      # API máy chủ, kết quả ở do-phu/
 ```
@@ -89,7 +90,7 @@ Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên Git
 
 Job `server-tests` chạy song song: cài Python 3.12 rồi chạy lần lượt các bộ kiểm thử máy chủ trong `tests/server/` (phân quyền, tài khoản, nộp bài, trắc nghiệm…), mỗi bộ tự tạo cơ sở dữ liệu tạm.
 
-Job `do-phu` chạy song song: đo độ phủ logic giao diện và API máy chủ, ghi kết quả vào trang tóm tắt của lần chạy, kèm tệp tải về `do-phu`. Lỗi khi logic dưới 75% hoặc API dưới 85%.
+Job `do-phu` chạy song song: đo độ phủ logic giao diện, API máy chủ và toàn bộ giao diện, ghi kết quả vào trang tóm tắt của lần chạy, kèm tệp tải về `do-phu`. Lỗi khi logic dưới 75%, API dưới 92% hoặc toàn bộ giao diện dưới 90%.
 
 Job `e2e` chạy song song: cài Node.js 24, Python 3.12 và Chromium (`npx playwright install --with-deps chromium`), rồi `npm run build` và `npm run test:e2e`. Lần đầu chạy trên máy cần `npx playwright install chromium`.
 

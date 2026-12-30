@@ -1,6 +1,6 @@
 // Tải trang đầu không bị Chart.js, Bootstrap JS chặn; logo tải trước; biểu đồ Thống kê vẫn vẽ ([D3] mục 9, việc 4 tuần 11)
 /* global window, document */  // các hàm truyền vào page.evaluate chạy trong trình duyệt
-import { test, expect } from '@playwright/test'
+import { test, expect } from './do-phu.mjs'
 
 const isChart = (u) => /chart\.js@4\.4\.4\/dist\/chart\.umd\.min\.js/.test(u)
 const isLogo = (u) => new URL(u).pathname.endsWith('/logo.png')

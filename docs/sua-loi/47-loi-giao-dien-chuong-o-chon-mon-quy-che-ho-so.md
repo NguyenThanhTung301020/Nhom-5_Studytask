@@ -69,4 +69,4 @@ Cỡ 1736, 1440 và 505 px đặt bằng chế độ giả lập khung hình c�
 - Chuông hiện deadline mới chậm nhất khoảng 60 giây, không tức thì như tin nhắn (tin nhắn có kênh realtime riêng). Tab bị ẩn thì không đọc lại; khi quay lại tab thì đọc ngay.
 - Chỉ đọc lại `deadlines` và `exams` (hai nguồn của chuông); các dữ liệu chung khác vẫn đọc khi mở trang.
 - Phát hiện khi thử tay, chưa sửa: khung "Môn học đang theo học" ở trang Hồ sơ vẫn liệt kê môn đã kết thúc. L48 chỉ nói về số liệu thống kê, đã đúng.
-- Chưa cài lên máy chủ.
+- Đã cài lên máy chủ ngày 30/12/2026 (commit `235850b`, 02:24 UTC): tệp khớp mã băm, `smoke_live.py` đạt. Chưa thử tay lại trên web thật sau khi cài.

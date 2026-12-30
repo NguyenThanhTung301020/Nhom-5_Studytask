@@ -62,7 +62,7 @@ Dữ liệu: 1 Quản trị viên, môn GEN101 học kỳ 1 2026-2027, 2 sinh vi
 
 ## Giới hạn
 
-- Chưa cài lên máy chủ: web thật vẫn ghi 276 cho tới khi cài bản này.
-- PR #203 chưa cài lên máy chủ, nên web thật vẫn gửi lại danh sách dùng chung mỗi lần Admin, giáo viên, Phòng Đào tạo mở trang. Lỗi kiểu L39 còn có thể xảy ra cho tới khi cài.
+- Đã cài lên máy chủ ngày 30/12/2026 (commit `235850b`, 02:24 UTC): tệp khớp mã băm, `smoke_live.py` đạt. Chưa thử tay lại trên web thật sau khi cài.
+- PR #203 được cài cùng bản này, nên web thật không còn gửi lại danh sách dùng chung vừa đọc khi mở trang.
 - Sau khi cài vẫn còn giới hạn đã ghi ở biên bản 45: mỗi danh sách dùng chung được lưu cả khóa, hai trang cùng sửa thì người lưu sau đè người trước.
 - Dữ liệu không lưu lịch sử, nên chưa xác định được 20 học phần dư lúc thấy số 180.

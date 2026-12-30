@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "test:logic": "node --test tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs tests/userdirectory.test.mjs tests/loadchart.test.mjs tests/lazypage.test.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=75 tests/logic.test.mjs tests/quizfile.test.mjs tests/reports.test.mjs tests/userdirectory.test.mjs tests/loadchart.test.mjs tests/lazypage.test.mjs",
+    "test:coverage:ui": "node tests/do_phu_giao_dien.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

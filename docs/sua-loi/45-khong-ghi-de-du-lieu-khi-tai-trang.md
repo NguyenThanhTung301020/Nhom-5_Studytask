@@ -43,4 +43,4 @@ Cùng nguyên nhân với lỗi 1, phát hiện khi sửa:
 - Kết quả trắc nghiệm máy chủ trả về vẫn được chép vào `userData.submissions` sau mỗi lần sinh viên mở trang, như trước.
 - Lưu dữ liệu cá nhân bị lỗi thì chưa báo cho người dùng.
 - Bản sửa không khôi phục dữ liệu đã mất trước đây; cần lấy từ bản sao lưu nếu có người báo mất.
-- Chưa cài lên máy chủ.
+- Đã cài lên máy chủ ngày 30/12/2026 (commit `235850b`, 02:24 UTC): tệp khớp mã băm, `smoke_live.py` đạt. Chưa thử tay lại trên web thật sau khi cài.
